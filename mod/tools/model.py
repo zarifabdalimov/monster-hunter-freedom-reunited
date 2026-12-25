@@ -15,6 +15,8 @@ import pathlib, struct, sys
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
+MARK = 0x41584521 # the same in mod/src/axe.c
+
 def package(b):
     n = struct.unpack_from("<I", b)[0]
     return [b[o:o + s] for o, s in (struct.unpack_from("<2I", b, 4 + 8 * i) for i in range(n))]
@@ -72,15 +74,16 @@ def to_fu(m, bones=None, meshes=0):
     B = bytearray(m[H[10]:H[11]])
     if bones:
         used = max(g[2] + g[1] for g in (struct.unpack_from("<2BH3I", m, H[8] + 16 * j) for j in range(sum(h[12] for h in old))))
-        for j in range(used): B[2 * j + 1] = bones[B[2 * j + 1]]
+        for j in range(used): B[2 * j + 1] = bones.get(B[2 * j + 1], 1)
     parts = [al(x) for x in (M, m[H[8]:H[9] or H[10]], m[H[9]:H[10]] if H[9] else bytes(range(16)), bytes(B), m[H[11]:H[12]], bytes(data))]; o, off = 0x40, []
     for x in parts: off.append(o); o += len(x)
     return struct.pack("<8sI4f2H8I", b"pmo\x001.0\x00", o, *H[1:5], n, H[6], *off, 0, 0).ljust(0x40, b"\0") + b"".join(parts)
 
 def weapon(p3, fu):
-    """Both are packages {model, skeleton, texture}. All parts of the P3 weapon hang on bone 1 of FU, which the hand holds."""
+    """Both are packages {model, skeleton, texture}. The shaft hangs on bone 1 of FU, which the hand holds,
+    the axe blade on 2, the sword blade on 3. mod/src/axe.c moves them; it knows the model by the mark in its last word."""
     p, f = package(p3), package(fu); meshes = struct.unpack_from("<H", f[0], 0x1C)[0]
-    parts = [to_fu(p[0], {i: 1 for i in range(16)}, meshes), f[1], p[2]]; o, head, body = 0x20, struct.pack("<I", 3), b""
+    m = bytearray(to_fu(p[0], {2: 2, 3: 3}, meshes)); struct.pack_into("<I", m, 0x3C, MARK); parts = [bytes(m), f[1], p[2]]; o, head, body = 0x20, struct.pack("<I", 3), b""
     for x in parts: x += bytes(-len(x) % 16); head += struct.pack("<2I", o, len(x)); body += x; o += len(x)
     return head.ljust(0x20, b"\0") + body
 

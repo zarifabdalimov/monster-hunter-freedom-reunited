@@ -33,6 +33,7 @@ The first full build takes about 25 minutes. `iso` needs it once, then compiles 
 - Put each change behind a switch in `include/mod.h`.
 - A changed function must keep its size. BOOT.BIN and the overlays call each other at fixed addresses,
   so one extra instruction moves everything after it and breaks the game. `make_iso.py` refuses such builds.
+  Code of any size goes in `mod/src/` instead, see `mod/tools/extra.py` and `mod/src/hook.h`.
   Longer code has to go in unused memory, called from the original function (not set up yet).
 - Never commit the ISO, extracted files or models, textures and sound of the game.
 
@@ -70,9 +71,18 @@ Each has a switch in `include/mod.h`.
 
 ## Switch Axe of Portable 3rd
 
-`MOD_SWITCH_AXE` in `include/mod_axe.h` (on): a new weapon with the model and the moves of Portable 3rd. The cat at the smithy
-sells it for 1000z, under Great Swd/Long Swd. It fights like a long sword, with that weapon's buttons and gauge; the two modes
-of the real one are not there yet. Needs `MOD_NEW_FILES`. Test: `mod/tests/switch_axe.py`.
+`MOD_SWITCH_AXE` in `include/mod_axe.h` (on): a new weapon type, number 11, with the model, the moves and both modes of Portable 3rd.
+The cat at the smithy sells it for 1000z, under Great Swd/Long Swd. Needs `MOD_NEW_FILES`. Code: `mod/src/axe.c`. Tests:
+`mod/tests/switch_axe.py`, `mod/tests/switch_axe_hits.py`.
+
+| | Axe | Sword (uses the gauge) |
+|---|---|---|
+| triangle | overhead chop; with the stick: forward chop | overhead cut, then rising and left cuts |
+| circle | side slash, again and again: wild swing | double cut |
+| triangle + circle | rising slash | elemental discharge: press triangle quickly, then the blast |
+| R | change to the sword; with a low gauge: refill | change to the axe |
+
+The gauge fills slowly in axe mode. Powers are chosen by us, not those of Portable 3rd.
 
 It needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin`, the memory 0x08800000-0x0A000000 of that game
 from PPSSPP (its program is encrypted on the disc). Then:

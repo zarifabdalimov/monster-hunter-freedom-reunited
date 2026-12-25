@@ -16,8 +16,13 @@ import pathlib, shutil, struct, subprocess, sys
 import numpy as np
 from mhdata import Data, SECTOR, SIZE_BYTES, iso_find
 
+def built(build, name):
+    """the module with the hooks of extra.py if it has any"""
+    p = build / "hooked" / name; return p if p.exists() else build / name
+
 def check_moved(name, old, new):
     """A few edits change few bytes; code that moved changes a large part of everything after it."""
+    if name == "BOOT.BIN": new = new[:len(old)] # behind it: our own segment
     n = min(len(old), len(new)); a, b = (np.frombuffer(x[:n], np.uint8) for x in (old, new))
     changed = int((a != b).sum())
     if len(old) != len(new) or changed > n // 20:
@@ -25,14 +30,18 @@ def check_moved(name, old, new):
                          "the code after a changed function has probably moved")
     print(f"{name}: {changed} bytes changed")
 
-def grow(d, data, end):
+def grow(d, data, end, boot=b"", places=()):
     """DATA.BIN is the last file of the disc, with one empty sector after it: write behind it, correct both sizes."""
     both = lambda n: struct.pack("<I", n) + struct.pack(">I", n); f = d.f
     f.seek(0, 2); assert f.tell() == d.base + d.size + SECTOR, "DATA.BIN is not the last file"
     f.seek(0); disc = f.read(1 << 20); key = both(d.base // SECTOR) + both(d.size); at = disc.find(key)
     assert at >= 0 and disc.find(key, at + 1) < 0, "directory entry of DATA.BIN not found"
-    return [(d.base + d.size, data + bytes(SECTOR), "new files"), (at + 8, both(end), "size of DATA.BIN"),
-            (16 * SECTOR + 80, both((d.base + end) // SECTOR + 1), "size of the disc")]
+    boot += bytes(-len(boot) % SECTOR); new, out = d.base + end, []
+    for name, off, size in places:
+        key = both(off // SECTOR) + both(size); e = disc.find(key); assert e >= 0 and disc.find(key, e + 1) < 0, f"directory entry of {name} not found"
+        out.append((e, both(new // SECTOR) + both(len(boot)), f"place of {name}"))
+    return out + [(d.base + d.size, data + boot + bytes(SECTOR), "new files"), (at + 8, both(end), "size of DATA.BIN"),
+            (16 * SECTOR + 80, both((new + len(boot)) // SECTOR + 1), "size of the disc")]
 
 def main():
     if len(sys.argv) != 4: raise SystemExit(__doc__)
@@ -42,23 +51,23 @@ def main():
     src, build, out = map(pathlib.Path, sys.argv[1:])
     if out.exists() and out.samefile(src): raise SystemExit("output must not be the original ISO")
     d = Data(src); changes = []      # (offset in ISO, bytes, label)
-    boot = (build / "BOOT.BIN").read_bytes()
+    boot = built(build, "BOOT.BIN").read_bytes(); moved_boot = None
     off, size = iso_find(d.f, "PSP_GAME/SYSDIR/BOOT.BIN"); d.f.seek(off)
     old_boot = d.f.read(size)
     if old_boot != boot:
         check_moved("BOOT.BIN", old_boot, boot)
-        for name in ("BOOT.BIN", "EBOOT.BIN"):
-            off, size = iso_find(d.f, "PSP_GAME/SYSDIR/" + name)
-            if len(boot) > size: raise SystemExit(f"BOOT.BIN is {len(boot)} bytes, {name} has room for {size}")
-            changes.append((off, boot.ljust(size, b"\0"), name))
+        places = [(n, *iso_find(d.f, "PSP_GAME/SYSDIR/" + n)) for n in ("BOOT.BIN", "EBOOT.BIN")]
+        if len(boot) <= min(size for _, _, size in places): changes += [(off, boot.ljust(size, b"\0"), n) for n, off, size in places]
+        else: moved_boot = places # it gets a new place behind DATA.BIN
     sizes = list(d.sizes); pairs = {sizes[k]: k + 1 for k in range(0, len(sizes) - 1, 2) if sizes[k + 1]}
     seen = 0
     for i in range(d.count):
         s, room = d.toc[i], (d.toc[i + 1] - d.toc[i]) * SECTOR
         if not room or d.decrypt(d.raw(s * SECTOR, 64), s)[:4] != b"MWo3": continue
-        old = d.read(i); name = old[32:64].split(b"\0")[0].decode(); path = build / "overlays" / name
+        old = d.read(i); name = old[32:64].split(b"\0")[0].decode(); path = built(build, "overlays/" + name)
         if not path.exists(): continue
         seen += 1; new = path.read_bytes(); used = sizes[pairs[i]]
+        if new[used:] == old[used:len(new)]: new = new[:used] # extracted copies have the padding of the disc, too
         if new == old[:used]: continue
         check_moved(name, old[:used], new)
         if len(new) > room: raise SystemExit(f"{name} is {len(new)} bytes, its place on the disc has {room}")
@@ -89,11 +98,11 @@ def main():
         toc += toc[-1:] * (0x6840 // 4 - len(toc)); end = tail * SECTOR
         head = struct.pack(f"<{len(toc) + len(sizes)}I", *toc, *sizes); assert len(head) == 0x6840 + SIZE_BYTES <= d.toc[0] * SECTOR
         changes.append((d.base, d.encrypt(head, 0), f"file table with {len(new)} new files, {len(moved)} of them in place of old ones"))
-        changes += grow(d, b"".join(new), end)
+        changes += grow(d, b"".join(new), end, *((boot, moved_boot) if moved_boot else ())); moved_boot = None
     elif sizes != d.sizes:
         head = d.decrypt(d.raw(0, 0x6808 + SIZE_BYTES), 0)[:0x6808] + struct.pack(f"<{len(sizes)}I", *sizes)
         changes.append((d.base, d.encrypt(head, 0), "file table"))
-    out.unlink(missing_ok=True)
+    if moved_boot: raise SystemExit("a longer BOOT.BIN needs MOD_NEW_FILES")
     pathlib.Path(out).unlink(missing_ok=True)  # a running PPSSPP keeps the old file
     if subprocess.run(["cp", "-c", src, out], capture_output=True).returncode: shutil.copyfile(src, out)
     with open(out, "r+b") as f:

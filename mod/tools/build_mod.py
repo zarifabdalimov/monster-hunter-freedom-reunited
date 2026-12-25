@@ -8,6 +8,7 @@ newer than the verified unmodified build are linked. That build (build/ULES01213
 import hashlib, io, os, re, subprocess, sys, tarfile, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import extra
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "ULES01213"
@@ -68,7 +69,7 @@ def main():
     with ThreadPoolExecutor(6) as pool: list(pool.map(link, todo))
     for m in todo: stamps[m][0].write_text(stamps[m][1])
     if not (OUT / "BOOT.BIN").exists(): (OUT / "BOOT.BIN").write_bytes((BASE / "BOOT.BIN").read_bytes())
-    iso = game_iso()
+    extra.apply(ROOT / OUT, HOST); iso = game_iso()
     subprocess.run(["uv", "run", "-q", "mod/tools/make_iso.py", iso, OUT, "build/mhfu-mod.iso"], check=True)
 
 if __name__ == "__main__": main()

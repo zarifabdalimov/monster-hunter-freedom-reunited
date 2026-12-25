@@ -19,7 +19,7 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
   changes (plain `mod/build.sh` does, and takes over 10 minutes per large module). Use `iso`.
 - For a test: `mod/ppsspp-test.sh [iso] [state]` starts a second PPSSPP with its own profile, `build/ppsspp-test`, and
   prints its pid and port. Never touch the user's own PPSSPP process, settings or saves.
-- Test faster: save states in `build/ppsspp-test/states` (`quest`: in a quest; `school`, `village`, `start`). A state
+- Test faster: save states in `build/ppsspp-test/states` (`quest`: in a quest; `popo`: with the axe near three Popo, menu open; `school`, `village`, `start`). A state
   holds the code of that moment: use one from before the module is loaded, or write the new code into memory
   (`mod/tests/drink_walk.py` does). Keys of the test profile: F2 save state, F4 load, F3 speed x10. They work only while
   its window has the focus. Teleport by writing the position; put items in the bag through memory.
@@ -27,10 +27,14 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
 
 ## Hard rules
 
-- **A changed function keeps its exact size.** BOOT.BIN and the overlays call each other at fixed addresses. One
+- **New code goes in `mod/src/*.c`** (any size, own data): `mod/tools/extra.py` compiles it with psp-gcc, links it at 0x09E00000 and puts it
+  into BOOT.BIN as a second segment, which PPSSPP loads at the start. `mod/src/hook.h`: `HOOK(module, function, ours)` redirects a function,
+  `ORIG(function)` calls the original, `PATCH` changes data. No module is linked again: a build takes 6 seconds.
+  `func_<address>[_module]` and `D_<address>` need no list. A hook needs two first instructions without a jump. Not for the units that already
+  changed in `src/`: those keep the old way, and the next rule.
+- **A changed function in `src/` keeps its exact size.** BOOT.BIN and the overlays call each other at fixed addresses. One
   extra instruction moves everything after it. `mod/tools/make_iso.py` refuses such a build. Compare sizes with
   `build/host-binutils/mips-ps2-decompals-size` before and after.
-  Longer code must go in unused memory and be called from the original place: **not solved yet**, see below.
 - Compare sections with `objdump -h`, not only the size: a float constant can add `.rodata` and move the data. Write it as
   an integer (`0x40000000` is 2.0). An empty function is 8 bytes, good to fill a gap. No unused functions are left.
 - Small edits can change instruction count: `c & 0xFFFF00` is one more instruction than `(c >> 8) << 8`.
@@ -97,7 +101,8 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   is a dump of 0x08800000-0x0A000000 from PPSSPP. `mod/tools/mhdata.py` reads its `DATA.BIN` (same cipher, other table).
 - Motions: `mod/tools/motion.py` reads and draws both games and converts P3 to FU; the formats are described there. The keys
   are the same, the skeletons too (21 bones, other order). FU: file 81 for all weapons, 3397-3407 one for each type (3401
-  sword and shield). P3: 1410-1421, the last one is the Switch Axe. The files lie in memory as on the disc.
+  sword and shield). P3: 1410 great sword, 1411 sword and shield, 1412 hammer, 1413 lance,
+  1414, 1415 bowguns, 1416 long sword, **1417 Switch Axe**, 1418 gunlance, 1419 bow, 1420 dual blades, 1421 hunting horn (looks similar, not the axe). The files lie in memory as on the disc.
 - Motion numbers: 1000 + slot legs, 1100 body (tables 0, 1); 1400, 1500 attacks (tables 4, 5). 1001 stand, 1002 draw,
   1003 sheathe, 1401 triangle, 1405 circle of sword and shield.
 - Travel: P3 moves the hunter with bone 0, FU with bone 1 (bone 0 stays empty). On bone 0 the hunter snaps back after the move.
@@ -115,11 +120,9 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Files: `build/new_files/<n>.bin` goes into `DATA.BIN` of our ISO, behind the old ones (`make_iso.py`): n < 6657 replaces a file, also
   with a longer one; 6657-6670 are new, which `MOD_NEW_FILES` makes possible (a longer table, 3 constants in `unit_0884D878`).
   Data installed on the memory stick has its own table: do not use the game's DATA INSTALL with the mod.
-- A type is only a row of `D_089B6540` (12 of them, the last was free) plus code: the axe fights as type 7, long sword, but
-  `func_088DBD98` takes row 11 for model 507: file 6657, its own motions. The code of the long sword (units 09BAB120-09BAD268
-  of game_task) hits, moves and joins attacks at constant frames, so `mod/tools/switch_axe.py` stretches every move until its
-  swing falls on the swing it replaces, and makes the short bridges between two moves (list `BRIDGE`).
-- Large blocks of zeros in a quest: 0x09DBB000 (2.2 MB), 0x09786000 (2 MB); not proven to stay free.
+- Weapon types: 0 great sword, 1 heavy bowgun, 2 hammer, 3 lance, 4 sword and shield, 5 light bowgun, 6 dual blades, 7 long sword, 8 horn,
+  9 gunlance, 10 bow, **11 ours**, 12 the cat. Many tables have an empty row 11.
+- Free memory: 0x09DBB000-0x09FE0000 (the heap ends before, the stacks start behind). 0x08400000 is locked by the game in quests.
 
 ## Done
 
@@ -141,12 +144,22 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Our code in game_task that calls a function of BOOT.BIN which the original module never names: add its address to
   `mod/game_task.symbols.ld`, or the link fails.
 - `mod/build.sh iso | tail` hides a failure and the old ISO stays: check the exit code or the line `wrote build/mhfu-mod.iso`.
+- `patch` writes only the modules that are in memory; the others come from the ISO.
+- Trap in the tests: a teleported hunter lands first, which takes the next button; ask little memory in a loop, or buttons come late.
 - Trap in the tests: in the training quest, running on opens a message of the instructor, which stops the game until O.
 
-## The Switch Axe in the game (`include/mod_axe.h`, `MOD_SWITCH_AXE`; not in mod.h, which makes more modules link)
+## The Switch Axe in the game: weapon type 11 (`mod/src/axe.c`, switch `include/mod_axe.h`; not in mod.h, which makes more modules link)
 
 - `uv run mod/tools/switch_axe.py [1713-1738]` writes `build/new_files/3915.bin` (model), `6657.bin` (moves), `19.bin` (name), then
-  `mod/build.sh iso`. Sold in the village for 1000z. Test: `mod/tests/switch_axe.py <port> [folder]`, half a minute.
+  `mod/build.sh iso`. Sold in the village for 1000z. Tests: `mod/tests/switch_axe.py` (state `school`: moves, modes, gauge),
+  `mod/tests/switch_axe_hits.py` (state `popo`: damage, run, roll, sheathe), less than a minute each.
+- `moves[]` in axe.c is the whole combo table, `rows[]` the attacks (first frame, length, power). Moves have the speed and slot number of P3.
+- Hunter for us: +0x7C4 (`Axe`: mode, morph). Gauge +0x1140, 0-100, drawn as the spirit gauge. Buttons: `func_09BAD868` 1 triangle, 10 circle,
+  3 both, 4 R; it loses presses during the short stop when a blow lands, `button()` in axe.c does not.
+- An action starts with `vfunc_6C(1, number, 4)`; type decides in `func_09A8ADB8` (attack), `func_09AA8750` (weapon drawn), `func_09AA83D8` (R).
+  An attack: `func_09B62E48(D_09C18FD0, p, row, 0)`, rows `D_09BFBEF8` (24 bytes); where it hits: `D_09BFBEA8` by byte 0xA, struct `Shape` in axe.c.
+- Morph: `func_0886477C` (draws a group of a model) reads a matrix of 4x4 at bone + 0x50; it contains the scale of the model (+0x10 of its header).
+- Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7. In menus it is listed with the long swords.
 - Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
   u16 attack at +0xA, order in lists (probably) at +0x15. Records called `dummy` are free: 233, 265, 374, 472, 591, 667, **733 (ours)**,
   734, 735, 862, 935, 936, 1004, 1085-1087, 1146.
@@ -154,8 +167,9 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Weapon shop: `D_09B07048_lobby_task`, {u16 kind, u16 record}, ends with 0xFFFF; its six lists were the same, the first now has
   the room of two (15 entries free). Recipes: `D_0894F9C4`, 28 bytes for each record: 4 x {item, count}, upgrades from +0x10.
   What can be crafted without an upgrade: `D_0894932C`, 26 bytes {u8 0, u8 kind, u16 record, 4 x {item, count}, ..}.
-- Damage to a Popo: 20-42 for each hit, all attacks of the axe hit.
-- Not done: axe and sword modes with their gauge (it has the spirit gauge), its own combos, sounds, recipe, the other 25 models.
+- Damage to a Popo (102 health): 18-33 a slash, discharge 25, then 9 for each tick, 72 at the end.
+- Not done: large monsters, multiplayer, own sounds, recipe, a category and icon in menus, the other 25 models (1730 has its parts in another
+  order: the wrong ones move), phials of P3.
 
 ## Village (lobby_task), for tests
 
@@ -167,8 +181,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 
 ## Open questions
 
-1. Unused memory for new code: where, and how to load it (the slot of game_task is full; a new file, a PPSSPP-only area).
-2. Monster structure (`Unk09AC46B0`, starts like the hunter): position 0x200, angle 0x1F4, **health 0x2E4** (s16; more than the maximum is
+1. Monster structure (`Unk09AC46B0`, starts like the hunter): position 0x200, angle 0x1F4, **health 0x2E4** (s16; more than the maximum is
    cut at the next hit), seen on Popo (102). State and large monsters: not looked at. Proposed: show the health of the monster.
 
 Add to this file what costs time to find: addresses, structure members, traps.

@@ -20,12 +20,15 @@ class G:
         r=await s.ask("gpu.buffer.screenshot",type="uri"); await s.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.1)
         open(f,"wb").write(base64.b64decode(r["uri"].split(",",1)[1]))
 BOOT_BASE=0x8801A4C # address of the first byte of the file BOOT.BIN, for its code
-def build(new):
+def build(new,loaded=("game_task.ovl","game_sub.ovl")):
     """{address: bytes} of every unit that differs between the original and our build, whole: a save state may hold
     a third version, so the equal parts count too. The bytes are those of the build asked for."""
     root=pathlib.Path(__file__).resolve().parents[2]; out={}
-    for name,base,src in (("BOOT.BIN",BOOT_BASE,"src"),("overlays/game_task.ovl",0x9A5F200,"src/overlays/game_task")):
-        a=(root/"extracted"/name).read_bytes(); b=(root/"build/mod"/name).read_bytes(); n=min(len(a),len(b))
+    e=root/"build/mod/hooked/extra.bin"
+    if new and e.exists(): out[0x9E00000]=e.read_bytes() # our own code, see mod/tools/extra.py
+    for name,base,src in (("BOOT.BIN",BOOT_BASE,"src"),("overlays/game_task.ovl",0x9A5F200,"src/overlays/game_task"),("overlays/lobby_task.ovl",0x9A5F200,"src/overlays/lobby_task"),("overlays/game_sub.ovl",0x9C19000,"src/overlays/game_sub")):
+        if name!="BOOT.BIN" and name.split("/")[1] not in loaded: continue
+        a=(root/"extracted"/name).read_bytes(); b=next((p for p in (root/"build/mod/hooked"/name,root/"build/mod"/name) if p.exists()),root/"extracted"/name).read_bytes(); n=min(len(a),len(b))
         units=sorted({int(f.name[5:13],16)-base for f in (root/src).glob("unit_*")})
         for u,v in zip(units,units[1:]):
             if a[u:v]!=b[u:v]: out[base+u]=(b if new else a)[u:v]
@@ -36,8 +39,8 @@ def build(new):
 async def patch(g,new):
     """A save state holds old code: write the current one (or the original) into the running game."""
     await g.ws.send('{"event":"cpu.stepping"}'); await asyncio.sleep(.3) # never while the game runs the code
-    ok=True
-    for a,b in build(new).items(): await g.wr(a,b); ok&=await g.rd(a,len(b))==b
+    ok=True; names=[(await g.rd(a+32,32)).split(b"\0")[0].decode("latin1") for a in (0x9A5F200,0x9C19000)] # a module that is not there comes from the disc later
+    for a,b in build(new,names).items(): await g.wr(a,b); ok&=await g.rd(a,len(b))==b
     await g.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.2); return ok
 async def run(f,port):
     async with websockets.connect(f"ws://127.0.0.1:{port}/debugger",subprotocols=["debugger.ppsspp.org"],max_size=None) as ws: return await f(G(ws))

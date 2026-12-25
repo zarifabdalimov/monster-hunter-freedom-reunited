@@ -2,27 +2,22 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "pillow"]
 # ///
-"""Make the Switch Axe of Portable 3rd for our ISO: build/new_files/3915.bin (the weapon) and 6657.bin (its moves).
+"""Make the Switch Axe of Portable 3rd for our ISO: build/new_files/3915.bin (the weapon), 6657.bin (its moves), 19.bin (its name).
 
   uv run mod/tools/switch_axe.py [file of the weapon in P3, 1713-1738]     then: mod/build.sh iso
 
-The game treats it as a long sword (type 7), so the moves lie in the slots of the long sword (file 3404). Its code hits,
-moves and joins attacks at fixed frames: each move is stretched so that its swing falls on the swing it replaces.
-Slot n of tables 4 and 5 is motion 0x578 + n. Some slots are bridges: short moves that lead into frame F of another one."""
+It is weapon type 11 with code of its own (mod/src/axe.c), so the moves keep their speed and their numbers: slot n of table 1 of
+the P3 file 1417 is slot n of tables 4 and 5 here, motion 0x578 + n. File 1421, which looks similar, is the hunting horn.
+Slots 0x30-0x33 of tables 0 and 1: stance and run of the axe, stance and run of the sword; the code copies them to 1 and 4."""
 import pathlib, struct, sys
 import numpy as np
 import mhdata, model, motion as mo
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 WEAPON, MOVES, LONG_SWORD, SKELETON = 3915, 6657, 3404, 3423 # numbers of files; the last is a long sword for its bones
 TEXTS, NAMES, RECORD = 19, 0x23D4B, 733 # the English texts, its list of melee weapons, our record (MOD_AXE_RECORD)
-STAND = "0:01"
-BASIC = {1: "0:01", 2: "0:02", 3: "0:03", 4: "0:04"} # stand, draw, sheathe, step
-# slot: (move of P3, frame of its swing, frame of the swing of the long sword, frame where it starts)
-ATTACK = {1: ("1:06", 52, 58), 2: ("1:02", 52, 54), 3: ("1:07", 46, 32), 13: ("1:07", 46, 32), 4: ("1:14", 46, 50), 5: ("1:01", 34, 26),
-          6: ("1:0b", 40, 34), 7: ("1:0f", 24, 21), 8: ("1:03", 84, 36, 40)}
-# bridge: (slot it leads to, frame)
-BRIDGE = {14: (1, 0x26), 15: (1, 0x30), 20: (2, 0x18), 10: (3, 0x12), 17: (3, 0x14), 18: (3, 0x14), 21: (3, 0x10), 22: (3, 0xC), 25: (4, 0x1E),
-          26: (4, 0x2C), 23: (5, 0x10), 24: (6, 0x18), 16: (7, 0x14), 19: (8, 0xA)}
+SWITCH_AXE = 1417 # the moves in P3
+BASIC = {1: "0:01", 2: "0:02", 3: "0:03", 4: "0:04", 5: "0:09", 6: "0:0c", 7: "0:0d", 0x30: "0:01", 0x31: "0:04", 0x32: "0:14", 0x33: "0:18"}
+LOOPS = {1, 4, 0x30, 0x31, 0x32, 0x33} # stances and runs; 2 draw, 3 and 5 sheathe, 6 and 7 side steps
 
 def fit(t, v, tol):
     """Few keys for a sampled channel: split at the worst place until the curve is close enough."""
@@ -57,35 +52,25 @@ def make(poses, times):
         out.append(ch)
     return out
 
-def slerp(A, B, k):
-    """from A to B"""
-    D = A.T @ B; a = np.arccos(np.clip((np.trace(D) - 1) / 2, -1, 1))
-    if a < 1e-5: return B
-    n = np.array([D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1]]); n = n / (np.linalg.norm(n) + 1e-12); a *= k
-    K = np.array([[0, -n[2], n[1]], [n[2], 0, -n[0]], [-n[1], n[0], 0]])
-    return A @ (np.eye(3) + np.sin(a) * K + (1 - np.cos(a)) * K @ K)
-
-def attack(src, swing, goal, first, length, stand, fade=16):
-    T = mo.length(src); times = np.arange(0, length + 1, 2)
-    P = sample(src, [first + t * (swing - first) / goal if t <= goal else swing + (t - goal) * (T - swing) / (length - goal) for t in times])
-    for i, t in enumerate(times): # end in the stance of the axe
-        k = (t - (length - fade)) / fade
-        if k > 0: P[i] = [(R if b == 1 else slerp(R, stand[b][0], k), p if b == 1 else p + (stand[b][1] - p) * k) for b, (R, p) in enumerate(P[i])]
-    return P, times
-
 def moves():
     fu = mhdata.Data(next(p for p in ROOT.glob("*.iso") if "Unite" in p.name)); p3 = mhdata.Data(next(p for p in ROOT.glob("*.iso") if "3rd" in p.name))
     old = fu.read(LONG_SWORD); T = [list(t) for t in mo.tables(old, False)]; new = {}
-    L = {k: mo.to_fu(m) for k, m in mo.whole(p3.read(1421), True)}; lengths = {n: mo.length(m) for n, m in mo.whole(old, False)}
-    stand = sample(L[STAND], [0])[0]
-    for n, name in BASIC.items():
-        t = np.arange(0, mo.length(L[name]) + 1, 2); new[0, n] = make(sample(L[name], t), t), n in (1, 4)
-    done = {}
-    for n, (name, swing, goal, *first) in ATTACK.items():
-        done[n] = attack(L[name], swing, goal, first[0] if first else 0, lengths[f"4:{n:02x}"], stand); new[4, n] = make(*done[n]), False
-    for n, (to, frame) in BRIDGE.items():
-        T_ = lengths[f"4:{n:02x}"]; t = np.arange(0, T_ + 1, 2); P, times = done[to]
-        new[4, n] = make([P[int(min(len(P) - 1, round(x * frame / T_ / 2)))] for x in t], t), False
+    L = {k: mo.to_fu(m) for k, m in mo.whole(p3.read(SWITCH_AXE), True)}
+    def add(table, n, name, loop):
+        # the keys of P3 as they are, except the hips (2) and the waist (9), which to_fu calculated for every second frame
+        m = [dict(c) for c in L[name]]; t = np.arange(0, mo.length(m) + 1, 2); few = make(sample(m, t), t)
+        for b in range(2, 21):
+            for c in (8, 16, 32): m[b].setdefault(c, [(0, 0, 0, 0)])
+        for b in (2, 9): m[b] = few[b]
+        new[table, n] = m, loop
+        for k in (table, table + 1): T[k] += [mo.NONE] * (n + 1 - len(T[k])); T[k][n] = 0
+    for k in (4, 5): T[k] = [mo.NONE] * len(T[k]) # none of the long sword's attacks
+    for n, name in BASIC.items(): add(0, n, name, n in LOOPS)
+    for name in L:
+        if name[0] == "1": add(4, int(name[2:], 16), name, False)
+    add(2, 0xB, "2:01", False)
+    # a loop flag is a word of the header; take those of the long sword's stance and draw
+    flag = {k: struct.unpack_from("<I", old, mo.tables(old, False)[0][1 if k else 2] + 12)[0] for k in (True, False)}
     # the file again: 7 tables, then the motions
     head = 8 * len(T); at = []
     for t in T: at.append(head); head += 4 * len(t)
@@ -97,7 +82,7 @@ def moves():
             if o == mo.NONE: continue
             if (k & ~1, n) in new:
                 m, loop = new[k & ~1, n]; part = m[9:] if k & 1 else m[:9]
-                t[n] = put(mo.write_fu(part, struct.unpack_from("<I", old, o + 12)[0]))
+                t[n] = put(mo.write_fu(part, flag[loop]))
             else:
                 if o not in seen: seen[o] = put(old[o:o + struct.unpack_from("<I", old, o + 8)[0]])
                 t[n] = seen[o]
