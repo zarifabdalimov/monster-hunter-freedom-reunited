@@ -7,6 +7,7 @@
 #include "unk_text.h"
 #include "unk_ui.h"
 #include "unk_game.h"
+#include "mod.h"
 
 typedef signed char s8;
 typedef unsigned char u8;
@@ -40,6 +41,64 @@ extern void func_08891474(Unk08A631A8 *, s32, s32, char *, ...);
 extern char *func_08851528(Unk089CC438 *, u16);
 extern s32 func_08890E48(Unk08A631A8 *, char *);
 
+#if MOD_FREE_TOOLS
+void func_08845A34(Unk089CBBEC *arg0) {
+    char *s1;
+    Pair *e;
+    char *name;
+    Unk08A631A8 *text;
+
+    if (arg0->unk1194 & 8) {
+        return;
+    }
+    s1 = ((char *)arg0->unk530);
+    if (!(*(u32 *)(s1 + 4) & 1) || arg0->unk5DB != 0) {
+        return;
+    }
+    if (!(*(u32 *)(s1 + 0x614) & 1)) {
+        func_08845C68(arg0);
+    } else {
+        func_08845EA8(arg0);
+    }
+    func_08832B98(arg0, 0);
+    text = D_08A631A8;
+    func_08890DE8(text, 0xE, 0xE);
+    if (func_0882693C(arg0, *(u16 *)(s1 + 0x648)) != 0) {
+        u8 max;
+        e = func_08856884(D_089CC438, *(u16 *)(s1 + 0x648));
+        max = D_0899D19B[e->key][0];
+        if (max > 1) {
+            func_08890E38(text, e->val >= max ? 2 : 0);
+            func_08891474(text, D_0893B648, D_0893B64A, D_0893B64C, e->val);
+        }
+        name = func_08851528(D_089CC438, e->key);
+        func_08890E38(text, 0);
+        func_08891474(text, D_0893B644 - ((func_08890E48(text, name) * 14) >> 2), D_0893B646, D_0893B650, name);
+    }
+    if (MOD_PROMPT(s1) != 0) {
+        func_08890E38(text, 0);
+        MOD_LABEL(s1)(arg0, s1); /* mod_label, in game_task */
+    }
+    if (arg0->unk598 > 0) {
+        (arg0->unk598)--;
+    }
+    if (arg0->unk59A > 0) {
+        (arg0->unk59A)--;
+    }
+}
+
+/* Fills the unit up to its original size: 36 bytes */
+void mod_pad_08845A34(void) { asm {
+    .word 0
+    .word 0
+    .word 0
+    .word 0
+    .word 0
+    .word 0
+    .word 0
+    .word 0
+} }
+#else
 void func_08845A34(Unk089CBBEC *arg0) {
     char *s1;
     Pair *p;
@@ -86,5 +145,6 @@ void func_08845A34(Unk089CBBEC *arg0) {
         (arg0->unk59A)--;
     }
 }
+#endif
 
 }

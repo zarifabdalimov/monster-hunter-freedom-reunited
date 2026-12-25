@@ -1,5 +1,5 @@
 """Helpers for the tests in this folder: memory, buttons, stick and screenshots of a running PPSSPP."""
-import asyncio,base64,json,struct,sys,math,websockets
+import asyncio,base64,json,pathlib,struct,sys,math,websockets
 import websockets.asyncio.messages; websockets.asyncio.messages.MAX_FRAGMENTS=1<<20
 class G:
     def __init__(s,ws): s.ws=ws; s.n=0
@@ -19,5 +19,25 @@ class G:
         await s.ws.send('{"event":"cpu.stepping"}'); await asyncio.sleep(.25)
         r=await s.ask("gpu.buffer.screenshot",type="uri"); await s.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.1)
         open(f,"wb").write(base64.b64decode(r["uri"].split(",",1)[1]))
+BOOT_BASE=0x8801A4C # address of the first byte of the file BOOT.BIN, for its code
+def build(new):
+    """{address: bytes} of every unit that differs between the original and our build, whole: a save state may hold
+    a third version, so the equal parts count too. The bytes are those of the build asked for."""
+    root=pathlib.Path(__file__).resolve().parents[2]; out={}
+    for name,base,src in (("BOOT.BIN",BOOT_BASE,"src"),("overlays/game_task.ovl",0x9A5F200,"src/overlays/game_task")):
+        a=(root/"extracted"/name).read_bytes(); b=(root/"build/mod"/name).read_bytes(); n=min(len(a),len(b))
+        units=sorted({int(f.name[5:13],16)-base for f in (root/src).glob("unit_*")})
+        for u,v in zip(units,units[1:]):
+            if a[u:v]!=b[u:v]: out[base+u]=(b if new else a)[u:v]
+        last=units[-1] # behind the code: data, jump tables
+        for k in range(last,n,64):
+            if a[k:k+64]!=b[k:k+64]: out[base+k]=(b if new else a)[k:k+64]
+    return out
+async def patch(g,new):
+    """A save state holds old code: write the current one (or the original) into the running game."""
+    await g.ws.send('{"event":"cpu.stepping"}'); await asyncio.sleep(.3) # never while the game runs the code
+    ok=True
+    for a,b in build(new).items(): await g.wr(a,b); ok&=await g.rd(a,len(b))==b
+    await g.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.2); return ok
 async def run(f,port):
     async with websockets.connect(f"ws://127.0.0.1:{port}/debugger",subprotocols=["debugger.ppsspp.org"],max_size=None) as ws: return await f(G(ws))

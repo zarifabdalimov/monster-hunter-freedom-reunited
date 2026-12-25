@@ -71,6 +71,18 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
 | Actions of group 0 | 0x58 drink, 0x75 end of drinking (applies the effect), 0x5A eat, 0x71 end of eating |
 | Food: eating animation, food in the hand | 0x1A0; drawn by `func_09A97138` only while `unk324` is 0x1A0 |
 | Skills (probably) | `func_088D6A1C(o, id)`: 0xAD eat faster, 0xAE eat longer |
+| Buttons of the hunter, just pressed | `unk484`: 0x8000 square, 0x2000 circle, 0x4000 cross |
+| Animation speed | `unk80.unk10[track].unk4` (+0x94, +0xD4), 2.0 normal; `func_088D5C7C` resets it for ids not in its list |
+| Gathering with a tool or by hand | `func_09AA0D08(o, mode)`: 4 pickaxe (action 0x51), 5 bug net (0x52); `unk414` = frames until the item |
+| Gathering: who starts it | `func_09AA6D70`; items 0x90-0x92, 0x4C9 pickaxes, 0x94-0x96, 0x4CA bug nets; skill 0x8B gathers faster |
+| Points of an area (bed, box, fishing 0x17) | `func_09AA6A18(o, pos, &angle, &b)` returns the type; bait 0x88-0x8F, action 0x4F |
+| Weapon in hand | bit 3 of `unk410`; square `unk484 & 0x8000` means attack then |
+| Item box on the screen | `func_08845A34` (text), `func_08845C68` (icon), `func_08845EA8` (choosing with L) |
+| Selected item: slot in the bag, remove items | `unk648`; `func_088D72A4(o, id, -1, 0)`, does nothing if there is none |
+| Gathering spots of an area | `func_08869570(D_08A62C7C, area)`: 24 bytes {x, y, z, radius, id, swings left, type (3 ore, 4 bugs), ..}, x = -1 ends |
+| Place in the world to pixels | `func_08814674(D_089CBBE4, out, in)`, vectors of 4 floats aligned to 16; `out[3]` <= 0: behind the camera |
+| Draw: icon of an item / sprite | `func_0882E0D0(ui, item, x, y, w, h, 0)` / `func_0882A9DC(ui, x, y, id)`; ids 0x32 circle, 0x33 cross, 0x34 triangle, 0x35 square, 0x36 L, 0x37 R |
+| Exits of an area | list at +0x30 of the area's object (see `goto_ore.py`): area, x, y, z, radius, height, +0x24 where the hunter arrives |
 | `DATA.BIN` cipher | `func_0884EA1C`, `func_0884EC3C`, `func_0884ECAC`; ours in `mod/tools/mhdata.py` |
 
 Some menus are images (language choice, title), not text.
@@ -84,6 +96,21 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - `MOD_DRINK_WALK`: walk while drinking and eating, no pose afterwards (the bad reaction 0x198 stays), food uses the
   animation of drinking. `unit_09AA2F78.c` has 128 free bytes (its `PAD`s). Test: `mod/tests/drink_walk.py`, about a minute.
   Not tested: multiplayer, the two skills.
+- `MOD_FAST_MINING`: each press of square or circle makes the swing 1.5 times faster, at most three times. Only the
+  pickaxe. Test: `mod/tests/fast_mining.py` (moves an ore spot to the hunter).
+- `MOD_FREE_TOOLS`: at an ore, bug or fishing spot a label (icon of the tool, circle, `Mine` / `Catch Bugs` / `Fish`) is
+  drawn above the hunter; circle starts it without tools or bait, square always uses the item. `mod_prompt` (unit_09AA0D08)
+  sets `MOD_PROMPT`, +0x7BC of the hunter, every frame, and `MOD_LABEL`, +0x7C0, a pointer to `mod_label`
+  (unit_09AA6D70): that is how the item box in BOOT.BIN calls code of the overlay. Test: `mod/tests/free_tools.py`.
+- `mod/tests/goto_ore.py <port> [92|100]` takes the hunter from any area of the Snowy Mountains to real ore.
+- Tools: `mod/tools/sizes.sh <unit>...` compares the size of changed units with the original in seconds. `patch(g, new)` in
+  `mod/tests/drive.py` writes the current code into a game started from an older save state.
+- Text without room for data: `asm { .word ... }` in an empty function; the last word goes behind the return.
+- To call our code from a full function: `#define` the called function to ours in that unit, with the same arguments.
+- A unit with a `switch` can own jump tables in `.rodata`: keep the switch, and patch the tables too when testing live.
+- Our code in game_task that calls a function of BOOT.BIN which the original module never names: add its address to
+  `mod/game_task.symbols.ld`, or the link fails.
+- `mod/build.sh iso | tail` hides a failure and the old ISO stays: check the exit code or the line `wrote build/mhfu-mod.iso`.
 - Trap in the tests: in the training quest, running on opens a message of the instructor, which stops the game until O.
 
 ## Open questions

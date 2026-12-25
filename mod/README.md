@@ -56,6 +56,9 @@ Each has a switch in `include/mod.h`.
 
 - `MOD_DRINK_WALK` (on): the hunter can walk while drinking or eating, there is no pose afterwards, and food uses the
   animation of drinking. Test: `mod/tests/drink_walk.py`.
+- `MOD_FAST_MINING` (on): quick presses of circle or square speed up the pickaxe. Test: `mod/tests/fast_mining.py`.
+- `MOD_FREE_TOOLS` (on): gathering ore, bugs and fish needs no tools or bait: a label above the hunter shows it, circle starts it.
+  Needs `MOD_FAST_MINING`. Test: `mod/tests/free_tools.py`.
 - `MOD_CYAN_TEXT` (off): cyan text, the first test of the build.
 
 `mod/ppsspp-test.sh [iso] [state]` starts a PPSSPP with its own profile for the tests, and prints its pid and port.

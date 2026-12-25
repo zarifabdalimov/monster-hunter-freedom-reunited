@@ -6,6 +6,11 @@
 #include "unk_sound.h"
 #include "unk_quest.h"
 #include "unk_game.h"
+#include "mod.h"
+#if MOD_FREE_TOOLS
+#include "unk_camera.h"
+#include "unk_text.h"
+#endif
 
 /* func_09AA6D70_game_task (game_task.ovl, ULES01213): C++ for the virtual
  * calls at vtable +0x6C. */
@@ -32,6 +37,7 @@ extern Unk08A62D8C *D_08A62D8C;
 extern s32 func_09AA6B88_game_task(Unk09A652A0 *);
 extern s32 func_09AA6C70_game_task(Unk09A652A0 *);
 extern s32 func_09A6F390_game_task(Unk09A652A0 *, s16 *, Vec *);
+extern u16 func_09AA6A18_game_task(Unk09A652A0 *, f32 *, u16 *, u8 *);
 extern void func_09AA73A8_game_task(Unk09A652A0 *, s32);
 extern u16 *func_08856884(Unk089CC438 *, s32);
 extern s32 func_08883988(Unk08A62D8C *, s32, s32, s32, s32, s32, s32, s32, u8);
@@ -182,6 +188,35 @@ void func_09AA6D70_game_task(Unk09A652A0 *o, s32 a1) {
     }
     k = func_09A6F390_game_task(o, &kind, &pos);
     none = 0xFFFF;
+#if MOD_FREE_TOOLS
+    if (MOD_PROMPT(o) != 0 && (u8)a1 != 2) { /* circle; square (2) uses the item as always */
+        o->unk694 = MOD_PROMPT(o)->item;
+        switch (o->unk694) {
+        case 0x91:
+            d.x = o->unk200 - pos.x;
+            d.y = 0.0f;
+            d.z = o->unk208 - pos.z;
+            d.w = 0.0f;
+            o->unk320 = (u16)(s32)(0.5f + 65536.0f * vec_yaw(&d) / 6.2831855f) - 0x4000;
+            o->vfunc_6C(0, 0x51, 0);
+            break;
+        case 0x95:
+            o->vfunc_6C(0, 0x52, 0);
+            break;
+        default: { /* fishing; a bait that is selected is used */
+            u8 b;
+            func_09AA6A18_game_task(o, (f32 *)&pos, &o->unk320, &b);
+            e = func_08856884(D_089CC438, o->unk648);
+            if (*e >= 0x88 && *e <= 0x8F) {
+                o->unk694 = *e;
+            }
+            o->vfunc_6C(0, 0x4F, 0);
+            break;
+        }
+        }
+        return;
+    }
+#endif
     if (k != none) {
         switch (kind) {
         case 0:
@@ -198,6 +233,7 @@ void func_09AA6D70_game_task(Unk09A652A0 *o, s32 a1) {
                 o->vfunc_6C(0, 0x5D, 0);
             }
             break;
+#if !MOD_FREE_TOOLS
         case 3:
             if ((u8)a1 == 2) {
                 e = func_08856884(D_089CC438, o->unk648);
@@ -244,6 +280,7 @@ void func_09AA6D70_game_task(Unk09A652A0 *o, s32 a1) {
                 }
             }
             break;
+#endif
         default:
             func_09AA73A8_game_task(o, a1);
             break;
@@ -276,5 +313,37 @@ void func_09AA6D70_game_task(Unk09A652A0 *o, s32 a1) {
         }
     }
 }
+
+#if MOD_FREE_TOOLS
+extern Unk089CBBE4 *D_089CBBE4;
+extern Unk08A631A8 *D_08A631A8;
+extern void func_08814674(Unk089CBBE4 *, f32 *, f32 *); /* place in the world to pixels */
+extern void func_0882E0D0(void *, u16, u16, u16, u16, u16, signed char); /* icon of an item */
+extern void func_0882A9DC(void *, u16, u16, s32); /* sprite */
+extern s32 func_08890E48(Unk08A631A8 *, char *); /* number of characters */
+extern void func_08891474(Unk08A631A8 *, s32, s32, char *, ...); /* text */
+
+#pragma optimize_for_size on
+/* Above the hunter: icon of the tool, circle, text. Called by the item box, func_08845A34. */
+void mod_label(void *ui, char *p) {
+    ModPrompt *prompt = MOD_PROMPT(p);
+    Vec v;
+    f32 *at = &v.x;
+    s32 x, y;
+
+    v = *(Vec *)(p + 0x200);
+    at[1] += 200.0f;
+    func_08814674(D_089CBBE4, at, at);
+    x = (s32)at[0] - 16 - ((func_08890E48(D_08A631A8, prompt->text) * 14) >> 2);
+    y = (s32)at[1] - 24;
+    func_0882E0D0(ui, prompt->item, x, y, 0x18, 0x18, 0);
+    func_0882A9DC(ui, x + 16, y + 12, MOD_CIRCLE);
+    func_08891474(D_08A631A8, x + 34, y + 4, prompt->text);
+}
+
+/* Fills the unit up to its original size, 8 bytes each. */
+#define PAD(n) void mod_pad##n##_09AA6D70(void) {}
+PAD(1) PAD(2)
+#endif
 
 }

@@ -28,7 +28,8 @@ def link(module):
     elf, out = OUT / f"{module}.elf", OUT / name
     pre = "" if module == "boot" else module + "."
     scripts = [BASE / f"{pre}undefined_syms_auto.txt", BASE / f"{pre}undefined_funcs_auto.txt",
-               Path("config") / VERSION / f"{module}.aliases.ld"]
+               Path("config") / VERSION / f"{module}.aliases.ld",
+               Path("mod") / f"{module}.symbols.ld"]
     args = [a for s in scripts if s.exists() for a in ("-T", str(s))]
     subprocess.run([sys.executable, "tools/psp/link.py", HOST / (PREFIX + "ld"), BASE / f"{module}.ld",
                     OUT / f"{module}.map", elf, "-EL", "--no-check-sections", *args], check=True)

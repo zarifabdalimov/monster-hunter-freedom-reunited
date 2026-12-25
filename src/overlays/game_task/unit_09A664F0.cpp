@@ -10,6 +10,7 @@
 #include "unk_camera.h"
 #include "unk_ui.h"
 #include "unk_game.h"
+#include "mod.h"
 
 typedef int s32;
 typedef unsigned int u32;
@@ -101,6 +102,10 @@ extern void func_088D6B00(Obj *);
 extern void func_088D6D10(Obj *);
 extern void func_088D71B8(Obj *);
 extern u16 func_09AA6A18_game_task(Obj *, char *, u8 *, u8 *);
+#if MOD_FREE_TOOLS
+extern u16 mod_prompt(Obj *, char *, u8 *, u8 *); /* the same, and sets MOD_PROMPT */
+#define func_09AA6A18_game_task mod_prompt
+#endif
 extern s32 func_088966C0(Unk089CBBEC *, u16);
 extern void func_09A6E090_game_task(Obj *);
 extern void func_09CB2440(Obj *);

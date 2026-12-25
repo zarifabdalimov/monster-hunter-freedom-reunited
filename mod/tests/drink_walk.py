@@ -8,14 +8,13 @@
 Expected: `old` never moves; `new` moves only with the stick and has no pose (75 or 71) except the bad one, 198.
 Food (5a) has the animation of drinking, 196, in `new`.
 Each case stops soon after the item: running on for seconds leaves the area and spoils the next cases."""
-import sys,asyncio,time,pathlib; from drive import *
-R=str(pathlib.Path(__file__).resolve().parents[2])+'/'
-new=open(R+'build/mod/overlays/game_task.ovl','rb').read(); old=open(R+'extracted/overlays/game_task.ovl','rb').read()
+import sys,asyncio,time; from drive import *
+new,old=True,False
 async def f(g):
     gs=await g.u32(0x89CC438); m=await g.me(); await g.wr(gs+0x6AEA6,struct.pack('<Hh',7,10)); await g.wr(m+0x648,b'\0\0')
     async def case(name,src,plan,first=False,item=7):
         await g.wr(gs+0x6AEA6,struct.pack('<Hh',item,10))
-        for a,n in ((0x9aa2f78,0x2b0),(0x9aa4a08,0xf8)): await g.wr(a,src[a-0x9a5f200:a-0x9a5f200+n])
+        await patch(g,src)
         await g.stick(0,0); await asyncio.sleep(.6); b=struct.pack('<3f',15000,1198,15000); await g.wr(m+0x200,b); await g.wr(m+0x210,b); await g.wr(m+0x2E4,struct.pack('<h',40)); await g.wr(m+0x1F4,struct.pack('<I',0x8000)); await g.wr(m+0x320,b'\0\x80'); await asyncio.sleep(.4)
         if first: await g.stick(*plan[0][1:]); await asyncio.sleep(.5)
         await g.press('square',6); t=time.time(); i=1 if first else 0; ev=[]; last=None; start=None; end=None; pos=None; done=0
