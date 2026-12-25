@@ -8,6 +8,9 @@
   read <hex addr> <bytes>   hex dump of memory
   shot <file.png>           picture of the screen
   press <button> [frames]   cross, circle, start, up, ...
+  hold <button> [-<button>]  press without release; - releases
+  stick <x> <y>             -1 to 1, stays until changed
+  write <hex addr> <hex bytes>
   pause | resume
   wait <seconds>
 Several commands can follow each other, separated by --
@@ -43,6 +46,9 @@ async def main():
                 if "uri" in r: open(a[0], "wb").write(base64.b64decode(r["uri"].split(",", 1)[1])); print("saved", a[0], r.get("width"), r.get("height"))
                 else: print(r)
             elif cmd == "press": print((await ask(ws, "input.buttons.press", button=a[0], duration=int(a[1]) if len(a) > 1 else 4)).get("event"))
+            elif cmd == "stick": await ask(ws, "input.analog.send", x=float(a[0]), y=float(a[1]), stick="left")
+            elif cmd == "hold": await ask(ws, "input.buttons.send", buttons={b.lstrip("-"): not b.startswith("-") for b in a})
+            elif cmd == "write": await ask(ws, "memory.write", address=int(a[0], 16), base64=base64.b64encode(bytes.fromhex(a[1])).decode())
             elif cmd == "wait": await asyncio.sleep(float(a[0]))
             else: raise SystemExit(__doc__)
 asyncio.run(main())

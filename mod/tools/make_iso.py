@@ -57,6 +57,7 @@ def main():
         head = d.decrypt(d.raw(0, 0x6808 + SIZE_BYTES), 0)[:0x6808] + struct.pack(f"<{len(sizes)}I", *sizes)
         changes.append((d.base, d.encrypt(head, 0), "file table"))
     out.unlink(missing_ok=True)
+    pathlib.Path(out).unlink(missing_ok=True)  # a running PPSSPP keeps the old file
     if subprocess.run(["cp", "-c", src, out], capture_output=True).returncode: shutil.copyfile(src, out)
     with open(out, "r+b") as f:
         for off, data, _ in changes: f.seek(off); f.write(data)

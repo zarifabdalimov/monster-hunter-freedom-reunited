@@ -4,6 +4,7 @@
  */
 #include "unk_game.h"
 #include "unk_objects.h"
+#include "mod.h"
 #pragma optimize_for_size off
 typedef unsigned char u8;
 typedef unsigned short u16;
@@ -17,6 +18,31 @@ extern void func_09A677F8_game_task(UnkObj_A *, s32, s32, s32);
 extern u8 func_088D6A1C(UnkObj_A *, u8);
 extern void func_09AAB210_game_task(Unk09A652A0 *);
 
+#if MOD_DRINK_WALK
+#define ANIM_BAD 0x198 /* the item was bad: this one is kept */
+
+void func_09AA4A08_game_task(UnkObj_A *p, s32 a1) {
+    f32 v;
+
+    if (p->unk1D5 == 0) {
+        p->unk1D5 = 1;
+        func_09A6F4C0_game_task(p, 0, 0, 0);
+        if (p->unk1E6 == D_089CC438->unk28) {
+            func_09AAB210_game_task((Unk09A652A0 *)p);
+            if (p->unk324 != ANIM_BAD) {
+                func_09A677F8_game_task(p, 0, 4, 0); /* no pose: free to move at once */
+            }
+        }
+        p->unk3F4 = 0;
+    } else if (!(p->unk80.unk10[0].unk2C & 1)) {
+        func_09A677F8_game_task(p, 0, 4, 0);
+    } else if (a1 == 0) {
+        v = func_088D6A1C(p, 0xAD) == 1 ? 3.4f : 2.0f;
+        p->unk80.unk10[0].unk4 = v;
+        p->unk80.unk10[1].unk4 = v;
+    }
+}
+#else
 void func_09AA4A08_game_task(UnkObj_A *p, s32 a1) {
     switch (p->unk1D5) {
     case 0:
@@ -43,3 +69,4 @@ void func_09AA4A08_game_task(UnkObj_A *p, s32 a1) {
         break;
     }
 }
+#endif

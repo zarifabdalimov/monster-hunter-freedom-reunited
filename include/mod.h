@@ -7,4 +7,8 @@
 /* Test of the whole chain: text on the screen loses its red, white becomes cyan. */
 #define MOD_CYAN_TEXT 0
 
+/* The hunter can walk slowly while drinking or eating (actions 0x58 and 0x5A), there is no pose afterwards,
+ * and food uses the animation of drinking. */
+#define MOD_DRINK_WALK 1
+
 #endif

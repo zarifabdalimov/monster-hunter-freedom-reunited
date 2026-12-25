@@ -50,6 +50,16 @@ Close the project in the Ghidra window before using it headless:
     $(brew --prefix ghidra)/libexec/support/analyzeHeadless $PWD/ghidra quest -process BOOT.BIN \
       -noanalysis -readOnly -scriptPath $PWD/mod/tools -postScript Decompile.java 09a5f280
 
+## Changes to the game
+
+Each has a switch in `include/mod.h`.
+
+- `MOD_DRINK_WALK` (on): the hunter can walk while drinking or eating, there is no pose afterwards, and food uses the
+  animation of drinking. Test: `mod/tests/drink_walk.py`.
+- `MOD_CYAN_TEXT` (off): cyan text, the first test of the build.
+
+`mod/ppsspp-test.sh [iso] [state]` starts a PPSSPP with its own profile for the tests, and prints its pid and port.
+
 ## References
 
 - https://github.com/YggdrasziI/mhfu-decomp (CC0, same game version)
