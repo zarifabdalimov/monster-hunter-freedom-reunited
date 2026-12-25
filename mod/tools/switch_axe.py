@@ -13,6 +13,7 @@ import pathlib, struct, sys
 import numpy as np
 import mhdata, model, motion as mo, sound
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+ICONS, P3_ICONS = 5355, 0x9297C40 # FU: a file; P3: an address in ram.bin
 SOUND = 6658 # Head, recordings, table; the recordings themselves go into our code: axe_sound.raw, see mod/src/axe_sound.c
 WEAPON, MOVES, LONG_SWORD, SKELETON = 3915, 6657, 3404, 3423 # numbers of files; the last is a long sword for its bones
 TEXTS, NAMES, RECORD = 19, 0x23D4B, 733 # the English texts, its list of melee weapons, our record (MOD_AXE_RECORD)
@@ -96,10 +97,40 @@ def names(fu):
     o = NAMES + at(RECORD); assert b[o:o + 18] == b"dummy\0" * 3
     b[o:o + 12] = b"Switch Axe\0\0"; struct.pack_into("<I", b, NAMES + 4 * (RECORD + 1), at(RECORD + 2)); return bytes(b)
 
+def cell(b, image, x, y):
+    """TMH: {place of the byte of a pixel, bits, palette [(r, g, b, a)]} of an image, which is stored in blocks of 16 bytes x 8 rows"""
+    p = 16
+    for k in range(image + 1):
+        more, = struct.unpack_from("<I", b, p + 12); size, _, mode, w, h = struct.unpack_from("<3I2H", b, p + 16); q = p + 16 + size
+        if k < image: p = q + (struct.unpack_from("<I", b, q)[0] if more == 1 else 0)
+    size, _, kind, _ = struct.unpack_from("<4I", b, q); raw = b[q + 16:q + size]; assert mode in (4, 5) and kind in (1, 2, 3), (mode, kind)
+    if kind == 3: pal = [tuple(raw[i:i + 4]) for i in range(0, len(raw), 4)]
+    else:
+        bits = (5, 5, 5, 1) if kind == 1 else (4, 4, 4, 4); pal = []
+        for v, in struct.iter_unpack("<H", raw):
+            c = []
+            for n in bits: c.append((v & (1 << n) - 1) * 255 // ((1 << n) - 1)); v >>= n
+            pal.append(tuple(c))
+    s = 2 if mode == 4 else 1; bx, row = x // s, w // s
+    return p + 32 + y // 8 * 8 * row + bx // 16 * 128 + y % 8 * 16 + bx % 16, (4 * (x % 2) if mode == 4 else None), pal
+
+def icons(fu):
+    """The sheet of icons with those of the Switch Axe of P3 in free places: 24 x 24, 16 x 16, and 12 x 16 for the names of hunters"""
+    b = bytearray(fu.read(ICONS)); p3 = (ROOT / "build/p3rd/ram.bin").read_bytes()[P3_ICONS - 0x8800000:][:0x60000]; assert b[:4] == p3[:4] == b".TMH"
+    def pixel(image, x, y):
+        at, half, pal = cell(p3, image, x, y); v = p3[at]; return pal[v if half is None else v >> half & 15]
+    for image, x0, y0, x1, w, h, sw in ((0, 144, 144, 0, 24, 24, 24), (4, 96, 96, 24, 16, 16, 16), (4, 96, 96, 40, 12, 16, 16)):
+        for y in range(h):
+            for x in range(w):
+                c = pixel(image, x0 + (x * sw + sw // 2) // w, y0 + y); at, _, pal = cell(b, 1, x1 + x, 72 + y)
+                key = lambda i: (abs(pal[i][3] - c[3]) * 4 + sum(abs(p - q) for p, q in zip(pal[i], c)) * (c[3] > 0), i)
+                b[at] = min(range(min(len(pal), 256)), key=key)
+    return bytes(b)
+
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 1713; out = ROOT / "build/new_files"; out.mkdir(parents=True, exist_ok=True)
     b, fu, p3 = moves(); (out / f"{MOVES}.bin").write_bytes(b); w = model.weapon(p3.read(n), fu.read(SKELETON)); (out / f"{WEAPON}.bin").write_bytes(w)
-    (out / f"{TEXTS}.bin").write_bytes(names(fu))
+    (out / f"{TEXTS}.bin").write_bytes(names(fu)); (out / f"{ICONS}.bin").write_bytes(icons(fu))
     head, first, table, recordings = sound.axe(fu, p3)
     for k, x in enumerate((head, first, table)): (out / f"{SOUND + k}.bin").write_bytes(x)
     (out / "axe_sound.raw").write_bytes(recordings); print(f"sound: {len(recordings)} bytes of recordings")

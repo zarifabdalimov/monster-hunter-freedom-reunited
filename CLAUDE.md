@@ -172,14 +172,14 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7. In menus it is listed with the long swords.
 - Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
   u16 attack at +0xA, order in lists (probably) at +0x15. Records called `dummy` are free: 233, 265, 374, 472, 591, 667, **733 (ours)**,
-  734, 735, 862, 935, 936, 1004, 1085-1087, 1146.
+  862, 935, 936, 1004, 1085-1087, 1146.
 - Names: file 19 (English only), offsets at 0x23D4B, one u32 for each record, from that address. Other languages have other files.
 - Weapon shop: `D_09B07048_lobby_task`, {u16 kind, u16 record}, ends with 0xFFFF; its six lists were the same, the first now has
   the room of two (15 entries free). Recipes: `D_0894F9C4`, 28 bytes for each record: 4 x {item, count}, upgrades from +0x10.
   What can be crafted without an upgrade: `D_0894932C`, 26 bytes {u8 0, u8 kind, u16 record, 4 x {item, count}, ..}.
 - Damage to a Popo (102 health): 18-33 a slash, discharge 25, then 9 for each tick, 72 at the end.
 - Constants of P3's game_task: read them from `build/p3rd/quest.elf`, `ram.bin` has zeros there.
-- Not done: large monsters, multiplayer, effects (P3: 0x9C07648, 0x9C06CB0, 0x9C08F78, 0x9C08DD0), recipe, a category and icon in menus, the other 25 models (1730 has its parts in another
+- Not done: large monsters, multiplayer, effects (P3: 0x9C07648, 0x9C06CB0, 0x9C08F78, 0x9C08DD0), recipe, a category in menus, the other 25 models (1730 has its parts in another
   order: the wrong ones move), phials of P3.
 
 ## Sounds
@@ -191,7 +191,16 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - P3: tables at 0x89E4130 (weapon type: `dbsT`, then {Head, recordings}; type 8: 2327, 2329, 2328), then the models (axes: 2331-2379 odd, data before it).
 - Ours: the recordings lie in our code, `func_0887FF74` makes one Head of all banks, and we change the places in it. Numbers of P3 + 0x30.
 - PPSSPP writes no WAV here (`DumpAudio`), and a second PPSSPP is silent. To check: a breakpoint that logs at `__sceSasSetVoice` 0x0890E1A8.
-- Icon of a weapon type: `D_0893AE68[type]`, number of a sprite in `D_089391A8` (12 bytes {u, v, w, h, texture, palette}), 12 x 16.
+
+## Icons (`mod/src/axe_icon.c`)
+
+- Sprites: `D_089391A8`, 0x20F of 12 bytes {u, v, w, h, texture (0x8000 | sheet), palette (11 white)}; 15 functions read it. Its sheets 0-3 are
+  file 5355, in memory at 0x09187330; sheet 1 (128 x 128) is empty from y = 88 and right of x = 120, ours are at y = 72.
+- No room behind the table: a new sprite lies further on in BOOT.BIN, a multiple of 12 bytes away. Ours are 0x24B3-0x24B5, in the empty recipes of
+  weapons 734 and 735, **which are not free any more**. Recipes that are empty and not referred to: 862, 1004, 1146.
+- Weapon: `func_0883029C(ui, item, small)` gives the number for menus (24 x 24, in lists 16 x 16), `D_0893AE68[type]` the one next to a name (12 x 16).
+- P3: its sheets are in `ram.bin` at 0x9297C40, image 0 (24 x 24, Switch Axe at 144, 144) and 4 (16 x 16, at 96, 96).
+- Box in the house: stand at (2100, 0, 1300), square, three times down, cross, cross. A state from before keeps the old sheet and names in memory.
 
 ## Village (lobby_task), for tests
 

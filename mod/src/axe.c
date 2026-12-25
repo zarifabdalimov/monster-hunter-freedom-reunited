@@ -689,4 +689,3 @@ PATCH("game_task", sheathe_end, 0x09BB7728 + 22, 2, 0x0800);
 PATCH("game_task", sheathe_run, 0x09BB7740 + 66, 4, 0x000003ED);
 PATCH("game_task", sheathe_run_end, 0x09BB7740 + 70, 2, 4);
 PATCH("game_task", colour, 0x09BB74F0 + 22, 2, 0x64);
-PATCH("BOOT.BIN", icon, 0x0893AE68 + 22, 2, 0x0181);

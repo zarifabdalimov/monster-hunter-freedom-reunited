@@ -82,7 +82,7 @@ The cat at the smithy sells it for 1000z, under Great Swd/Long Swd. Needs `MOD_N
 | R | change to the sword; with a low gauge: refill | change to the axe |
 
 Combos, their timing, the gauge, the areas that hit, the moving parts and the sounds are those of Portable 3rd. Not yet: its
-effects (sparks, glow, the blast), phials, an icon in menus.
+effects (sparks, glow, the blast), phials, a category of its own in menus.
 
 It needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin`, the memory 0x08800000-0x0A000000 of that game
 from PPSSPP (its program is encrypted on the disc). Then:
