@@ -67,3 +67,13 @@ Each has a switch in `include/mod.h`.
 
 - https://github.com/YggdrasziI/mhfu-decomp (CC0, same game version)
 - https://github.com/pggkun/mhfu_damage_numbers and https://github.com/pggkun/mhfu_target_camera (example mods, US/JP addresses)
+
+## Switch Axe of Portable 3rd (in work)
+
+Needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin`, the memory 0x08800000-0x0A000000 of that game from
+PPSSPP (its program is encrypted on the disc). Then:
+
+    uv run mod/tools/model.py weapon <P3 iso> 1713 <FU iso> 3558 build/new_files/3915.bin
+    mod/build.sh iso
+
+Without this file the ISO is built as before. Nothing of either game is in the repository.

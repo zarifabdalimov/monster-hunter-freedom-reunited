@@ -4,6 +4,12 @@
  */
 #include "unk_queue.h"
 #include "unk_main.h"
+#include "mod.h"
+#if MOD_NEW_FILES
+#define TABLE_SIZE 0x6840 /* 14 more words, up to unk9300; make_iso.py writes the table like this */
+#else
+#define TABLE_SIZE 0x6808
+#endif
 
 /* func_0884D878: 0x0884D878-0x0884DBA8 (ULES01213) */
 
@@ -69,19 +75,19 @@ void func_0884D878(Unk089CC434 *arg0) {
     }
     sceKernelDcacheInvalidateRange(arg0->unk2AC0, 0x6840);
     while (1) {
-        if (sceIoRead(arg0->unk1010, arg0->unk2AC0, 0x6808) >= 0) break;
+        if (sceIoRead(arg0->unk1010, arg0->unk2AC0, TABLE_SIZE) >= 0) break;
         sceKernelDelayThreadCB(10000);
     }
     sceKernelDcacheWritebackRange(arg0->unk2AC0, 0x6840);
     func_0884EC3C(arg0, 0);
-    func_0884EA1C(arg0, (char *)arg0->unk2AC0, 0x6808, 0);
+    func_0884EA1C(arg0, (char *)arg0->unk2AC0, TABLE_SIZE, 0);
     sceKernelDcacheInvalidateRange(arg0->unk1140, 0x1980);
     while (1) {
         if (sceIoRead(arg0->unk1010, arg0->unk1140, 0x1968) >= 0) break;
         sceKernelDelayThreadCB(10000);
     }
     sceKernelDcacheWritebackRange(arg0->unk1140, 0x1980);
-    func_0884EA1C(arg0, (char *)arg0->unk1140, 0x1968, 0x6808);
+    func_0884EA1C(arg0, (char *)arg0->unk1140, 0x1968, TABLE_SIZE);
     while (1) {
         if (sceIoGetstat(func_0884F86C(arg0), &st) >= 0) break;
         sceKernelDelayThreadCB(10000);

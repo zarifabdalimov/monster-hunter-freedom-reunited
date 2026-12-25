@@ -101,8 +101,22 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Motion numbers: 1000 + slot legs, 1100 body (tables 0, 1); 1400, 1500 attacks (tables 4, 5). 1001 stand, 1002 draw,
   1003 sheathe, 1401 triangle, 1405 circle of sword and shield.
 - `mod/tests/port_motion.py <port>`: the moves in the running game. Moves that travel snap back: the hunter is not moved along.
-- Models: P3 `pmo` is version `102`, FU `1.0`; not converted yet. Large blocks of zeros in a quest: 0x09DBB000 (2.2 MB),
-  0x09786000 (2 MB); not proven to stay free.
+- Models: `mod/tools/model.py` reads and draws both games (`sheet`) and makes a weapon of P3 a package for FU (`weapon`). P3
+  `pmo` is version `102`, FU `1.0`; only the mesh header differs (P3 0x30 bytes with a scale each, FU 0x18: the public
+  `mhff` parser says 0x20, which is wrong and hides the second mesh). Textures need no change.
+- P3 weapon models: files 1466-1864; Switch Axes 1713-1738, hunting horns 1836-1864.
+- Room for a model is reserved while it loads, by its number of meshes, groups and bones: a model put into memory later
+  with more of them freezes the game. It must come from a file.
+- Weapon model number n: file n + 0xD50 (`func_08866F6C`); weapon TYPE = `D_08978488[n]` (a byte, 553 of them; a higher number
+  reads other data and the quest never starts); motions = `D_089B6540[type]`, files 3397-3407, then 3 empty slots.
+  **507 and 540 are used by no weapon**; 507 (file 3915) is our Switch Axe.
+- Weapon records, first u16 is the model: melee `D_08959FCC` (24 bytes, kind 5, 1150 records), guns `D_08960B9C` (28 bytes).
+  The hunter's weapon: `D_089CC438` + 0x30 + 0x31 kind, + 0x32 record (464 in our states).
+- Files: `build/new_files/<n>.bin` goes into `DATA.BIN` of our ISO, behind the old ones (`make_iso.py`): n < 6657 replaces a file, also
+  with a longer one; 6657-6670 are new, which `MOD_NEW_FILES` makes possible (a longer table, 3 constants in `unit_0884D878`).
+  Data installed on the memory stick has its own table: do not use the game's DATA INSTALL with the mod.
+- `mod/tests/switch_axe.py <port>` (state `school`): model and moves in the quest. The weapon types are still sword and shield.
+- Large blocks of zeros in a quest: 0x09DBB000 (2.2 MB), 0x09786000 (2 MB); not proven to stay free.
 
 ## Done
 

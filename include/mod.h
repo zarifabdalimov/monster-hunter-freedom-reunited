@@ -28,6 +28,11 @@ typedef struct ModPrompt {
     char text[12];
 } ModPrompt;
 
+/* Room for 14 new files in DATA.BIN, numbers 6657 to 6670: a longer file table, on the disc and in memory.
+ * mod/tools/make_iso.py adds build/new_files/<number>.bin and reads this switch. Not with the data installed on the
+ * memory stick: that uses a table of its own. */
+#define MOD_NEW_FILES 1
+
 #define MOD_CIRCLE 0x32 /* sprite of the button */
 
 #endif

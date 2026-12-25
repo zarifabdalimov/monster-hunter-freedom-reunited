@@ -52,14 +52,21 @@ def main():
     listing = OUT / "objects.txt"
     listing.write_text("\n".join(sorted({o for v in objects.values() for o in v})))
     subprocess.run(["mod/build.sh", "sh", "-c", f"xargs -n 20000 ninja -j {os.environ.get('JOBS', '10')} < {listing} > build/mod/ninja.log 2>&1 || (tail -40 build/mod/ninja.log; exit 1)"], check=True)
-    todo = []
+    todo, stamps = [], {}
     for module, objs in objects.items():
-        newest = max(os.stat(o).st_mtime for o in set(objs))
+        newest = max(os.stat(o).st_mtime for o in set(objs)); base = (BASE / f"{module}.elf").stat().st_mtime
         out = OUT / ("BOOT.BIN" if module == "boot" else f"overlays/{module}.ovl")
-        if newest <= (BASE / f"{module}.elf").stat().st_mtime: out.unlink(missing_ok=True)
-        elif not out.exists() or out.stat().st_mtime < newest: todo.append(module)
+        if newest <= base: out.unlink(missing_ok=True); continue
+        # a changed header compiles many files again, most to the same bytes: link only for other bytes
+        h = hashlib.sha256(); symbols = Path("mod") / f"{module}.symbols.ld"
+        for o in sorted(set(objs)):
+            if os.stat(o).st_mtime > base: h.update(o.encode() + hashlib.sha256(Path(o).read_bytes()).digest())
+        if symbols.exists(): h.update(symbols.read_bytes())
+        stamp = OUT / f"{module}.sha256"; stamps[module] = (stamp, h.hexdigest())
+        if not out.exists() or not stamp.exists() or stamp.read_text() != h.hexdigest(): stamp.unlink(missing_ok=True); todo.append(module)
     print("to link:", ", ".join(todo) or "nothing", flush=True)
     with ThreadPoolExecutor(6) as pool: list(pool.map(link, todo))
+    for m in todo: stamps[m][0].write_text(stamps[m][1])
     if not (OUT / "BOOT.BIN").exists(): (OUT / "BOOT.BIN").write_bytes((BASE / "BOOT.BIN").read_bytes())
     iso = game_iso()
     subprocess.run(["uv", "run", "-q", "mod/tools/make_iso.py", iso, OUT, "build/mhfu-mod.iso"], check=True)

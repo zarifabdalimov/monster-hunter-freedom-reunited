@@ -25,6 +25,15 @@ def check_moved(name, old, new):
                          "the code after a changed function has probably moved")
     print(f"{name}: {changed} bytes changed")
 
+def grow(d, data, end):
+    """DATA.BIN is the last file of the disc, with one empty sector after it: write behind it, correct both sizes."""
+    both = lambda n: struct.pack("<I", n) + struct.pack(">I", n); f = d.f
+    f.seek(0, 2); assert f.tell() == d.base + d.size + SECTOR, "DATA.BIN is not the last file"
+    f.seek(0); disc = f.read(1 << 20); key = both(d.base // SECTOR) + both(d.size); at = disc.find(key)
+    assert at >= 0 and disc.find(key, at + 1) < 0, "directory entry of DATA.BIN not found"
+    return [(d.base + d.size, data + bytes(SECTOR), "new files"), (at + 8, both(end), "size of DATA.BIN"),
+            (16 * SECTOR + 80, both((d.base + end) // SECTOR + 1), "size of the disc")]
+
 def main():
     if len(sys.argv) != 4: raise SystemExit(__doc__)
     src, build, out = map(pathlib.Path, sys.argv[1:])
@@ -53,7 +62,32 @@ def main():
         sizes[pairs[i]] = len(new)
         plain = new + (old[len(new):] if len(new) >= used else bytes(used - len(new)) + old[used:])
         changes.append((d.base + s * SECTOR, d.encrypt(plain, s), name))
-    if sizes != d.sizes:
+    new = []
+    if "#define MOD_NEW_FILES 1" in (build.parents[1] / "include/mod.h").read_text():
+        toc, folder = d.toc[:d.count + 1], build.parent / "new_files"
+        while len(new) < 14 and (folder / f"{d.count + len(new)}.bin").exists():
+            b = (folder / f"{d.count + len(new)}.bin").read_bytes(); b += bytes(-len(b) % SECTOR)
+            new.append(d.encrypt(b, toc[-1])); toc.append(toc[-1] + len(b) // SECTOR)
+        # longer versions of old files go behind them. The size of a file is the distance to the next one, unless the size
+        # list names it: list the file and the one before it, in place of entries that say nothing new.
+        spare = [k for k in range(0, len(sizes) - 1, 2) if sizes[k] < d.count and sizes[k + 1] == (d.toc[sizes[k] + 1] - d.toc[sizes[k]]) * SECTOR]
+        tail, moved = toc[-1], {}
+        for f in sorted(folder.glob("*.bin"), key=lambda f: int(f.stem)):
+            i = int(f.stem)
+            if i >= d.count: continue
+            b = f.read_bytes(); b += bytes(-len(b) % SECTOR); moved[i] = (tail, len(b))
+            new.append(d.encrypt(b, tail)); tail += len(b) // SECTOR
+        for i in sorted({j for i in moved for j in (i - 1, i)}):
+            size = moved[i][1] if i in moved else (d.toc[i + 1] - d.toc[i]) * SECTOR; k = next((k for k in range(0, len(sizes) - 1, 2) if sizes[k] == i), None)
+            if k is None: k = spare.pop(0)
+            elif i not in moved: continue
+            sizes[k:k + 2] = [i, size]
+        for i, (at, _) in moved.items(): toc[i] = at
+        toc += toc[-1:] * (0x6840 // 4 - len(toc)); end = tail * SECTOR
+        head = struct.pack(f"<{len(toc) + len(sizes)}I", *toc, *sizes); assert len(head) == 0x6840 + SIZE_BYTES <= d.toc[0] * SECTOR
+        changes.append((d.base, d.encrypt(head, 0), f"file table with {len(new)} new files, {len(moved)} of them in place of old ones"))
+        changes += grow(d, b"".join(new), end)
+    elif sizes != d.sizes:
         head = d.decrypt(d.raw(0, 0x6808 + SIZE_BYTES), 0)[:0x6808] + struct.pack(f"<{len(sizes)}I", *sizes)
         changes.append((d.base, d.encrypt(head, 0), "file table"))
     out.unlink(missing_ok=True)

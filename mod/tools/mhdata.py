@@ -19,6 +19,7 @@ import numpy as np
 
 SECTOR = 2048
 SBOX_ADDR, LOAD_ADDR, LOAD_OFF = 0x0899A018, 0x08804000, 0x25B4
+SIZE_BYTES = 0x1968 # FU: pairs {file, exact size} behind the table
 
 def iso_find(f, path):
     f.seek(16 * SECTOR); pvd = f.read(SECTOR)
@@ -69,7 +70,9 @@ class Data:
         self.base, self.size = iso_find(self.f, "PSP_GAME/USRDIR/DATA.BIN")
         head = np.frombuffer(self.decrypt(self.raw(0, 0x10000), 0), "<u4").tolist()
         self.count = head.index(self.size // SECTOR)
-        self.toc, self.sizes = head[:self.count + 1], head[self.count + 1:]
+        self.toc = head[:self.count + 1]; k = self.count + 1
+        while self.count > 0x1A00 and head[k] == self.toc[-1]: k += 1 # our longer table is filled up with its end
+        self.sizes = head[k:k + SIZE_BYTES // 4]
 
     def raw(self, off, n):
         self.f.seek(self.base + off); return self.f.read(n)
