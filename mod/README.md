@@ -34,7 +34,6 @@ The first full build takes about 25 minutes. `iso` needs it once, then compiles 
 - A changed function must keep its size. BOOT.BIN and the overlays call each other at fixed addresses,
   so one extra instruction moves everything after it and breaks the game. `make_iso.py` refuses such builds.
   Code of any size goes in `mod/src/` instead, see `mod/tools/extra.py` and `mod/src/hook.h`.
-  Longer code has to go in unused memory, called from the original function (not set up yet).
 - Never commit the ISO, extracted files or models, textures and sound of the game.
 
 ## Tools
