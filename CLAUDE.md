@@ -91,6 +91,19 @@ Assets in `DATA.BIN` (6657 files): 4552 `pmo` models, 4352 `.TMH` texture files 
 Of 4238 model packages, 3912 convert with the public `mhff` parser; most of the rest are large models, probably
 monsters with their mesh in a second part. Animations and skeletons: not studied.
 
+## Portable 3rd (goal: its Switch Axe and moves, on top of an existing weapon type)
+
+- ISO of ULJM05800 in the project folder (`build_mod.py` finds ours by game ID). Its program is encrypted: `build/p3rd/ram.bin`
+  is a dump of 0x08800000-0x0A000000 from PPSSPP. `mod/tools/mhdata.py` reads its `DATA.BIN` (same cipher, other table).
+- Motions: `mod/tools/motion.py` reads and draws both games and converts P3 to FU; the formats are described there. The keys
+  are the same, the skeletons too (21 bones, other order). FU: file 81 for all weapons, 3397-3407 one for each type (3401
+  sword and shield). P3: 1410-1421, the last one is the Switch Axe. The files lie in memory as on the disc.
+- Motion numbers: 1000 + slot legs, 1100 body (tables 0, 1); 1400, 1500 attacks (tables 4, 5). 1001 stand, 1002 draw,
+  1003 sheathe, 1401 triangle, 1405 circle of sword and shield.
+- `mod/tests/port_motion.py <port>`: the moves in the running game. Moves that travel snap back: the hunter is not moved along.
+- Models: P3 `pmo` is version `102`, FU `1.0`; not converted yet. Large blocks of zeros in a quest: 0x09DBB000 (2.2 MB),
+  0x09786000 (2 MB); not proven to stay free.
+
 ## Done
 
 - `MOD_DRINK_WALK`: walk while drinking and eating, no pose afterwards (the bad reaction 0x198 stays), food uses the

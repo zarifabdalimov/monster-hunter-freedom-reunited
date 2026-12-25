@@ -16,6 +16,14 @@ URL = "https://github.com/decompals/binutils-mips-ps2-decompals/releases/downloa
 SHA256 = "948cc736e01b2c135168caabfb616f6ed8efe89f1dad1ed8ef1ca74acb1b742c"
 PREFIX = "mips-ps2-decompals-"
 
+def game_iso():
+    """The ISO of Freedom Unite: the folder may hold other games."""
+    for p in sorted(ROOT.glob("*.iso")):
+        with p.open("rb") as f:
+            f.seek(16 * 2048)
+            if b"ULES-01213" in f.read(2 * 1024 * 1024): return p
+    sys.exit("no ISO of ULES01213 in the project folder")
+
 def host_binutils():
     if (HOST / (PREFIX + "ld")).exists(): return
     data = urllib.request.urlopen(URL, timeout=120).read()
@@ -53,7 +61,7 @@ def main():
     print("to link:", ", ".join(todo) or "nothing", flush=True)
     with ThreadPoolExecutor(6) as pool: list(pool.map(link, todo))
     if not (OUT / "BOOT.BIN").exists(): (OUT / "BOOT.BIN").write_bytes((BASE / "BOOT.BIN").read_bytes())
-    iso = next(p for p in ROOT.glob("*.iso"))
+    iso = game_iso()
     subprocess.run(["uv", "run", "-q", "mod/tools/make_iso.py", iso, OUT, "build/mhfu-mod.iso"], check=True)
 
 if __name__ == "__main__": main()

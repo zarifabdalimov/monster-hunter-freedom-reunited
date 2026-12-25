@@ -6,7 +6,7 @@ run() { docker run --rm --platform linux/amd64 -v mhfu-home:/root -v "$PWD":/wor
 case "${1:-build}" in
   setup)
     run sh tools/build_gcc404.sh
-    iso=$(ls ./*.iso | head -n 1)
+    iso=$(python3 -c 'import sys; sys.path.insert(0, "mod/tools"); import build_mod; print("./" + build_mod.game_iso().name)')
     run python tools/extract.py --iso "$iso"
     run python tools/overlays.py
     run python tools/configure.py

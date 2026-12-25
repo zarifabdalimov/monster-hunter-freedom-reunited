@@ -10,13 +10,15 @@ Each file is encrypted separately, seeded with its start sector. The file table 
   uv run tools/mhdata.py list    <iso>
   uv run tools/mhdata.py extract <iso> <outdir> [index ...]   (no index = everything)
   uv run tools/mhdata.py verify  <iso>
+
+Portable 3rd (ULJM05800) uses the same cipher with another substitution table. Its program is encrypted on the disc, so
+the table is read from build/p3rd/ram.bin: the memory 0x08800000-0x0A000000 of the running game, from PPSSPP.
 """
 import collections, pathlib, struct, sys
 import numpy as np
 
 SECTOR = 2048
 SBOX_ADDR, LOAD_ADDR, LOAD_OFF = 0x0899A018, 0x08804000, 0x25B4
-TOC_WORDS, SIZE_BYTES = 0x6808 // 4, 0x1968
 
 def iso_find(f, path):
     f.seek(16 * SECTOR); pvd = f.read(SECTOR)
@@ -54,16 +56,20 @@ def keystream(seed, words):
 class Data:
     def __init__(self, iso):
         self.f = open(iso, "rb")
-        boot, _ = iso_find(self.f, "PSP_GAME/SYSDIR/BOOT.BIN")
-        self.f.seek(boot + LOAD_OFF + SBOX_ADDR - LOAD_ADDR)
-        self.sbox = np.frombuffer(self.f.read(256), np.uint8)
+        self.f.seek(16 * SECTOR + 883)
+        if self.f.read(7) == b"ULJM-05": # Portable 3rd
+            ram = pathlib.Path(__file__).resolve().parents[2] / "build/p3rd/ram.bin"
+            self.sbox = np.frombuffer(ram.read_bytes()[0x1A9A48:0x1A9B48], np.uint8)
+        else:
+            boot, _ = iso_find(self.f, "PSP_GAME/SYSDIR/BOOT.BIN")
+            self.f.seek(boot + LOAD_OFF + SBOX_ADDR - LOAD_ADDR)
+            self.sbox = np.frombuffer(self.f.read(256), np.uint8)
         assert len(set(self.sbox.tolist())) == 256, "substitution table not found: different game version?"
         self.inv = np.argsort(self.sbox).astype(np.uint8)
         self.base, self.size = iso_find(self.f, "PSP_GAME/USRDIR/DATA.BIN")
-        head = self.decrypt(self.raw(0, 0x6808 + SIZE_BYTES), 0)
-        self.toc = np.frombuffer(head[:0x6808], "<u4").tolist()
-        self.count = self.toc.index(self.size // SECTOR)
-        self.sizes = np.frombuffer(head[0x6808:], "<u4").tolist()
+        head = np.frombuffer(self.decrypt(self.raw(0, 0x10000), 0), "<u4").tolist()
+        self.count = head.index(self.size // SECTOR)
+        self.toc, self.sizes = head[:self.count + 1], head[self.count + 1:]
 
     def raw(self, off, n):
         self.f.seek(self.base + off); return self.f.read(n)
@@ -100,7 +106,7 @@ def main():
             assert d.encrypt(plain, s) == raw, f"round trip failed for {i}"
             magic[plain[:4]] += 1
         print(f"{d.count} files, table ordered and ends at DATA.BIN size, all re-encrypt to the original bytes")
-        print("first words after table:", d.toc[d.count+1:d.count+5], "sizes:", d.sizes[:8])
+        print("first words after table:", d.sizes[:8])
         for m, c in magic.most_common(25): print(f"{c:6} {m.hex()} {m!r}")
     else: raise SystemExit(__doc__)
 
