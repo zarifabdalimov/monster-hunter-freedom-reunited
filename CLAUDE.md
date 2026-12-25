@@ -170,6 +170,9 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   number of the body motion: 1140 to the sword (74 frames), 1141 to the axe (88), 1142 / 1143 the same, short, inside combos; 1002 draw,
   1003 / 1009 sheathe, 1112 draw attack. Tracks in BOOT.BIN at 0x89F1CD0-0x89F2A00, poses at 0x89F12B0 (0x1B0 for each kind of axe,
   byte 7 of the weapon's data): axe, sword, on the back; 4 bones each {scale, turn, place}. Bone 0 of our model is the shaft, which slides 100 on the back.
+- Which hand holds the weapon: `func_09A92128` (0 left, 1 right, 2 back; result at +0x7F2). Place and turn, 6 floats for each type: `D_089AD418` left,
+  `D_089AD520` right, `D_089AD628` back. The axe goes to the left hand to draw, to sheathe and for the discharge, and hangs on the waist (bone 9, others bone 10).
+  P3: hand `0x9E4A884` of `we08`, drawing `0x9D11058`. Not equal yet: in the running draw attack it leaves the back up to 4 frames too early.
 - Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7. In menus it is listed with the long swords.
 - Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
   u16 attack at +0xA, order in lists (probably) at +0x15. Records called `dummy` are free: 233, 265, 374, 472, 591, 667, **733 (ours)**,
@@ -182,6 +185,16 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Constants of P3's game_task: read them from `build/p3rd/quest.elf`, `ram.bin` has zeros there.
 - Not done: large monsters, multiplayer, effects (P3: 0x9C07648, 0x9C06CB0, 0x9C08F78, 0x9C08DD0), recipe, a category in menus, the other 25 models (1730 has its parts in another
   order: the wrong ones move), phials of P3.
+
+## Portable 3rd as the reference: film both games, then compare
+
+- A save state holds old code: `patch(g, True)` first, or the film shows the mod of last week. This happened.
+- States of the test profile: `p3_axe` (quest, axe drawn, sword mode), `p3_gate_axe`, `p3_select` (character screen, for other weapons). There the hunter is
+  at 0x944C9E0; at +0x38 {1, kind, u16 record}: 5 great sword, 6 sword and shield, 7 hammer, 8 lance, 9 heavy bowgun, 11 light bowgun, 12 long sword,
+  13 Switch Axe, 14 gunlance, 15 bow, 16 dual blades, 17 horn.
+- In `p3_axe` the hunter is the object 0x9541310 (another address in other states: look for its motion): +0x62 weapon type, +0x80 position, +0x18E motion,
+  +0xF74 frame, +0x152C gauge.
+- Measured, equal in both: triangle and circle together again and again repeats the stab; only triangle goes on to the shaking and the blast.
 
 ## Sounds
 

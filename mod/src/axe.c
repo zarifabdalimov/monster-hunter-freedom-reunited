@@ -50,6 +50,7 @@ extern void func_09AA5170_game_task(Hunter *, s32, s32);
 extern void func_09BADF28_game_task(Hunter *);
 extern void func_09BADF78_game_task(Hunter *);
 extern void func_09A68EC8_game_task(Hunter *);
+extern s16 func_09A92128_game_task(Hunter *, s32);        /* the hand that holds the weapon */
 extern void func_09A932C0_game_task(char *);
 extern void func_09B674C0_game_task(void *, UnkObj_A *, s32, void *);
 extern void func_09C4D750(Hunter *);
@@ -646,14 +647,57 @@ static void h_sounds(Hunter *p) {
     else AS_LONG_SWORD(p, ORIG(func_09C4D750)(p));
 }
 
-/* the tables with the place of the weapon in the hand and on the back have no row for type 11 */
+/* Which hand holds the axe, as in Portable 3rd (0x9E4A884 of we08): it goes to the left one to draw, to sheathe and for the discharge. */
+enum { LEFT, RIGHT, BACK };
+static s16 h_hand(Hunter *p, s32 part);
+HOOK("game_task", func_09A92128_game_task, h_hand);
+static s16 h_hand(Hunter *p, s32 part) {
+    s32 over = p->unk80.unk10[0].unk2E == 1;
+
+    if (!is_axe(p)) return ORIG(func_09A92128_game_task)(p, part);
+    switch (p->unk324) {
+    case 1002: return over ? BACK : AT(p, 56) ? RIGHT : AT(p, 4) ? LEFT : BACK;
+    case 1003: case 1005: return AT(p, 90) ? BACK : AT(p, 32) ? LEFT : RIGHT;
+    case ID(0x0C): return over ? BACK : AT(p, 30) ? RIGHT : AT(p, 2) ? LEFT : BACK;
+    case ID(0x16): return AT(p, 34) && !AT(p, 110) ? LEFT : RIGHT;
+    case ID(0x17): return LEFT;
+    case ID(0x19): return AT(p, 50) ? RIGHT : LEFT;
+    }
+    return DRAWN(p) ? RIGHT : BACK;
+}
+
+/* Where it is in the hand and on the back {place, turn}, also of Portable 3rd. The tables of the game have no row for type 11,
+ * so the row of the long sword is ours while the axe is drawn. */
+typedef struct Hold { f32 v[6]; } Hold;
+static const Hold inLeft = { { -12, -1, 5, -.1571f, -.192f, .0349f } }, inLeftStab = { { -23, 6, 21, -.0087f, -.6632f, -.4712f } },
+    inRight = { { 10, -1, 65, 0, 0, 3.1416f } }, onBack = { { -38, -22, -25, 1.6057f, -.0698f, 2.1293f } };
+typedef struct Bone4 { f32 m[16]; } Bone4;
+#define LEFTS ((Hold *)0x089AD418)
+#define RIGHTS ((Hold *)0x089AD520)
+#define BACKS ((Hold *)0x089AD628)
+static void hold(char *o, void (*show)(char *), s32 village) {
+    Hunter *p = (Hunter *)o;
+    char *bones = *(char **)(o + 0x190);
+    Bone4 *waist = (Bone4 *)(bones + 0x1560), *chest = (Bone4 *)(bones + 0x17B0), kept;
+    Hold a = LEFTS[7], b = RIGHTS[7], c = BACKS[7];
+    s32 m = p->unk324, back = village || *(s16 *)(o + 0x7F2) == BACK;
+
+    if (((UnkObj_A *)o)->unk1E8 != MOD_AXE_TYPE) { show(o); return; }
+    LEFTS[7] = m == ID(0x0C) || m == ID(0x16) || m == ID(0x17) || m == ID(0x19) ? inLeftStab : inLeft;
+    RIGHTS[7] = inRight;
+    BACKS[7] = onBack;
+    if (back) { kept = *chest; *chest = *waist; } /* it hangs on the waist, the long sword on the chest */
+    AS_LONG_SWORD(p, show(o));
+    if (back) *chest = kept;
+    LEFTS[7] = a; RIGHTS[7] = b; BACKS[7] = c;
+}
+
 static void h_weapon(char *p);
 HOOK("game_task", func_09A932C0_game_task, h_weapon);
-static void h_weapon(char *p) { AS_LONG_SWORD(p, ORIG(func_09A932C0_game_task)(p)); }
-
 static void h_weapon_village(char *p);
 HOOK("BOOT.BIN", func_088D3F68, h_weapon_village);
-static void h_weapon_village(char *p) { AS_LONG_SWORD(p, ORIG(func_088D3F68)(p)); }
+static void h_weapon(char *p) { hold(p, ORIG(func_09A932C0_game_task), 0); }
+static void h_weapon_village(char *p) { hold(p, ORIG(func_088D3F68), 1); }
 
 static void h_gauge(Unk089CBBEC *ui);
 HOOK("BOOT.BIN", func_08841100, h_gauge);

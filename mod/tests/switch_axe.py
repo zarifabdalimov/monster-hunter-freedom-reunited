@@ -25,6 +25,7 @@ async def f(g):
     check(ptr>>24 in (8,9) and await g.rd(ptr,64)==want,'the hunter holds the model of the Switch Axe')
     async def shot(n):
         if len(sys.argv)>3: await g.shot(f'{sys.argv[3]}/{n}.png')
+    hands=[] # motion, frame, which hand: 0 left, 1 right, 2 on the back
     async def do(*buttons):
         """press each (a+b together; a@60: at frame 60 of the motion); the motions seen, and how far the hunter is afterwards"""
         seen=[]; p=await g.pos()
@@ -35,7 +36,7 @@ async def f(g):
             """s seconds, or until the hunter has stood for a while"""
             t=now()+s; last=now()
             while now()<t and now()-last<rest:
-                m=struct.unpack('<H',await g.rd(x+0x324,2))[0]
+                r=await g.rd(x+0x90,0x764); m=struct.unpack_from('<H',r,0x294)[0]; hands.append((m,struct.unpack_from('<f',r)[0],r[0x762]))
                 if m>1400: last=now()
                 if m>1400 and m not in seen[-1:]: seen.append(m)
                 await asyncio.sleep(.015)
@@ -64,6 +65,12 @@ async def f(g):
     await full(); m,d=await do('up+triangle','rtrigger@50'); check(m==n(4,0x2A,0x14) and (await sword())[0]==1,f'R after a forward chop ends in sword mode {[hex(k-1400) for k in m]}')
     await full(50); await do('triangle'); b=level(await gauge()); check(b==46,f'a cut costs 4 of the gauge, 50 to {b}')
     await full(); m,d=await do('triangle+circle','triangle@84',*['triangle']*16); check(m[:2]==n(0x16,0x17) and m[-1]==n(0x19)[0] and (await sword())[0]==0,f'discharge: stab, shake, blast, axe mode {[hex(k-1400) for k in m]}')
+    # as in Portable 3rd the left hand holds it from frame 34 to 110 of the stab, while it shakes, and in the blast until frame 50
+    left=lambda m,t: m==1423 or m==1422 and 34<=t<110 or m==1425 and t<50
+    H=[h for h in hands if h[0] in n(0x16,0x17,0x19) and min(abs(h[1]-e) for e in (0,34,50,110))>3]; wrong=[h for h in H if h[2]!=(0 if left(*h[:2]) else 1)]
+    check(len({h[0] for h in H})==3 and not wrong,f'the left hand holds it for the discharge: {len(H)} looks, wrong {wrong[:3]}')
+    await full(); await do('rtrigger'); await full(); m,d=await do(*['triangle+circle']*12); check(set(m)==set(n(0x16)),f'both buttons again and again: stab after stab, as in Portable 3rd {[hex(k-1400) for k in m]}')
+    await do('rtrigger')
     await full(5); m,d=await do('rtrigger'); b=level(await gauge()); check(m==n(0x0E,0x29) and 45<=b<=50,f'R with an empty gauge fills it by 40 {[hex(k-1400) for k in m]}, 5 to {b}')
     await shot('end'); return bad
 if __name__=='__main__': sys.exit(asyncio.run(run(f,sys.argv[1])))
