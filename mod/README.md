@@ -1,0 +1,56 @@
+# Modding workspace
+
+This repository is a fork of [mhfu-decomp](https://github.com/YggdrasziI/mhfu-decomp) (remote `upstream`).
+Everything of ours that is not a change to the game's source lives in `mod/`.
+
+Target: Monster Hunter Freedom Unite, Europe, ULES01213 v1.01 (ISO SHA-1 `b67f57e2ea0d5a31d3c58eb0c7e54c4ef47ea838`).
+The ISO, `extracted/` and `ghidra/` are gitignored: they contain game data.
+
+## Memory layout
+
+| Address | Content |
+|---|---|
+| `08804000` | `BOOT.BIN` (unencrypted main executable: engine, loader) |
+| `09a5f200` | one `*_task.ovl`: `game_task` in quests, `lobby_task` in village/guild hall |
+| `09c19000` | `game_sub.ovl` (or `demo_sub`) |
+| `09d1a180` | one `emNN.ovl` (some monsters) |
+| `09d63000` | one `stageNNN.ovl` |
+
+Overlays live in the encrypted `DATA.BIN`. Their 0x40-byte `MWo3` header is loaded into memory too.
+
+## Build (macOS, through Docker)
+
+    docker build --platform linux/amd64 -t mhfu-build mod
+    mod/build.sh setup     # once: GCC 4.0.4, game files from the ISO, configure
+    mod/build.sh           # build and compare with the original game (all switches of include/mod.h at 0)
+    mod/build.sh iso       # build with our changes: build/mhfu-mod.iso
+
+The first full build takes about 25 minutes. `iso` needs it once, then compiles and links only what changed
+(2-3 minutes for BOOT.BIN or game_task).
+
+## Rules for changes
+
+- Put each change behind a switch in `include/mod.h`.
+- A changed function must keep its size. BOOT.BIN and the overlays call each other at fixed addresses,
+  so one extra instruction moves everything after it and breaks the game. `make_iso.py` refuses such builds.
+  Longer code has to go in unused memory, called from the original function (not set up yet).
+- Never commit the ISO, extracted files or models, textures and sound of the game.
+
+## Tools
+
+    uv run mod/tools/mhdata.py list|extract|verify <iso> ...        # files in DATA.BIN
+    uv run mod/tools/overlays.py <iso> extracted/overlays           # named code overlays
+    uv run mod/tools/ppsspp.py <port> ...                           # live memory, buttons, screenshots
+
+Ghidra 12.2 with ghidra-allegrex, in `$(brew --prefix ghidra)/libexec/Ghidra/Extensions` (reinstall it after a brew upgrade).
+Projects: `ghidra/quest.gpr` (BOOT + game_task + game_sub) and `ghidra/village.gpr` (BOOT + lobby_task).
+Close the project in the Ghidra window before using it headless:
+
+    export JAVA_HOME=$(brew --prefix openjdk@25)/libexec/openjdk.jdk/Contents/Home
+    $(brew --prefix ghidra)/libexec/support/analyzeHeadless $PWD/ghidra quest -process BOOT.BIN \
+      -noanalysis -readOnly -scriptPath $PWD/mod/tools -postScript Decompile.java 09a5f280
+
+## References
+
+- https://github.com/YggdrasziI/mhfu-decomp (CC0, same game version)
+- https://github.com/pggkun/mhfu_damage_numbers and https://github.com/pggkun/mhfu_target_camera (example mods, US/JP addresses)

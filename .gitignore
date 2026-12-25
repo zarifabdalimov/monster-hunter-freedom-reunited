@@ -44,3 +44,7 @@ objdiff.json
 compile_commands.json
 *.ctx.c
 ctx.c
+
+# Modding workspace (mod/): game data and local analysis
+/extracted/
+/ghidra/

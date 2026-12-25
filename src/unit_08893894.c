@@ -8,6 +8,7 @@
  */
 #include "unk_draw.h"
 #include "unk_text.h"
+#include "mod.h"
 #pragma optimize_for_size off
 
 typedef int s32;
@@ -74,7 +75,11 @@ void func_08893894(Unk08A631A8 *arg0, u16 arg1, s32 arg2, Item *arg3) {
         c = ((u32 *)(arg0->unk168))[arg3->color];
     }
     colA = (c & 0xFF000000) != 0;
+#if MOD_CYAN_TEXT
+    col = ((c >> 8) << 8) | 0xFF000000; /* not `c & 0xFFFF00`: one instruction more */
+#else
     col = (c & 0xFFFFFF) | 0xFF000000;
+#endif
     u = arg0->unk118 * (*ch % arg0->unk11A);
     v = arg0->unk119 * ((*ch / arg0->unk11A) % arg0->unk11B);
     func_088125A4(D_089CBBE0, *ch / arg0->unk11C + 3, &tex);
