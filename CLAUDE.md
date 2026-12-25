@@ -1,6 +1,7 @@
 # MHFU mod: notes for development
 
 Goal: add new mechanics to Monster Hunter Freedom Unite (PSP, Europe, ULES01213 v1.01) in C.
+Target: PPSSPP only, no real PSP or Vita. GitHub owner: `zarifabdalimov`.
 This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decompilation of this exact release.
 
 - `main` follows upstream without changes of ours. Our work is on `mod`; update with `git merge upstream/main`.
@@ -63,6 +64,5 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 
 1. Unused memory for new code: where, and how to load it (end of an overlay's slot, a new file, a PPSSPP-only area).
 2. Monster structure: health, state, position. First feature proposed: show the health of the monster.
-3. Real PSP: a plain executable in `EBOOT.BIN` works in PPSSPP; on hardware not tested.
 
 Add to this file what costs time to find: addresses, structure members, traps.
