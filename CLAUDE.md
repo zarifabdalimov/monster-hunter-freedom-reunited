@@ -151,10 +151,15 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 
 ## The Switch Axe in the game: weapon type 11 (`mod/src/axe.c`, switch `include/mod_axe.h`; not in mod.h, which makes more modules link)
 
-- `uv run mod/tools/switch_axe.py [1713-1738]` writes `build/new_files/3915.bin` (model), `6657.bin` (moves), `19.bin` (name), then
-  `mod/build.sh iso`. Sold in the village for 1000z. Tests: `mod/tests/switch_axe.py` (state `school`: moves, modes, gauge),
-  `mod/tests/switch_axe_hits.py` (state `popo`: damage, run, roll, sheathe), less than a minute each.
-- `moves[]` in axe.c is the whole combo table, `rows[]` the attacks (first frame, length, power). Moves have the speed and slot number of P3.
+- `uv run mod/tools/switch_axe.py [1713-1738]` writes `build/new_files/3915.bin` (model), `6657.bin` (moves), `19.bin` (name), `6658-6660.bin`, `axe_sound.raw`
+  (sounds), then `mod/build.sh iso`. Sold in the village for 1000z. Tests: `mod/tests/switch_axe.py <port> axe|sword` (state `school`: moves, modes,
+  gauge), `switch_axe_sound.py` (`school`), `switch_axe_hits.py` (state `popo`: damage, run, roll, sheathe), about a minute each; they can run at the same time.
+- `moves[]` in axe.c are the actions, `nexts[]` what follows them (button, stick, first and last frame), `rows[]` the attacks (first frame, length, power),
+  all from P3's `we08`: actions are group 4 there, motion 1100 + slot. `BOUNCE` must stay action 3 (`func_09BAE130` starts it).
+- `we08` (base 0x9E46F80): function of each action 0x9E506F0, steps {motion, blend, from, turn / row} 0x9E50034-0x9E5026C, what follows
+  0x9E4EEE0-0x9E4F9C0 (22 bytes: group, action, flags, code, 3 arguments, condition, from, to, early), sounds 0x9E47D6C.
+- Gauge of P3: reload +40 (below 42), cut -4, stab -11, each shake -3, blast -20, +5 each 150 frames outside of the sword mode.
+- Discharge: stab 1422, triangle in frames 82-102, loop 1423 (4 presses in 30 frames go on, twice), blast 1425; too few: pull out.
 - Hunter for us: +0x7C4 (`Axe`: mode, morph). Gauge +0x1140, 0-100, drawn as the spirit gauge. Buttons: `func_09BAD868` 1 triangle, 10 circle,
   3 both, 4 R; it loses presses during the short stop when a blow lands, `button()` in axe.c does not.
 - An action starts with `vfunc_6C(1, number, 4)`; type decides in `func_09A8ADB8` (attack), `func_09AA8750` (weapon drawn), `func_09AA83D8` (R).
@@ -163,7 +168,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - The parts follow the frames of the motion (`parts()`, tracks `swordOut`.. in axe.c), copied from P3: its game_task `0x9D0D3C8` picks tracks by the
   number of the body motion: 1140 to the sword (74 frames), 1141 to the axe (88), 1142 / 1143 the same, short, inside combos; 1002 draw,
   1003 / 1009 sheathe, 1112 draw attack. Tracks in BOOT.BIN at 0x89F1CD0-0x89F2A00, poses at 0x89F12B0 (0x1B0 for each kind of axe,
-  byte 7 of the weapon's data): axe, sword, on the back; 4 bones each {scale, turn, place}. Not used yet: the folded pose on the back.
+  byte 7 of the weapon's data): axe, sword, on the back; 4 bones each {scale, turn, place}. Bone 0 of our model is the shaft, which slides 100 on the back.
 - Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7. In menus it is listed with the long swords.
 - Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
   u16 attack at +0xA, order in lists (probably) at +0x15. Records called `dummy` are free: 233, 265, 374, 472, 591, 667, **733 (ours)**,
@@ -173,8 +178,20 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   the room of two (15 entries free). Recipes: `D_0894F9C4`, 28 bytes for each record: 4 x {item, count}, upgrades from +0x10.
   What can be crafted without an upgrade: `D_0894932C`, 26 bytes {u8 0, u8 kind, u16 record, 4 x {item, count}, ..}.
 - Damage to a Popo (102 health): 18-33 a slash, discharge 25, then 9 for each tick, 72 at the end.
-- Not done: large monsters, multiplayer, own sounds, recipe, a category and icon in menus, the other 25 models (1730 has its parts in another
+- Constants of P3's game_task: read them from `build/p3rd/quest.elf`, `ram.bin` has zeros there.
+- Not done: large monsters, multiplayer, effects (P3: 0x9C07648, 0x9C06CB0, 0x9C08F78, 0x9C08DD0), recipe, a category and icon in menus, the other 25 models (1730 has its parts in another
   order: the wrong ones move), phials of P3.
+
+## Sounds
+
+- Format of the banks: `mod/tools/sound.py`. A sound = slot (1 common, 2-5 the hunters) + number in a table (`dbsT`) -> program, note -> recording.
+- `func_09C55950(p, frame, number, 1)` plays at a frame of the motion, `func_09C55F28(p, frame, 0)` a step. Voices are numbers 0x20-0x2B.
+- FU: `D_089A989C[model]` {Head, recordings} a bank for each weapon MODEL, `D_089AA140` voices; loaded by `func_088DBF3C` with `func_08880A70`,
+  table 0x1257 for all. Room for each hunter: 0x1CA00 recordings, two Heads of 0x800, a table of 0x1000.
+- P3: tables at 0x89E4130 (weapon type: `dbsT`, then {Head, recordings}; type 8: 2327, 2329, 2328), then the models (axes: 2331-2379 odd, data before it).
+- Ours: the recordings lie in our code, `func_0887FF74` makes one Head of all banks, and we change the places in it. Numbers of P3 + 0x30.
+- PPSSPP writes no WAV here (`DumpAudio`), and a second PPSSPP is silent. To check: a breakpoint that logs at `__sceSasSetVoice` 0x0890E1A8.
+- Icon of a weapon type: `D_0893AE68[type]`, number of a sprite in `D_089391A8` (12 bytes {u, v, w, h, texture, palette}), 12 x 16.
 
 ## Village (lobby_task), for tests
 

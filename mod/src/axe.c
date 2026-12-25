@@ -1,9 +1,10 @@
 /* The Switch Axe: weapon type 11. The game asks for the type of a weapon in many places; the hooks at the end of this file
  * answer for type 11, and everything the hunter does with the drawn weapon is decided here.
  *
- * Axe mode: triangle overhead chop (with the stick: forward chop), circle side slash and then the wild swing, both together
- * rising slash. R changes to the sword, or fills the gauge if it is too low. Sword mode: triangle and circle slashes, both
- * together the elemental discharge, R changes back. The gauge fills slowly in axe mode; every slash of the sword costs some. */
+ * Moves, times, power, gauge and the moving parts are those of Portable 3rd (its module we08, see CLAUDE.md), written again for
+ * this game. Axe: triangle chop (with the stick forward chop), circle side slash, both rising slash; circle again and again after
+ * a rising slash: wild swings. R: sword mode, or it fills the gauge. Sword: triangle cut (stick up: with a step), circle rising
+ * cut, both the discharge: a stab, then triangle again and again (stick down and triangle: the blast at once). */
 #include "unk_objects.h"
 #include "unk_game.h"
 #include "unk_nodes.h"
@@ -38,6 +39,8 @@ extern s32 func_09BAE130_game_task(void *);               /* the blade bounces o
 extern void func_09BADFF8_game_task(void *, s32, s32, s32, s32); /* start an action, turning with the stick */
 extern void func_09C56560(void *);
 extern void func_09C55950(void *, s32, s32, s32);         /* a sound at a frame of the motion */
+extern void func_09C55F28(void *, s32, s32);              /* a step at a frame of the motion */
+extern void func_09A6A1D0_game_task(void *, s32);         /* change the stamina */
 extern s32 func_0888553C(void *, s32, s32, s32, s32);
 
 extern void func_09A8ADB8_game_task(UnkObj_A *);
@@ -61,8 +64,11 @@ extern u8 func_0885CCD0(void *, s32);
 
 typedef struct Axe { u8 ready, sword, shown, held; } Axe;
 #define AXE(p) ((Axe *)((char *)(p) + 0x7C4)) /* unused by the game, behind MOD_LABEL of mod.h */
+typedef struct State { u8 list, latch[2], roll, presses, rest, loops, timer; s16 fill; } State; /* of the move that runs now */
+static State state[4];
+#define ST(p) (&state[(p)->unk1E6 & 3])
 #define GAUGE(p) ((p)->unk1140)               /* the spirit gauge of the long sword, 0 to 100 */
-#define NEEDED 30                             /* the gauge must have this much for the sword */
+#define NEEDED 42                             /* the gauge must have this much for the sword */
 #define ID(n) (0x578 + (n))                   /* motion n of the attacks */
 #define DRAWN(p) (((p)->unk410 & 8) != 0)
 #define PLAYING(p) ((p)->unk80.unk10[0].unk2C & 1)
@@ -71,60 +77,105 @@ typedef struct Axe { u8 ready, sword, shown, held; } Axe;
 #define FRAME(p) ((p)->unk80.unk10[0].unk0)
 #define ACTION(p, group, n, flags) ((*(void (***)(void *, s32, s32, s32))(p))[0x6C / 4])(p, group, n, flags)
 
-enum { DRAW, CHOP, SLASH, BOUNCE, RISE, FORWARD, WILD, DRAW_SLASH, RISE_CHOP, FORWARD_CHOP, CHOP_SLASH, WILD_CHOP, WILD_END, TO_SWORD, RELOAD,
-       CUT, DOUBLE_CUT, RISING_CUT, LEFT_CUT, DOUBLE, CUT_DOUBLE, RISING, CUT_RISING, DOUBLE_RISING, LEFT_RISING, LEFT, TO_AXE, RISING_SLASH,
-       DISCHARGE, BLAST, ACTIONS, NO = 0xFF };
+/* The game itself starts number 3 when the blade bounces off. Names say how a move begins: CHOP_SLASH is the slash after a chop. */
+enum { DRAW, CHOP, SLASH, BOUNCE, RISE, FORWARD, WILD, WILD_ON, WILD_END, WILD_STOP, SLASH_RISE, CHOP_SLASH, FORWARD_SLASH, FORWARD_CHOP, RISE_CHOP,
+       WILD_CHOP, WILD_CHOP2, BOUNCE_CHOP, TO_SWORD, RELOAD, SLASH_MORPH,
+       CUT, STEP_CUT, FORWARD_MORPH, BOUNCE_CUT, DOUBLE_CUT, DOUBLE_STEP, RISING_CUT, RISING_STEP, DRAW_CUT, DOUBLE, RISING, CUT_RISING, DOUBLE_RISING,
+       STAB_RISING, TO_AXE, STAB, RISING_STAB, SHAKE, PULL_OUT, BLAST, BLAST_NOW, ACTIONS, NO = 0xFF };
 
-/* the attacks: rows like those of D_09BFBEF8. First and last frame, power, 1 cut or 2 impact; the rest is that of the long sword */
+/* The attacks: rows like those of D_09BFBEF8. First frame and length, power, 1 cut or 2 impact; the rest is that of the long sword. */
 #define FIRST 0x70 /* number of our first row; the game has 0x6E */
 typedef struct Row { u8 from, length, power, kind, a[8]; u8 b[2]; u8 c[10]; } Row;
-enum { H_CHOP, H_SLASH, H_RISE, H_FORWARD, H_WILD1, H_WILD2, H_CUT, H_DOUBLE1, H_DOUBLE2, H_RISING, H_LEFT1, H_LEFT2, H_DISCHARGE, H_TICK, H_BLAST, HITS };
-#define HIT(from, to, power) { from, (to) - (from), power, 1, { 0, 0, 0, 0, 0x28, 2, 0, 0 }, { 0, 0 }, { 0, 1, 1, 0x1C, 0, 0, 0, 2, 6, 0 } }
+enum { H_CHOP, H_SLASH, H_RISE, H_FORWARD, H_WILD1, H_WILD2, H_CUT, H_DOUBLE, H_RISING, H_STAB, H_SHAKE, H_BLAST, H_BLAST_NOW, HITS };
+#define HIT(from, length, power, kind, a) { from, length, power, kind, { 0, 0, 0, 0, a, 2, 0, 0 }, { 0, 0 }, { 0, 1, 1, 0x1C, 0, 0, 0, 2, 6, 0 } }
 static Row rows[HITS] = {
-    [H_CHOP] = HIT(50, 62, 40),     [H_SLASH] = HIT(34, 48, 33),    [H_RISE] = HIT(24, 36, 33),     [H_FORWARD] = HIT(22, 34, 24),
-    [H_WILD1] = HIT(18, 34, 22),    [H_WILD2] = HIT(62, 76, 22),
-    [H_CUT] = HIT(34, 46, 35),      [H_DOUBLE1] = HIT(44, 56, 28),  [H_DOUBLE2] = HIT(58, 70, 33),  [H_RISING] = HIT(18, 32, 28),
-    [H_LEFT1] = HIT(68, 80, 30),    [H_LEFT2] = HIT(108, 120, 25),
-    [H_DISCHARGE] = HIT(6, 14, 28), [H_TICK] = HIT(0, 8, 10),       [H_BLAST] = HIT(4, 14, 80),
+    [H_CHOP] = HIT(56, 14, 46, 1, 0x28),   [H_SLASH] = HIT(40, 12, 23, 1, 0x28),  [H_RISE] = HIT(28, 22, 32, 1, 0x28),
+    [H_FORWARD] = HIT(30, 10, 19, 1, 0x28), [H_WILD1] = HIT(34, 10, 24, 1, 0x14), [H_WILD2] = HIT(72, 10, 24, 1, 0x14),
+    [H_CUT] = HIT(38, 12, 32, 1, 0x28),    [H_DOUBLE] = HIT(48, 12, 28, 1, 0x28), [H_RISING] = HIT(20, 14, 28, 1, 0x28),
+    [H_STAB] = HIT(78, 6, 28, 2, 0x28),    [H_SHAKE] = HIT(0, 2, 13, 1, 0x28),    [H_BLAST] = HIT(12, 8, 80, 2, 0x28),
+    [H_BLAST_NOW] = HIT(12, 8, 50, 2, 0x28),
 };
 static void *row_table[2] = { rows, 0 };
 
-/* what an action does: a short motion before (0: none), then the main one from a frame on; its attacks; from which frame a button
- * counts, when the next action starts, and which one: triangle, circle, both, R */
-typedef struct Move { u8 before, motion, from, blend, hit[2], open, go, next[4], cost, trail; } Move;
-#define NONE { NO, NO, NO, NO }
+/* What an action does: a short motion before (0: none), then the main one from a frame on; its attacks; the list of what may
+ * follow; the gauge it costs. The mode (axe, sword) changes when the action starts. */
+enum { L_NONE, L_AXE, L_SWORD, L_CHOP, L_RISE, L_FORWARD, L_SLASH, L_WILD, L_WILD_ON, L_CUT, L_DOUBLE, L_RISING, L_STAB, L_PULL_OUT, L_BLAST, L_BOUNCE, L_BOUNCE_SWORD, LISTS };
+typedef struct Move { u8 before, blend, start, motion, blend2, from, hit[2], list, sword, cost; } Move;
+#define ONE(h) { h, NO }
 static const Move moves[ACTIONS] = {
-    [DRAW]         = { 0x0D, 0x01, 50, 4, { H_CHOP, NO },        16, 86,  { RISE, CHOP_SLASH, RISE, TO_SWORD }, 0, 54 },
-    [CHOP]         = { 0,    0x01, 0,  4, { H_CHOP, NO },        16, 86,  { RISE, CHOP_SLASH, RISE, TO_SWORD }, 0, 44 },
-    [SLASH]        = { 0,    0x02, 0,  4, { H_SLASH, NO },       8, 62,  { CHOP, WILD, RISE, TO_SWORD }, 0, 32 },
-    [RISE]         = { 0,    0x03, 0,  6, { H_RISE, NO },        8, 74,  { RISE_CHOP, SLASH, RISE_CHOP, TO_SWORD }, 0, 20 },
-    [FORWARD]      = { 0,    0x04, 0,  4, { H_FORWARD, NO },     8, 52,  { FORWARD_CHOP, SLASH, RISE, TO_SWORD }, 0, 18 },
-    [WILD]         = { 0,    0x05, 0,  4, { H_WILD1, H_WILD2 },  10, 80,  { WILD_CHOP, WILD, RISE, TO_SWORD }, 0, 16 },
-    [DRAW_SLASH]   = { 0x0C, 0x02, 38, 2, { H_SLASH, NO },       8, 62,  { CHOP, WILD, RISE, TO_SWORD }, 0, 40 },
-    [RISE_CHOP]    = { 0x0B, 0x01, 52, 2, { H_CHOP, NO },        16, 86,  { RISE, CHOP_SLASH, RISE, TO_SWORD }, 0, 54 },
-    [FORWARD_CHOP] = { 0x09, 0x01, 50, 4, { H_CHOP, NO },        16, 86,  { RISE, CHOP_SLASH, RISE, TO_SWORD }, 0, 54 },
-    [CHOP_SLASH]   = { 0x0A, 0x02, 36, 2, { H_SLASH, NO },       8, 62,  { CHOP, WILD, RISE, TO_SWORD }, 0, 38 },
-    [WILD_CHOP]    = { 0x23, 0x01, 48, 2, { H_CHOP, NO },        16, 86,  { RISE, CHOP_SLASH, RISE, TO_SWORD }, 0, 50 },
-    [WILD_END]     = { 0,    0x06, 0,  2, { NO, NO },            0,  30,  NONE, 0, 0 },
-    [BOUNCE]       = { 0,    0x07, 0,  2, { NO, NO },            0,  40,  NONE, 0, 0 },
-    [TO_SWORD]     = { 0,    0x28, 0,  6, { NO, NO },            8, 76,  { CUT, DOUBLE, DISCHARGE, NO }, 0, 0 },
-    [RELOAD]       = { 0x0E, 0x29, 38, 2, { NO, NO },       14, 84,  { CHOP, SLASH, RISE, TO_SWORD }, 0, 0 },
-    [CUT]          = { 0,    0x14, 0,  4, { H_CUT, NO },         8, 60,  { CUT_RISING, CUT_DOUBLE, DISCHARGE, TO_AXE }, 8, 26 },
-    [DOUBLE_CUT]   = { 0x1E, 0x14, 36, 2, { H_CUT, NO },         8, 60,  { CUT_RISING, CUT_DOUBLE, DISCHARGE, TO_AXE }, 8, 36 },
-    [RISING_CUT]   = { 0x20, 0x14, 36, 2, { H_CUT, NO },         8, 60,  { CUT_RISING, CUT_DOUBLE, DISCHARGE, TO_AXE }, 8, 36 },
-    [LEFT_CUT]     = { 0x2A, 0x14, 36, 2, { H_CUT, NO },         8, 60,  { CUT_RISING, CUT_DOUBLE, DISCHARGE, TO_AXE }, 8, 36 },
-    [DOUBLE]       = { 0,    0x15, 0,  4, { H_DOUBLE1, H_DOUBLE2 }, 8, 74, { DOUBLE_CUT, DOUBLE_RISING, DISCHARGE, TO_AXE }, 12, 40 },
-    [CUT_DOUBLE]   = { 0x1A, 0x15, 42, 2, { H_DOUBLE1, H_DOUBLE2 }, 8, 74, { DOUBLE_CUT, DOUBLE_RISING, DISCHARGE, TO_AXE }, 12, 44 },
-    [RISING]       = { 0,    0x1D, 0,  4, { H_RISING, NO },      8, 54,  { LEFT, RISING_CUT, DISCHARGE, RISING_SLASH }, 8, 14 },
-    [CUT_RISING]   = { 0x1B, 0x1D, 16, 2, { H_RISING, NO },      8, 54,  { LEFT, RISING_CUT, DISCHARGE, RISING_SLASH }, 8, 18 },
-    [DOUBLE_RISING] = { 0x1F, 0x1D, 16, 2, { H_RISING, NO },     8, 54,  { LEFT, RISING_CUT, DISCHARGE, RISING_SLASH }, 8, 18 },
-    [LEFT_RISING]  = { 0x21, 0x1D, 16, 2, { H_RISING, NO },      8, 54,  { LEFT, RISING_CUT, DISCHARGE, RISING_SLASH }, 8, 18 },
-    [LEFT]         = { 0x22, 0x16, 20, 2, { H_LEFT1, H_LEFT2 },  28, 98,  { LEFT_CUT, LEFT_RISING, DISCHARGE, TO_AXE }, 12, 62 },
-    [TO_AXE]       = { 0,    0x29, 0,  6, { NO, NO },            8, 90,  { CHOP, SLASH, RISE, NO }, 0, 0 },
-    [RISING_SLASH] = { 0x2B, 0x02, 36, 2, { H_SLASH, NO },       8, 62,  { CHOP, WILD, RISE, TO_SWORD }, 0, 38 },
-    [DISCHARGE]    = { 0,    0x17, 0,  4, { H_DISCHARGE, NO },   0,  130, NONE, 10, 4 },
-    [BLAST]        = { 0,    0x19, 0,  2, { H_BLAST, NO },       0,  186, NONE, 0, 4 },
+    [DRAW]          = { 0x0C, 2, 0, 0x02, 0, 38, ONE(H_SLASH),   L_SLASH, 0, 0 },
+    [CHOP]          = { 0,    0, 0, 0x01, 4, 0,  ONE(H_CHOP),    L_CHOP, 0, 0 },
+    [FORWARD_CHOP]  = { 0x09, 4, 0, 0x01, 0, 52, ONE(H_CHOP),    L_CHOP, 0, 0 },
+    [RISE_CHOP]     = { 0x0B, 4, 0, 0x01, 0, 52, ONE(H_CHOP),    L_CHOP, 0, 0 },
+    [WILD_CHOP]     = { 0x23, 2, 0, 0x01, 0, 50, ONE(H_CHOP),    L_CHOP, 0, 0 },
+    [WILD_CHOP2]    = { 0x24, 2, 0, 0x01, 0, 54, ONE(H_CHOP),    L_CHOP, 0, 0 },
+    [BOUNCE_CHOP]   = { 0x0D, 2, 0, 0x01, 0, 54, ONE(H_CHOP),    L_CHOP, 0, 0 },
+    [SLASH]         = { 0,    0, 0, 0x02, 4, 0,  ONE(H_SLASH),   L_SLASH, 0, 0 },
+    [CHOP_SLASH]    = { 0x0A, 4, 6, 0x02, 0, 38, ONE(H_SLASH),   L_SLASH, 0, 0 },
+    [FORWARD_SLASH] = { 0x0A, 4, 0, 0x02, 0, 38, ONE(H_SLASH),   L_SLASH, 0, 0 },
+    [SLASH_MORPH]   = { 0x2B, 6, 0, 0x02, 0, 38, ONE(H_SLASH),   L_SLASH, 0, 0 },
+    [RISE]          = { 0,    0, 0, 0x03, 4, 0,  ONE(H_RISE),    L_RISE, 0, 0 },
+    [SLASH_RISE]    = { 0,    0, 0, 0x03, 4, 4,  ONE(H_RISE),    L_RISE, 0, 0 },
+    [FORWARD]       = { 0,    0, 0, 0x04, 4, 0,  ONE(H_FORWARD), L_FORWARD, 0, 0 },
+    [WILD]          = { 0,    0, 0, 0x05, 4, 0,  { H_WILD1, H_WILD2 }, L_WILD, 0, 0 },
+    [WILD_ON]       = { 0,    0, 0, 0x05, 4, 0,  { H_WILD1, H_WILD2 }, L_WILD_ON, 0, 0 },
+    [WILD_END]      = { 0,    0, 0, 0x06, 8, 0,  ONE(NO),        L_NONE, 0, 0 },
+    [WILD_STOP]     = { 0,    0, 0, 0x07, 8, 0,  ONE(NO),        L_NONE, 0, 0 },
+    [BOUNCE]        = { 0,    0, 0, 0x2C, 2, 0,  ONE(NO),        L_BOUNCE, 0, 0 }, /* 0x2D with the sword */
+    [TO_SWORD]      = { 0,    0, 0, 0x28, 4, 0,  ONE(NO),        L_NONE, 1, 0 },
+    [RELOAD]        = { 0x0E, 4, 0, 0x29, 0, 40, ONE(NO),        L_NONE, 0, 0 },
+    [CUT]           = { 0,    0, 0, 0x14, 4, 0,  ONE(H_CUT),     L_CUT, 1, 4 },
+    [STEP_CUT]      = { 0,    0, 0, 0x14, 4, 0,  ONE(H_CUT),     L_CUT, 1, 4 },
+    [FORWARD_MORPH] = { 0x2A, 6, 0, 0x14, 0, 38, ONE(H_CUT),     L_CUT, 1, 4 },
+    [DRAW_CUT]      = { 0x2A, 6, 0, 0x14, 0, 38, ONE(H_CUT),     L_CUT, 1, 4 },
+    [BOUNCE_CUT]    = { 0x1C, 2, 0, 0x14, 0, 32, ONE(H_CUT),     L_CUT, 1, 4 },
+    [DOUBLE_CUT]    = { 0x1E, 2, 0, 0x14, 0, 38, ONE(H_CUT),     L_CUT, 1, 4 },
+    [DOUBLE_STEP]   = { 0x1E, 2, 0, 0x14, 0, 38, ONE(H_CUT),     L_CUT, 1, 4 },
+    [RISING_CUT]    = { 0x20, 4, 0, 0x14, 0, 38, ONE(H_CUT),     L_CUT, 1, 4 },
+    [RISING_STEP]   = { 0x20, 4, 0, 0x14, 0, 38, ONE(H_CUT),     L_CUT, 1, 4 },
+    [DOUBLE]        = { 0x1A, 2, 0, 0x15, 0, 44, ONE(H_DOUBLE),  L_DOUBLE, 1, 4 },
+    [RISING]        = { 0,    0, 0, 0x1D, 4, 0,  ONE(H_RISING),  L_RISING, 1, 4 },
+    [CUT_RISING]    = { 0x1B, 2, 0, 0x1D, 0, 18, ONE(H_RISING),  L_RISING, 1, 4 },
+    [DOUBLE_RISING] = { 0x1F, 2, 0, 0x1D, 0, 18, ONE(H_RISING),  L_RISING, 1, 4 },
+    [STAB_RISING]   = { 0x21, 4, 0, 0x1D, 0, 18, ONE(H_RISING),  L_RISING, 1, 4 },
+    [TO_AXE]        = { 0,    0, 0, 0x29, 4, 0,  ONE(NO),        L_NONE, 0, 0 },
+    [STAB]          = { 0,    0, 0, 0x16, 6, 0,  ONE(H_STAB),    L_STAB, 1, 11 },
+    [RISING_STAB]   = { 0x22, 4, 0, 0x16, 0, 22, ONE(H_STAB),    L_STAB, 1, 11 },
+    [SHAKE]         = { 0,    0, 0, 0x17, 10, 0, ONE(H_SHAKE),   L_NONE, 1, 3 },
+    [PULL_OUT]      = { 0,    0, 0, 0x16, 4, 90, ONE(NO),        L_PULL_OUT, 1, 0 },
+    [BLAST]         = { 0,    0, 0, 0x19, 2, 0,  ONE(H_BLAST),   L_BLAST, 0, 20 },
+    [BLAST_NOW]     = { 0,    0, 0, 0x19, 2, 0,  ONE(H_BLAST_NOW), L_BLAST, 0, 20 },
 };
+
+/* What may follow: the first line that fits counts. The button must come between `from - early` and `to`, the action starts at
+ * `from`. Moves of the sword need some gauge. */
+enum { TRI = 1, CIR = 2, BOTH = 4, R = 8, ANY = 7, STICK = 0x10, UP = 0x20, DOWN = 0x40, LOW = 0x80 };
+typedef struct Next { u8 list, key, move, from, to, early; } Next;
+#define ALWAYS 0, 255, 0
+static const Next nexts[] = {
+    { L_AXE, R | LOW, RELOAD, ALWAYS }, { L_AXE, R, TO_SWORD, ALWAYS }, { L_AXE, CIR, SLASH, ALWAYS }, { L_AXE, BOTH, RISE, ALWAYS },
+    { L_AXE, TRI | STICK, FORWARD, ALWAYS }, { L_AXE, TRI, CHOP, ALWAYS },
+    { L_SWORD, R, TO_AXE, ALWAYS }, { L_SWORD, BOTH, STAB, ALWAYS }, { L_SWORD, TRI | UP, STEP_CUT, ALWAYS }, { L_SWORD, TRI, CUT, ALWAYS },
+    { L_SWORD, CIR, RISING, ALWAYS },
+    { L_CHOP, ANY, CHOP_SLASH, 80, 100, 0 },
+    { L_RISE, CIR, WILD, 58, 68, 20 }, { L_RISE, TRI | BOTH, RISE_CHOP, 74, 94, 0 },
+    { L_FORWARD, R | LOW, RELOAD, 48, 78, 0 }, { L_FORWARD, R, FORWARD_MORPH, 48, 78, 0 }, { L_FORWARD, CIR, FORWARD_SLASH, 48, 78, 0 },
+    { L_FORWARD, TRI | BOTH, FORWARD_CHOP, 48, 78, 0 },
+    { L_SLASH, TRI | STICK, FORWARD, 60, 80, 0 }, { L_SLASH, TRI | BOTH, SLASH_RISE, 60, 80, 0 },
+    { L_WILD, TRI | BOTH, WILD_CHOP2, 40, 42, 40 }, { L_WILD, TRI | BOTH, WILD_CHOP, 78, 80, 38 },
+    { L_WILD_ON, TRI | BOTH, WILD_CHOP2, 40, 42, 40 }, { L_WILD_ON, TRI | BOTH, WILD_CHOP, 78, 80, 78 },
+    { L_CUT, BOTH, STAB, 56, 84, 0 }, { L_CUT, TRI, DOUBLE, 56, 84, 0 }, { L_CUT, CIR, CUT_RISING, 56, 84, 0 },
+    { L_DOUBLE, BOTH, STAB, 66, 96, 0 }, { L_DOUBLE, TRI | UP, DOUBLE_STEP, 66, 96, 0 }, { L_DOUBLE, TRI, DOUBLE_CUT, 66, 96, 0 },
+    { L_DOUBLE, CIR, DOUBLE_RISING, 82, 96, 16 },
+    { L_RISING, BOTH, RISING_STAB, 40, 58, 10 }, { L_RISING, R, SLASH_MORPH, 40, 58, 10 }, { L_RISING, TRI | UP, RISING_STEP, 40, 58, 10 },
+    { L_RISING, TRI | CIR, RISING_CUT, 40, 58, 10 },
+    { L_STAB, TRI, SHAKE, 82, 102, 0 }, { L_STAB, CIR, STAB_RISING, 126, 140, 20 }, { L_PULL_OUT, CIR, STAB_RISING, 126, 140, 20 },
+    { L_BOUNCE, ANY, BOUNCE_CHOP, 18, 30, 16 }, { L_BOUNCE_SWORD, ANY, BOUNCE_CUT, 18, 30, 16 },
+};
+#define NEXTS (sizeof nexts / sizeof *nexts)
+/* from which frame the hunter can roll out of a move; a cross 10 (20) frames before counts, too */
+static const u8 rolls[LISTS] = { [L_CHOP] = 80, [L_RISE] = 74, [L_FORWARD] = 64, [L_SLASH] = 60, [L_WILD] = 88, [L_WILD_ON] = 88, [L_CUT] = 56,
+    [L_DOUBLE] = 80, [L_RISING] = 50, [L_STAB] = 126, [L_PULL_OUT] = 126, [L_BLAST] = 160 };
 
 /* also inside of AS_LONG_SWORD, where the type is 7 for a moment */
 static s32 is_axe(void *q) { UnkObj_A *p = q; return p->unk1E9 == 0 && (p->unk1E8 == MOD_AXE_TYPE || (p->unk1E8 == 7 && ((Hunter *)q)->unk534 == MOD_AXE_MODEL)); }
@@ -149,144 +200,212 @@ static void start(Hunter *p, s32 n) {
     func_09BADFF8_game_task(p, 1, n, 4, 1);
 }
 
-/* the action that a button means now, or NO */
-static s32 allowed(Hunter *p, s32 n) {
-    if (n == NO) return NO;
-    if (n == TO_SWORD && GAUGE(p) < NEEDED) return RELOAD;
-    if (moves[n].cost && GAUGE(p) <= 0) return TO_AXE;
-    return n;
-}
-
-/* The button pressed now, as func_09BAD868 says it. The game loses those of the short stop when a blow lands: a button that is
- * down now and was not in the last frame of the move counts, too. */
+/* The button pressed now, as func_09BAD868 says it, in our bits. The game loses those of the short stop when a blow lands: a
+ * button that is down now and was not in the last frame of the move counts, too. */
 static s32 button(Hunter *p) {
     s32 k = func_09BAD868_game_task(p) & 0xFF, held = *(u32 *)&p->unk480 >> 12 & 3, fresh = held & ~AXE(p)->held;
 
     AXE(p)->held = held;
-    if (k != 0 || fresh == 0) return k;
-    return held == 3 ? 3 : fresh == 1 ? 1 : 10;
+    if (k == 0 && fresh != 0) k = held == 3 ? 3 : fresh == 1 ? 1 : 10;
+    return k == 1 ? TRI : k == 10 ? CIR : k == 3 ? BOTH : k == 4 ? R : 0;
 }
 
-static s32 pick(Hunter *p, const Move *m, s32 k) {
-    switch (k) {
-    case 1: return allowed(p, m->next[0]);
-    case 10: return allowed(p, m->next[1]);
-    case 3: return allowed(p, m->next[2]);
-    case 4: return allowed(p, m->next[3]);
+static s32 stick(Hunter *p) {
+    u32 b = *(u32 *)&p->unk480;
+    return (b & 0xF00000 ? STICK : 0) | (b & 0x100000 ? UP : 0) | (b & 0x400000 ? DOWN : 0);
+}
+
+static s32 fits(Hunter *p, const Next *n, s32 k) {
+    if ((n->key & k & (ANY | R)) == 0) return 0;
+    if (n->key & LOW && GAUGE(p) >= NEEDED) return 0;
+    return ((n->key & (STICK | UP | DOWN)) & ~stick(p)) == 0;
+}
+
+static s32 ready(Hunter *p, s32 n) { return moves[n].cost && GAUGE(p) <= 0 ? TO_AXE : n; }
+
+/* the action that a button means at the frame f of a list, or NO; a button that comes too early is kept in the latch */
+static s32 pick(Hunter *p, s32 list, s32 k, f32 f) {
+    State *st = ST(p);
+    s32 i, j = 0;
+
+    for (i = 0; i < NEXTS; i++) {
+        const Next *n = &nexts[i];
+        if (n->list != list) continue;
+        if (f <= n->to && f >= n->from - n->early && fits(p, n, k)) st->latch[j >> 3] |= 1 << (j & 7);
+        if (f >= n->from && f <= n->to && st->latch[j >> 3] & 1 << (j & 7)) return ready(p, n->move);
+        j++;
     }
     return NO;
 }
 
-static void begin(Hunter *p, const Move *m, s32 n) {
-    s32 i;
+static void fill(Hunter *p, s32 n) { n += GAUGE(p); GAUGE(p) = n < 0 ? 0 : n > 100 ? 100 : n; }
 
-    func_088D5C74(p, ID(m->motion), m->blend, m->from);
+static void hit(Hunter *p, s32 row) { func_09B62E48_game_task(D_09C18FD0_game_task, p, FIRST + row, 0); }
+
+static void begin(Hunter *p, const Move *m, s32 n) {
+    s32 i, motion = n == BOUNCE && AXE(p)->sword ? 0x2D : m->motion;
+
+    if (n != SHAKE || p->unk324 != ID(0x17)) func_088D5C74(p, ID(motion), m->blend2, m->from);
     func_08865CEC(p, 0);
     p->unk1D5 = 2;
-    p->unk414 = 0;
-    for (i = 0; i < 2; i++) if (m->hit[i] != NO) func_09B62E48_game_task(D_09C18FD0_game_task, p, FIRST + m->hit[i], 0);
-    if (m->cost) GAUGE(p) = GAUGE(p) > m->cost ? GAUGE(p) - m->cost : 0;
-    switch (n) {
-    case TO_SWORD: AXE(p)->sword = 1; break;
-    case TO_AXE: case RISING_SLASH: AXE(p)->sword = 0; break;
-    case RELOAD: GAUGE(p) = GAUGE(p) < 60 ? 60 : GAUGE(p); break;
+    for (i = 0; i < 2; i++) if (m->hit[i] != NO) hit(p, m->hit[i]);
+}
+
+/* sine of an angle of the game, 65536 for a full turn */
+static f32 turn(s32 a) {
+    f32 x, y;
+    a &= 0xFFFF;
+    x = (a & 0x7FFF) / 32768.f;
+    y = 16 * x * (1 - x) / (5 - 4 * x * (1 - x));
+    return a & 0x8000 ? -y : y;
+}
+
+static s32 between(Hunter *p, s32 slot, f32 a, f32 b) { return p->unk324 == ID(slot) && FRAME(p) >= a && FRAME(p) <= b; }
+
+/* the cuts with a step go forward */
+static void step(Hunter *p) {
+    if (between(p, 0x1E, 18, 26) || between(p, 0x20, 30, 38) || between(p, 0x14, 28, 36)) {
+        f32 *at = (f32 *)&p->unk200;
+        at[0] += 28 * turn(p->unk1F4);
+        at[2] += 28 * turn(p->unk1F4 + 0x4000);
     }
 }
 
+/* how often a button was pressed */
+static void count(State *st, s32 yes) {
+    if (st->rest > 0) st->rest--;
+    if (yes && st->rest == 0) { st->rest = 3; st->presses++; }
+}
+
 static void action(Hunter *p) {
-    s32 n = p->unk299, next, k = button(p);
+    s32 n = p->unk299, next, k = button(p), i;
+    State *st = ST(p);
     const Move *m = &moves[n];
 
     if (n >= ACTIONS) { func_09A677F8_game_task(p, 0, 4, 0); return; }
     switch (p->unk1D5) {
     case 0:
         /* nobody presses two buttons in the same frame: a move of one button waits three frames for the other one */
-        if ((n == CHOP || n == FORWARD || n == SLASH || n == CUT || n == DOUBLE) && p->unk1D6 < 3) {
+        if ((n == CHOP || n == FORWARD || n == SLASH || n == CUT || n == STEP_CUT || n == RISING || n == DOUBLE || n == CUT_RISING ||
+             n == DOUBLE_CUT || n == DOUBLE_STEP || n == RISING_CUT || n == RISING_STEP) && p->unk1D6 < 3) {
             p->unk1D6++;
-            if ((*(u32 *)&p->unk480 & 0x3000) == 0x3000) start(p, allowed(p, AXE(p)->sword ? DISCHARGE : RISE));
+            if ((*(u32 *)&p->unk480 & 0x3000) == 0x3000)
+                start(p, ready(p, n == RISING_CUT || n == RISING_STEP ? RISING_STAB : AXE(p)->sword ? STAB : RISE));
             return;
         }
         p->unk1D6 = 0;
         p->unk614 |= 0x800;
         p->unk410 |= 8;
         p->unk468 = 0x28;
-        p->unk1D7 = NO;
         func_09A6F4C0_game_task(p, 0, 1, 0);
+        if (n != SHAKE) st->loops = 0;
+        st->list = n == BOUNCE && AXE(p)->sword ? L_BOUNCE_SWORD : m->list;
+        st->latch[0] = st->latch[1] = st->roll = st->presses = st->rest = 0;
+        if (n != BOUNCE) AXE(p)->sword = m->sword;
+        if (n == RELOAD) fill(p, 40);
+        fill(p, -m->cost);
+        if (n == TO_AXE || n >= BLAST) st->fill = 150;
         if (m->before == 0) { begin(p, m, n); return; }
         p->unk1D5 = 1;
-        func_088D5C74(p, ID(m->before), n == DRAW || n == DRAW_SLASH ? 4 : 2, 0);
+        func_088D5C74(p, ID(m->before), m->blend, m->start);
         func_08865CEC(p, 0);
         return;
     case 1:
-        if ((next = pick(p, m, k)) != NO) p->unk1D7 = next;
+        if (n == DOUBLE_STEP || n == RISING_STEP) step(p);
         if (!PLAYING(p)) begin(p, m, n);
         return;
     }
-    if (n < DISCHARGE && func_09BAE130_game_task(p) == 1) return;
-    if (m->trail && PASSES(p, m->trail)) func_09C5F6E0(p, m->motion == 0x02 ? 0x11 : 9, 5, 0);
-    if (n == DISCHARGE) {
-        /* the blade stays in the monster while triangle is pressed again and again, and the gauge lasts */
-        if (FRAME(p) >= 20 && D_089CC438->unk1C % 6 == 0) {
-            func_09B62E48_game_task(D_09C18FD0_game_task, p, FIRST + H_TICK, 0);
-            GAUGE(p) = GAUGE(p) > 3 ? GAUGE(p) - 3 : 0;
+    if (!(n >= STAB && n <= BLAST_NOW) && n != BOUNCE && func_09BAE130_game_task(p) == 1) return;
+    if (n == STEP_CUT) step(p);
+    for (i = 0; i < 2; i++) if (m->hit[i] != NO && n != SHAKE && n < BLAST) {
+        s32 f = rows[m->hit[i]].from - 8;
+        if (PASSES(p, f < m->from ? m->from + 2 : f)) func_09C5F6E0(p, m->motion == 0x02 ? 0x11 : 9, 5, 0);
+    }
+
+    switch (n) {
+    case SHAKE:
+        /* the blade stays in the monster while triangle is pressed four times in a second and the gauge lasts */
+        if (p->unk1D6 == 0) { p->unk1D6 = 1; st->timer = 30; st->loops++; }
+        count(st, k == TRI);
+        if (k == TRI && stick(p) & DOWN && AT(p, 20)) { start(p, BLAST_NOW); return; }
+        if (--st->timer == 10 || st->timer == 20) hit(p, H_SHAKE);
+        if (st->timer == 0) start(p, st->presses < 4 || GAUGE(p) <= 0 ? PULL_OUT : st->loops < 2 ? SHAKE : BLAST);
+        return;
+    case WILD: case WILD_ON:
+        count(st, k == CIR);
+        if (PASSES(p, 56) || PASSES(p, 88)) func_09A6A1D0_game_task(p, -50);
+        if (AT(p, 90)) { ACTION(p, 1, st->presses >= 5 && p->unk55A > 0 ? WILD_ON : WILD_END, 4); return; }
+        if (n == WILD_ON && p->unk55A <= 0) { ACTION(p, 1, AT(p, 38) && !AT(p, 74) ? WILD_STOP : WILD_END, 4); return; }
+        break;
+    }
+    if (!PLAYING(p)) { func_09A677F8_game_task(p, 0, 4, 0); return; }
+    if ((next = pick(p, st->list, k, FRAME(p))) != NO) { start(p, next); return; }
+    if ((i = rolls[st->list]) != 0) {
+        if (p->unk484 & 0x4000 && AT(p, i - (i > 100 ? 20 : 10))) st->roll = 1;
+        if (AT(p, i)) {
+            if (st->roll) p->unk484 |= 0x4000;
+            if (func_09A8B000_game_task(p) == 0) st->roll = 0;
         }
-        if (k == 1) p->unk414 = 20;
-        else if (p->unk414 > 0) p->unk414--;
-        if (!PLAYING(p) || (AT(p, 74) && (p->unk414 == 0 || GAUGE(p) == 0))) start(p, BLAST);
-        return;
-    }
-    if (n == BLAST && PASSES(p, 60)) { AXE(p)->sword = 0; GAUGE(p) = 0; }
-    if (!PLAYING(p)) {
-        if (n == WILD) ACTION(p, 1, WILD_END, 4);
-        else func_09A677F8_game_task(p, 0, 4, 0);
-        return;
-    }
-    if (AT(p, m->open) && (next = pick(p, m, k)) != NO) p->unk1D7 = next; /* the last button counts */
-    if (AT(p, m->go)) {
-        next = p->unk1D7;
-        if (next != NO) start(p, next);
-        else func_09A8B000_game_task(p);
     }
 }
 
 /* standing or running with the drawn weapon */
 static void drawn(Hunter *p, s32 a) {
-    s32 n = NO, sword = AXE(p)->sword;
+    s32 n, i, k;
 
     if (func_09A8AF58_game_task(p) == 0) return;
-    switch (func_09BAD868_game_task(p) & 0xFF) {
-    case 1: n = sword ? CUT : *(u32 *)&p->unk480 & 0xF00000 ? FORWARD : CHOP; break;
-    case 10: n = sword ? DOUBLE : SLASH; break;
-    case 3: n = sword ? DISCHARGE : RISE; break;
-    case 4: n = sword ? TO_AXE : TO_SWORD; break;
-    default:
+    k = func_09BAD868_game_task(p) & 0xFF;
+    if (k == 0) {
         if ((p->unk484 & 0x4000) && p->unk55A >= 75) ACTION(p, 0, 0x1C, 4);
         return;
     }
-    p->unk111C &= ~0x800;
-    start(p, allowed(p, n));
+    k = k == 1 ? TRI : k == 10 ? CIR : k == 3 ? BOTH : R;
+    for (i = 0; i < NEXTS; i++) if (nexts[i].list == (AXE(p)->sword ? L_SWORD : L_AXE) && fits(p, &nexts[i], k)) {
+        n = nexts[i].move;
+        p->unk111C &= ~0x800;
+        start(p, ready(p, n));
+        return;
+    }
 }
 
-/* Where the two blades of the model are. The numbers are those of Portable 3rd (its game_task, func_09D0D3C8): the parts follow the
- * frames of the motion, not a clock. half: turn of the sword blade, 1 is 180 degrees; tilt: of the axe blade, in degrees;
- * z: place on the shaft (the hand is at 0, both start at 133). */
-typedef struct Parts { f32 half, x, z, size, tilt, axeX, axeZ; } Parts;
+/* Where the parts of the model are. The numbers are those of Portable 3rd (its game_task, 0x09D0D3C8): the parts follow the frames
+ * of the motion, not a clock. half: turn of the sword blade, 1 is 180 degrees; tilt: of the axe blade, in degrees; z: place on the
+ * shaft (the hand is at 0, both start at 133); shaft: how far it is pushed in, 1 on the back. */
+typedef struct Parts { f32 half, x, z, size, tilt, axeX, axeZ, shaft; } Parts;
 typedef struct Key { f32 time, v[4]; } Key;
 #define END 9999
-static const Parts asAxe = { 0, 0, 133, 1, 0, 0, 133 }, asSword = { 1, 0, 113, .9f, 0, 8, 0 };
+#define FOLDED 0.0556f /* ten degrees */
+static const Parts asAxe = { 0, 0, 133, 1, 0, 0, 133, 0 }, asSword = { 1, 0, 113, .9f, 0, 8, 0, 0 }, asBack = { FOLDED, 5, 80, .9f, 0, 8, 0, 1 },
+    asShake = { 1, 0, 113, .9f, -27, 6, -8, 0 };
 static Parts shown[4];
-/* turn, x, z */
+/* the sword blade: turn, x, z */
 static const Key swordOut[] = { { 14, { 0, 0, 133 } }, { 22, { 0, 12, 133 } }, { 46, { 0, 12, 133 } }, { 56, { .25f, 4.5f, 133 } }, { 58, { .5f, 3, 133 } },
     { 60, { .75f, 1.5f, 133 } }, { 62, { 1, 0, 137 } }, { 68, { 1, 0, 100 } }, { 74, { 1, 0, 113 } }, { END } };
+static const Key swordOutFast[] = { { 20, { 0, 0, 133 } }, { 30, { 1, 0, 113 } }, { END } };
 static const Key swordIn[] = { { 16, { 1, 0, 113 } }, { 20, { 1, 0, 133 } }, { 26, { 1, 0, 128 } }, { 66, { 1, 0, 133 } }, { 72, { .72f, 0, 133 } },
     { 76, { .43f, 0, 133 } }, { 88, { 0, 0, 133 } }, { END } };
 static const Key swordInFast[] = { { 18, { 1, 0, 113 } }, { 24, { .53f, 0, 133 } }, { 32, { 0, 0, 133 } }, { END } };
-/* size, tilt, x, z */
+static const Key swordStays[] = { { 0, { 1, 0, 113 } }, { END } };
+static const Key swordBlast[] = { { 50, { 1, 0, 113 } }, { 56, { 1, 0, 133 } }, { 68, { .867f, 0, 133 } }, { 92, { 0, 0, 133 } }, { END } };
+static const Key swordDraw[] = { { 26, { FOLDED, 5, 80 } }, { 54, { 0, 0, 133 } }, { END } };
+static const Key swordDrawFast[] = { { 16, { FOLDED, 5, 80 } }, { 34, { 0, 0, 133 } }, { END } };
+static const Key swordFold[] = { { 10, { 0, 0, 133 } }, { 30, { FOLDED, 5, 80 } }, { END } };
+static const Key swordFoldBack[] = { { 10, { 1, 0, 113 } }, { 16, { 1, 5, 135 } }, { 36, { 1, 5, 135 } }, { 42, { FOLDED, 5, 80 } }, { END } };
+/* the axe blade: size, tilt, x, z */
 static const Key axeBack[] = { { 14, { 1, 0, 0, 133 } }, { 22, { 1, 0, -7, 114 } }, { 38, { .9f, 0, 8, 0 } }, { 46, { .9f, -27, 8, 0 } }, { 62, { .9f, -27, 8, 0 } },
     { 68, { .9f, 0, 8, 4 } }, { 74, { .9f, 0, 8, 0 } }, { END } };
+static const Key axeBackFast[] = { { 8, { 1, 0, 0, 133 } }, { 20, { .9f, -24, 8, 0 } }, { 30, { .9f, -24, 8, 0 } }, { 38, { .9f, 0, 8, 0 } }, { END } };
 static const Key axeOut[] = { { 16, { .9f, 0, 8, 0 } }, { 20, { .9f, -31, 2, 5 } }, { 26, { .9f, -31, 8, 0 } }, { 66, { .9f, -31, 8, 0 } }, { 72, { .9f, 0, 8, 0 } },
     { 88, { 1, 0, 0, 133 } }, { END } };
 static const Key axeOutFast[] = { { 10, { .9f, 0, 8, 0 } }, { 18, { .9f, -30, 8, 0 } }, { 24, { .93f, 0, 6, 15 } }, { 38, { 1, 0, 0, 133 } }, { END } };
+static const Key axeStab[] = { { 22, { .9f, 0, 8, 0 } }, { 28, { .9f, -33, 6, -5 } }, { 34, { .9f, -27, 6, -8 } }, { 116, { .9f, -27, 6, -8 } },
+    { 124, { .9f, 0, 8, 0 } }, { END } };
+static const Key axeBlast[] = { { 76, { .9f, -27, 6, -8 } }, { 84, { .9f, 0, 6, -8 } }, { 104, { 1, 0, 0, 133 } }, { 110, { 1, 0, 0, 137 } }, { 116, { 1, 0, 0, 133 } }, { END } };
+static const Key axeDraw[] = { { 26, { .9f, 0, 8, 0 } }, { 54, { 1, 0, 0, 133 } }, { END } };
+static const Key axeDrawFast[] = { { 16, { .9f, 0, 8, 0 } }, { 34, { 1, 0, 0, 133 } }, { END } };
+static const Key axeFold[] = { { 10, { 1, 0, 0, 133 } }, { 16, { 1, 0, 0, 113 } }, { 26, { .9f, 0, 8, -7 } }, { 30, { .9f, 0, 8, 0 } }, { END } };
+static const Key axeFoldBack[] = { { 10, { .9f, 0, 8, 0 } }, { 16, { .9f, -24, 8, 0 } }, { 22, { .9f, -24, 8, 0 } }, { 30, { .9f, 0, 8, 0 } }, { END } };
+static const Key shaftOut[] = { { 0, { 1 } }, { 4, { 0 } }, { END } }, shaftOutFast[] = { { 0, { 1 } }, { 2, { 0 } }, { END } }, shaftIn[] = { { 90, { 0 } }, { 98, { 1 } }, { END } };
 
 static void curve(const Key *k, f32 t, f32 *out, s32 n) {
     f32 u = 0;
@@ -297,49 +416,108 @@ static void curve(const Key *k, f32 t, f32 *out, s32 n) {
     for (i = 0; i < n; i++) out[i] = u == 0 ? k[0].v[i] : k[0].v[i] + (k[1].v[i] - k[0].v[i]) * u;
 }
 
+#define SHEATHES(p) ((p)->unk324 == 1003 || (p)->unk324 == 1005)
 static void parts(Hunter *p) {
-    Parts to = AXE(p)->sword ? asSword : asAxe;
+    Parts to = !DRAWN(p) ? asBack : AXE(p)->sword ? asSword : asAxe;
     f32 *a = (f32 *)&shown[p->unk1E6 & 3], *b = (f32 *)&to, t = FRAME(p);
-    const Key *sword = 0, *axe = 0;
+    const Key *sword = 0, *axe = 0, *shaft = 0;
     s32 i;
 
-    if (DRAWN(p)) switch (p->unk324 - 0x578) {
-    case 0x28: if (p->unk299 == TO_SWORD) { sword = swordOut; axe = axeBack; } break;
-    case 0x29: if (p->unk299 == TO_AXE) { sword = swordIn; axe = axeOut; } break; /* not RELOAD */
-    case 0x2B: sword = swordInFast; axe = axeOutFast; break;
+    switch (p->unk324) {
+    case 1002: sword = swordDraw; axe = axeDraw; shaft = shaftOut; break;
+    case 1003: case 1005: shaft = shaftIn; if (AXE(p)->sword) { sword = swordFoldBack; axe = axeFoldBack; } else { sword = swordFold; axe = axeFold; } break;
+    case ID(0x0C): sword = swordDrawFast; axe = axeDrawFast; shaft = shaftOutFast; break;
+    case ID(0x16): sword = swordStays; axe = axeStab; break;
+    case ID(0x17): to = asShake; break;
+    case ID(0x19): sword = swordBlast; axe = axeBlast; break;
+    case ID(0x28): sword = swordOut; axe = axeBack; break;
+    case ID(0x29): if (p->unk299 == TO_AXE) { sword = swordIn; axe = axeOut; } break; /* not RELOAD */
+    case ID(0x2A): sword = swordOutFast; axe = axeBackFast; break;
+    case ID(0x2B): sword = swordInFast; axe = axeOutFast; break;
     }
+    if (shaft) curve(shaft, t, a + 7, 1); else a[7] += (b[7] - a[7]) * (AXE(p)->shown ? .4f : 1);
     if (sword) { curve(sword, t, a, 3); curve(axe, t, a + 3, 4); }
-    else for (i = 0; i < 7; i++) a[i] += (b[i] - a[i]) * (AXE(p)->shown ? .4f : 1); /* a move that was cut short, or the end of the discharge */
+    else for (i = 0; i < 7; i++) a[i] += (b[i] - a[i]) * (AXE(p)->shown ? .4f : 1); /* a move that was cut short */
 }
 
 /* every frame */
 static void tick(Hunter *p) {
     Axe *a = AXE(p);
+    State *st = ST(p);
 
     if (!a->ready) { a->ready = 1; a->sword = 0; GAUGE(p) = 100; }
-    if (!DRAWN(p)) a->sword = 0; /* the hunter always draws the axe */
-    if (!a->sword && GAUGE(p) < 100 && D_089CC438->unk1C % 10 == 0) GAUGE(p)++;
+    if (!DRAWN(p) && !SHEATHES(p)) a->sword = 0; /* the hunter always draws the axe */
+    if (a->sword && DRAWN(p)) { if (st->fill <= 0) st->fill = 150; }
+    else if (--st->fill <= 0) { st->fill = 150; fill(p, 5); }
     parts(p);
     stance(p, a->sword);
 }
 
+/* The sounds of each motion: slot (0x82, 0x83, 0x85: draw, sheathe, sheathe while running), frame, number of the sound in
+ * Portable 3rd, or a shout of the hunter or a step. */
+enum { VOICE = 0xFE, STEP = 0xFF };
+typedef struct Sound { u8 slot, frame, id; } Sound;
+static const Sound schedule[] = {
+    /* 01 */ { 0x01, 56, STEP }, { 0x01, 60, 9 }, { 0x01, 62, VOICE }, { 0x01, 138, 2 }, { 0x01, 168, STEP },
+    /* 02 */ { 0x02, 4, 2 }, { 0x02, 30, STEP }, { 0x02, 32, 9 }, { 0x02, 36, VOICE }, { 0x02, 90, 2 }, { 0x02, 114, STEP },
+    /* 03 */ { 0x03, 6, 2 }, { 0x03, 22, 9 }, { 0x03, 24, VOICE }, { 0x03, 54, STEP }, { 0x03, 106, 2 }, { 0x03, 132, 11 }, { 0x03, 146, 12 },
+    /* 04 */ { 0x04, 4, 2 }, { 0x04, 8, STEP }, { 0x04, 22, 9 }, { 0x04, 28, VOICE }, { 0x04, 28, STEP }, { 0x04, 88, 2 }, { 0x04, 114, STEP },
+    /* 05 */ { 0x05, 4, 2 }, { 0x05, 12, 9 }, { 0x05, 30, VOICE }, { 0x05, 58, 9 }, { 0x05, 70, VOICE }, { 0x05, 100, 9 },
+    /* 06 */ { 0x06, 8, 2 }, { 0x06, 32, 10 }, { 0x06, 52, STEP },
+    /* 07 */ { 0x07, 4, 2 }, { 0x07, 10, 10 }, { 0x07, 28, STEP },
+    /* 09 */ { 0x09, 4, 2 }, { 0x09, 10, 10 }, { 0x09, 30, 9 },
+    /* 0A */ { 0x0A, 10, 2 }, { 0x0A, 10, 10 }, { 0x0A, 30, STEP }, { 0x0A, 32, 9 }, { 0x0A, 36, VOICE },
+    /* 0B */ { 0x0B, 4, 2 }, { 0x0B, 10, 10 }, { 0x0B, 40, 9 },
+    /* 0C */ { 0x0C, 4, 2 }, { 0x0C, 6, 64 }, { 0x0C, 10, 10 }, { 0x0C, 12, 3 }, { 0x0C, 30, STEP }, { 0x0C, 36, VOICE }, { 0x0C, 36, 5 },
+    /* 0D */ { 0x0D, 4, 2 }, { 0x0D, 10, STEP }, { 0x0D, 38, 9 },
+    /* 0E */ { 0x0E, 54, 64 }, { 0x0E, 84, 63 },
+    /* 14 */ { 0x14, 4, 2 }, { 0x14, 34, VOICE }, { 0x14, 36, 8 }, { 0x14, 40, STEP }, { 0x14, 80, 2 }, { 0x14, 110, STEP },
+    /* 15 */ { 0x15, 12, 2 }, { 0x15, 46, 8 }, { 0x15, 48, VOICE }, { 0x15, 82, STEP }, { 0x15, 92, 2 }, { 0x15, 112, STEP },
+    /* 16 */ { 0x16, 4, 2 }, { 0x16, 20, 64 }, { 0x16, 24, STEP }, { 0x16, 26, 1 }, { 0x16, 34, 70 }, { 0x16, 74, VOICE }, { 0x16, 74, 4 }, { 0x16, 76, STEP }, { 0x16, 78, 7 }, { 0x16, 90, 60 }, { 0x16, 110, VOICE }, { 0x16, 110, 7 }, { 0x16, 114, 60 }, { 0x16,
+        120, 1 }, { 0x16, 146, 2 }, { 0x16, 168, 8 }, { 0x16, 172, STEP },
+    /* 17 */ { 0x17, 4, 2 }, { 0x17, 20, 71 },
+    /* 19 */ { 0x19, 2, 60 }, { 0x19, 4, 61 }, { 0x19, 40, STEP }, { 0x19, 42, 8 }, { 0x19, 64, 62 }, { 0x19, 66, 4 }, { 0x19, 82, 3 },
+        { 0x19, 104, 5 }, { 0x19, 134, 2 }, { 0x19, 158, STEP }, { 0x19, 168, 64 }, { 0x19, 172, 12 },
+    /* 1A */ { 0x1A, 4, 2 },
+    /* 1B */ { 0x1B, 4, 2 }, { 0x1B, 30, VOICE }, { 0x1B, 32, 8 },
+    /* 1C */ { 0x1C, 4, 2 },
+    /* 1D */ { 0x1D, 4, 2 }, { 0x1D, 16, 8 }, { 0x1D, 42, STEP }, { 0x1D, 62, 2 }, { 0x1D, 98, STEP },
+    /* 1E */ { 0x1E, 10, 2 }, { 0x1E, 22, VOICE }, { 0x1E, 22, 8 },
+    /* 1F */ { 0x1F, 4, 2 }, { 0x1F, 12, 8 },
+    /* 20 */ { 0x20, 8, 2 }, { 0x20, 34, VOICE }, { 0x20, 36, 8 },
+    /* 21 */ { 0x21, 12, 2 }, { 0x21, 24, 8 },
+    /* 22 */ { 0x22, 4, 2 }, { 0x22, 20, 64 },
+    /* 23 */ { 0x23, 4, 2 }, { 0x23, 18, 10 },
+    /* 24 */ { 0x24, 4, 2 }, { 0x24, 18, 10 },
+    /* 28 */ { 0x28, 6, 64 }, { 0x28, 14, 1 }, { 0x28, 22, 2 }, { 0x28, 30, 3 }, { 0x28, 42, 4 }, { 0x28, 52, 7 }, { 0x28, 58, STEP },
+    /* 29 */ { 0x29, 8, 62 }, { 0x29, 12, 64 }, { 0x29, 16, 1 }, { 0x29, 44, 2 }, { 0x29, 68, 4 }, { 0x29, 72, 3 }, { 0x29, 90, 5 },
+    /* 2A */ { 0x2A, 4, 2 }, { 0x2A, 16, 64 }, { 0x2A, 18, 3 }, { 0x2A, 28, 4 }, { 0x2A, 42, VOICE }, { 0x2A, 42, 8 },
+    /* 2B */ { 0x2B, 8, 2 }, { 0x2B, 16, 62 }, { 0x2B, 20, 1 }, { 0x2B, 24, 4 }, { 0x2B, 26, 3 }, { 0x2B, 34, 5 }, { 0x2B, 36, 9 }, {
+        0x2B, 40, VOICE }, { 0x2B, 40, STEP },
+    /* 2C */ { 0x2C, 24, STEP }, { 0x2C, 38, 2 }, { 0x2C, 42, STEP },
+    /* 2D */ { 0x2D, 14, STEP }, { 0x2D, 24, STEP }, { 0x2D, 52, 2 }, { 0x2D, 94, STEP },
+    /* 82 */ { 0x82, 10, 2 }, { 0x82, 20, 9 }, { 0x82, 24, 3 }, { 0x82, 52, STEP }, { 0x82, 58, 5 },
+    /* 83 */ { 0x83, 6, 64 }, { 0x83, 8, 3 }, { 0x83, 22, 1 }, { 0x83, 42, 2 }, { 0x83, 56, 6 }, { 0x83, 82, STEP },
+    /* 85 */ { 0x85, 6, 64 }, { 0x85, 8, 3 }, { 0x85, 22, 1 }, { 0x85, 38, STEP }, { 0x85, 42, 2 }, { 0x85, 58, 6 }, { 0x85, 76, STEP },
+        { 0x85, 98, STEP },
+};
+
+/* the numbers of P3 lie behind those of the voices, mod/tools/sound.py */
+#define P3_SOUND 0x30
+
 static void sounds(Hunter *p) {
-    s32 n = p->unk324 - 0x578, i, k;
+    s32 slot = p->unk324 >= ID(0) ? p->unk324 - ID(0) : 0x80 + p->unk324 - 1000, i;
 
     func_09C56560(p);
-    if (n < 0 || n >= 0x30) return;
-    if (n == 0x28 || n == 0x29) { func_09C55950(p, 14, 8, 0); func_09C55950(p, 34, 6, 0); func_09C55950(p, 48, 3, 0); return; }
-    for (i = 0; i < ACTIONS; i++) if (moves[i].motion == n && moves[i].before == 0) break;
-    if (i == ACTIONS) return;
-    for (k = 0; k < 2; k++) if (moves[i].hit[k] != NO) {
-        s32 f = rows[moves[i].hit[k]].from & ~1;
-        if (k == 0) func_09C55950(p, f + 2, func_0888553C(D_08A62D8C, 0x23, 4, 0x24, 2), 0);
-        func_09C55950(p, f, n == 0x16 || n == 0x14 || n == 0x15 ? 5 : 4, 0);
-        if (n == 1) func_09C55950(p, f + 12, 7, 0);
+    for (i = 0; i < sizeof schedule / sizeof *schedule; i++) if (schedule[i].slot == slot) {
+        const Sound *s = &schedule[i];
+        if (s->id == VOICE) func_09C55950(p, s->frame, func_0888553C(D_08A62D8C, 0x23, 4, 0x24, 2), 0);
+        else if (s->id == STEP) func_09C55F28(p, s->frame, 0);
+        else func_09C55950(p, s->frame, s->id + P3_SOUND, 1);
     }
 }
 
-/* The model has three parts: bone 1 is the shaft in the hand, 2 the axe blade, 3 the sword blade. The axe blade slides back to
+/* The model has parts: bone 1 is the grip in the hand, 0 the shaft, 2 the axe blade, 3 the sword blade. The axe blade slides back to
  * the hand; the sword blade lies folded with its point to the hand, and turns around while it slides forward. The matrices are
  * those that the graphics chip gets: 4 rows of 4, which contain the scale of the model (x, y, z at 0x10 of its header). */
 #define MARK 0x41584521
@@ -368,7 +546,7 @@ HOOK("BOOT.BIN", func_0886477C, draw);
 static void draw(char **part, char *mdl, char *ctx, s32 mesh) {
     if (*(u32 *)(part[0] + 0x3C) == MARK) {
         char *bones = *(char **)(mdl + 0x110);
-        const Parts *k = &asAxe;
+        const Parts *k = &asBack;
         f32 s, c;
         s32 i;
 
@@ -381,6 +559,7 @@ static void draw(char **part, char *mdl, char *ctx, s32 mesh) {
         s = sine(k->half);
         c = root(s < 1 ? 1 - s * s : 0);
         place(bones, 3, (f32 *)(part[0] + 0x10), -s, k->half > .5f ? -c : c, 1, k->x, k->z);
+        place(bones, 0, (f32 *)(part[0] + 0x10), 0, 1, 1, 0, PIVOT + 100 * k->shaft);
     }
     ORIG(func_0886477C)(part, mdl, ctx, mesh);
 }
@@ -426,7 +605,7 @@ HOOK("game_task", func_09BADF78_game_task, h_draw_special);
 static void h_draw_special(Hunter *p) {
     if (p->unk534 != MOD_AXE_MODEL) { ORIG(func_09BADF78_game_task)(p); return; }
     func_09A8BB90_game_task(p);
-    ACTION(p, 1, allowed(p, TO_SWORD), 4);
+    ACTION(p, 1, GAUGE(p) < NEEDED ? RELOAD : DRAW_CUT, 4);
 }
 
 static void h_timers(Hunter *p);
@@ -443,22 +622,27 @@ static void h_attack(void *o, UnkObj_A *p, s32 row, void *table) {
     ORIG(func_09B674C0_game_task)(o, p, row, table);
 }
 
-/* Where an attack hits: parts {bone, 1 capsule or 0 ball, .., radius, from, to}, ends with bone -1. Those of the game follow the
- * blade closely; the discharge is wider, because the hunter holds the blade up. */
+/* Where an attack hits: parts {bone, 1 capsule or 0 ball, .., radius, from, to}, ends with bone -1. As in Portable 3rd; the blast
+ * is a ball in front of the hunter there; here the blade gets a wide range. */
 typedef struct Shape { s16 bone, kind; f32 pad[2], radius, from[3], to[3]; } Shape;
-static Shape burst[2] = { { 14, 1, { 0, 0 }, 110, { 0, 0, 20 }, { 0, 0, 230 } }, { -1, -1 } };
+#define SHAPE(name, r, x, y, a, b) static Shape name[2] = { { 14, 1, { 0, 0 }, r, { x, y, a }, { 0, 0, b } }, { -1, -1 } }
+SHAPE(axe_shape, 52, 0, 0, 60, 260);
+SHAPE(sword_shape, 52, 0, 0, 50, 220);
+SHAPE(stab_shape, 52, -38, -27, 0, 200);
+SHAPE(blast_shape, 110, 0, 0, 20, 230);
 extern void func_09B68318_game_task(Unk09C18FD0_502C *);
 static void h_shape(Unk09C18FD0_502C *o);
 HOOK("game_task", func_09B68318_game_task, h_shape);
 static void h_shape(Unk09C18FD0_502C *o) {
+    s32 n = o->unkD - FIRST;
     ORIG(func_09B68318_game_task)(o);
-    if (o->unkD >= FIRST + H_DISCHARGE && o->unkD <= FIRST + H_BLAST) *(Shape **)&o->unk34 = burst;
+    if (n >= 0 && n < HITS) *(Shape **)&o->unk34 = n <= H_WILD2 ? axe_shape : n <= H_RISING ? sword_shape : n <= H_SHAKE ? stab_shape : blast_shape;
 }
 
 static void h_sounds(Hunter *p);
 HOOK("game_sub", func_09C4D750, h_sounds);
 static void h_sounds(Hunter *p) {
-    if (is_axe(p) && p->unk324 >= 0x578) sounds(p);
+    if (is_axe(p) && (p->unk324 >= ID(0) || p->unk324 == 1002 || SHEATHES(p))) sounds(p);
     else AS_LONG_SWORD(p, ORIG(func_09C4D750)(p));
 }
 

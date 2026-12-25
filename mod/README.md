@@ -71,22 +71,23 @@ Each has a switch in `include/mod.h`.
 ## Switch Axe of Portable 3rd
 
 `MOD_SWITCH_AXE` in `include/mod_axe.h` (on): a new weapon type, number 11, with the model, the moves and both modes of Portable 3rd.
-The cat at the smithy sells it for 1000z, under Great Swd/Long Swd. Needs `MOD_NEW_FILES`. Code: `mod/src/axe.c`. Tests:
-`mod/tests/switch_axe.py`, `mod/tests/switch_axe_hits.py`.
+The cat at the smithy sells it for 1000z, under Great Swd/Long Swd. Needs `MOD_NEW_FILES`. Code: `mod/src/axe.c`,
+`mod/src/axe_sound.c`. Tests: `mod/tests/switch_axe.py` (`axe` or `sword` for one half), `switch_axe_hits.py`, `switch_axe_sound.py`.
 
 | | Axe | Sword (uses the gauge) |
 |---|---|---|
-| triangle | overhead chop; with the stick: forward chop | overhead cut, then rising and left cuts |
-| circle | side slash, again and again: wild swing | double cut |
-| triangle + circle | rising slash | elemental discharge: press triangle quickly, then the blast |
+| triangle | overhead chop; stick up: forward chop | overhead cut, then double cut, then cut again |
+| circle | side slash; triangle after it: rising slash | rising cut; circle after a cut: rising cut |
+| triangle + circle | rising slash, then circle quickly: wild swings | elemental discharge: stab, then triangle quickly, then the blast |
 | R | change to the sword; with a low gauge: refill | change to the axe |
 
-The gauge fills slowly in axe mode. Powers are chosen by us, not those of Portable 3rd.
+Combos, their timing, the gauge, the areas that hit, the moving parts and the sounds are those of Portable 3rd. Not yet: its
+effects (sparks, glow, the blast), phials, an icon in menus.
 
 It needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin`, the memory 0x08800000-0x0A000000 of that game
 from PPSSPP (its program is encrypted on the disc). Then:
 
-    uv run mod/tools/switch_axe.py      # writes build/new_files/19.bin, 3915.bin, 6657.bin
+    uv run mod/tools/switch_axe.py      # writes build/new_files: name, model, moves, sounds
     mod/build.sh iso
 
 Without them set the switch to 0. Nothing of either game is in the repository. Do not use DATA INSTALL in the game's menu.

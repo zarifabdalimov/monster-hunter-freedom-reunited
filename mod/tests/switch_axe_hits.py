@@ -36,7 +36,10 @@ async def f(g):
         await g.wr(m+0x1F4,struct.pack('<I',h)); await g.wr(m+0x320,struct.pack('<H',h)); await g.wr(o+0x2E4,struct.pack('<h',101)); await asyncio.sleep(.7); # the hunter lands
         lost=[]; seen.clear()
         async def keys():
-            for b in buttons.split(','): await tap(b); await asyncio.sleep(pause)
+            for b in buttons.split(','): # a@60: at frame 60 of the motion
+                b,_,at=b.partition('@'); end=now()+3
+                while at and now()<end and not (await motion()>1400 and int(at)<=struct.unpack('<f',await g.rd(m+0x90,4))[0]<int(at)+14): await asyncio.sleep(.01)
+                await tap(b); await asyncio.sleep(pause)
         for j,e in enumerate(O): await place(e,p if e==o else far[j]) # the others stay away, or they knock the hunter down
         t=asyncio.create_task(keys()); last=101; quiet=now()
         while not t.done() or now()-quiet<.35:
@@ -51,16 +54,16 @@ async def f(g):
     async def one(s,e,**k):
         async with G.lock: return await ask(s,e,**k)
     G.ask=one # two tasks share the connection
-    for name,b,sword,least in (('chop','triangle',0,1),('slash and wild swing','circle,circle',0,2),('rising slash','triangle+circle',0,1),
-                               ('cut, rising cut, left cuts','triangle,triangle,triangle',1,3),('double cut','circle',1,2)):
+    for name,b,sword,least in (('chop','triangle',0,1),('slash, rising slash','circle,triangle@62',0,2),('rising slash, wild swings','triangle+circle,circle@58',0,2),
+                               ('cut, double cut','triangle,triangle@60',1,2),('rising cut, cut','circle,circle@44',1,2)):
         for _ in range(3): # a hit of the monster can stop the hunter
-            d=await attack(b,sword,.75)
+            d=await attack(b,sword,.3)
             if len(d)>=least: break
         check(len(d)>=least,f'{name}: {d}, motions {seen}')
     for _ in range(3):
-        d=await attack('triangle+circle'+',triangle'*7,1,.08)
+        d=await attack('triangle+circle,triangle@84'+',triangle'*14,1,.06); print('    ',d,seen)
         if d and d[-1][0]==0x19: break
-    check(len(d)>=5 and d[-1][0]==0x19 and d[-1][1]>40,f'discharge: {d}'); check(await byte(0x7C5)==0,'axe mode afterwards')
+    check(len(d)>=6 and d[-1][0]==0x19 and d[-1][1]>40,f'discharge: {d}'); check(await byte(0x7C5)==0,'axe mode afterwards'); await asyncio.sleep(1.5)
     await g.wr(m+0x1140,struct.pack('<h',100)); await tap('rtrigger'); await asyncio.sleep(2); await place(o,(p[0]+2500,p[1],p[2])); a=await g.pos(); await g.stick(0,-1); await asyncio.sleep(.8); n=await motion(); b=await g.pos()
     check(await byte(0x7C5)==1 and n==1004 and math.dist(a,b)>60,f'runs in sword mode: motion {n}, {math.dist(a,b):.0f} away'); await tap('cross'); await asyncio.sleep(.3); n=await motion(); await g.stick(0,0); await asyncio.sleep(1.5)
     check(n not in (1001,1004),f'rolls: motion {n}'); check(await byte(0x7C5)==1,'still in sword mode'); await tap('square'); await asyncio.sleep(2.2); check(await byte(0x410)&8==0 and await byte(0x7C5)==0,'sheathed, axe mode')

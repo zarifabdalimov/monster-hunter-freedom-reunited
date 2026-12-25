@@ -11,8 +11,9 @@ the P3 file 1417 is slot n of tables 4 and 5 here, motion 0x578 + n. File 1421, 
 Slots 0x30-0x33 of tables 0 and 1: stance and run of the axe, stance and run of the sword; the code copies them to 1 and 4."""
 import pathlib, struct, sys
 import numpy as np
-import mhdata, model, motion as mo
+import mhdata, model, motion as mo, sound
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+SOUND = 6658 # Head, recordings, table; the recordings themselves go into our code: axe_sound.raw, see mod/src/axe_sound.c
 WEAPON, MOVES, LONG_SWORD, SKELETON = 3915, 6657, 3404, 3423 # numbers of files; the last is a long sword for its bones
 TEXTS, NAMES, RECORD = 19, 0x23D4B, 733 # the English texts, its list of melee weapons, our record (MOD_AXE_RECORD)
 SWITCH_AXE = 1417 # the moves in P3
@@ -68,6 +69,7 @@ def moves():
     for n, name in BASIC.items(): add(0, n, name, n in LOOPS)
     for name in L:
         if name[0] == "1": add(4, int(name[2:], 16), name, False)
+    add(4, 0x2C, "2:15", False); add(4, 0x2D, "2:17", False) # the blade bounces off: axe, sword
     add(2, 0xB, "2:01", False)
     # a loop flag is a word of the header; take those of the long sword's stance and draw
     flag = {k: struct.unpack_from("<I", old, mo.tables(old, False)[0][1 if k else 2] + 12)[0] for k in (True, False)}
@@ -98,6 +100,9 @@ def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 1713; out = ROOT / "build/new_files"; out.mkdir(parents=True, exist_ok=True)
     b, fu, p3 = moves(); (out / f"{MOVES}.bin").write_bytes(b); w = model.weapon(p3.read(n), fu.read(SKELETON)); (out / f"{WEAPON}.bin").write_bytes(w)
     (out / f"{TEXTS}.bin").write_bytes(names(fu))
+    head, first, table, recordings = sound.axe(fu, p3)
+    for k, x in enumerate((head, first, table)): (out / f"{SOUND + k}.bin").write_bytes(x)
+    (out / "axe_sound.raw").write_bytes(recordings); print(f"sound: {len(recordings)} bytes of recordings")
     print(f"moves {len(b)} bytes (long sword {len(fu.read(LONG_SWORD))}), weapon {len(w)} bytes")
     again = dict(mo.whole(b, False)); print("motions", len(again), "bones", {len(m) for m in again.values()})
 if __name__ == "__main__": main()
