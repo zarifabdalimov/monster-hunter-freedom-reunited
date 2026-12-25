@@ -98,7 +98,8 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 ## Portable 3rd (goal: its Switch Axe and moves, on top of an existing weapon type)
 
 - ISO of ULJM05800 in the project folder (`build_mod.py` finds ours by game ID). Its program is encrypted: `build/p3rd/ram.bin`
-  is a dump of 0x08800000-0x0A000000 from PPSSPP. `mod/tools/mhdata.py` reads its `DATA.BIN` (same cipher, other table).
+  is a dump of 0x08800000-0x0A000000 from PPSSPP. Its modules are in `DATA.BIN` (they start with `MWo3`; `mhdata.py` reads them): files 93-107 (100 game_task,
+  103 game_sub), 1422-1465 one for each weapon (`we08` Switch Axe, `we11` dual blades, `we12` horn). `mod/tools/mhdata.py` reads its `DATA.BIN` (same cipher, other table).
 - Motions: `mod/tools/motion.py` reads and draws both games and converts P3 to FU; the formats are described there. The keys
   are the same, the skeletons too (21 bones, other order). FU: file 81 for all weapons, 3397-3407 one for each type (3401
   sword and shield). P3: 1410 great sword, 1411 sword and shield, 1412 hammer, 1413 lance,
@@ -159,6 +160,10 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - An action starts with `vfunc_6C(1, number, 4)`; type decides in `func_09A8ADB8` (attack), `func_09AA8750` (weapon drawn), `func_09AA83D8` (R).
   An attack: `func_09B62E48(D_09C18FD0, p, row, 0)`, rows `D_09BFBEF8` (24 bytes); where it hits: `D_09BFBEA8` by byte 0xA, struct `Shape` in axe.c.
 - Morph: `func_0886477C` (draws a group of a model) reads a matrix of 4x4 at bone + 0x50; it contains the scale of the model (+0x10 of its header).
+- The parts follow the frames of the motion (`parts()`, tracks `swordOut`.. in axe.c), copied from P3: its game_task `0x9D0D3C8` picks tracks by the
+  number of the body motion: 1140 to the sword (74 frames), 1141 to the axe (88), 1142 / 1143 the same, short, inside combos; 1002 draw,
+  1003 / 1009 sheathe, 1112 draw attack. Tracks in BOOT.BIN at 0x89F1CD0-0x89F2A00, poses at 0x89F12B0 (0x1B0 for each kind of axe,
+  byte 7 of the weapon's data): axe, sword, on the back; 4 bones each {scale, turn, place}. Not used yet: the folded pose on the back.
 - Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7. In menus it is listed with the long swords.
 - Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
   u16 attack at +0xA, order in lists (probably) at +0x15. Records called `dummy` are free: 233, 265, 374, 472, 591, 667, **733 (ours)**,
