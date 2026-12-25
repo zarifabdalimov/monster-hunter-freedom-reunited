@@ -68,12 +68,16 @@ Each has a switch in `include/mod.h`.
 - https://github.com/YggdrasziI/mhfu-decomp (CC0, same game version)
 - https://github.com/pggkun/mhfu_damage_numbers and https://github.com/pggkun/mhfu_target_camera (example mods, US/JP addresses)
 
-## Switch Axe of Portable 3rd (in work)
+## Switch Axe of Portable 3rd
 
-Needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin`, the memory 0x08800000-0x0A000000 of that game from
-PPSSPP (its program is encrypted on the disc). Then:
+`MOD_SWITCH_AXE` in `include/mod_axe.h` (on): a new weapon with the model and the moves of Portable 3rd. The cat at the smithy
+sells it for 1000z, under Great Swd/Long Swd. It fights like a long sword, with that weapon's buttons and gauge; the two modes
+of the real one are not there yet. Needs `MOD_NEW_FILES`. Test: `mod/tests/switch_axe.py`.
 
-    uv run mod/tools/model.py weapon <P3 iso> 1713 <FU iso> 3558 build/new_files/3915.bin
+It needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin`, the memory 0x08800000-0x0A000000 of that game
+from PPSSPP (its program is encrypted on the disc). Then:
+
+    uv run mod/tools/switch_axe.py      # writes build/new_files/19.bin, 3915.bin, 6657.bin
     mod/build.sh iso
 
-Without this file the ISO is built as before. Nothing of either game is in the repository.
+Without them set the switch to 0. Nothing of either game is in the repository. Do not use DATA INSTALL in the game's menu.

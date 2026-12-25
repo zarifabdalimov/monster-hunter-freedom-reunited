@@ -36,6 +36,9 @@ def grow(d, data, end):
 
 def main():
     if len(sys.argv) != 4: raise SystemExit(__doc__)
+    root = pathlib.Path(__file__).resolve().parents[2]; need = [n for n in (19, 3915, 6657) if not (root / f"build/new_files/{n}.bin").exists()]
+    if need and "#define MOD_SWITCH_AXE 1" in (root / "include/mod_axe.h").read_text():
+        raise SystemExit(f"MOD_SWITCH_AXE needs build/new_files/{need[0]}.bin: run mod/tools/switch_axe.py, or set it to 0 in include/mod_axe.h")
     src, build, out = map(pathlib.Path, sys.argv[1:])
     if out.exists() and out.samefile(src): raise SystemExit("output must not be the original ISO")
     d = Data(src); changes = []      # (offset in ISO, bytes, label)

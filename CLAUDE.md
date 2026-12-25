@@ -100,7 +100,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   sword and shield). P3: 1410-1421, the last one is the Switch Axe. The files lie in memory as on the disc.
 - Motion numbers: 1000 + slot legs, 1100 body (tables 0, 1); 1400, 1500 attacks (tables 4, 5). 1001 stand, 1002 draw,
   1003 sheathe, 1401 triangle, 1405 circle of sword and shield.
-- `mod/tests/port_motion.py <port>`: the moves in the running game. Moves that travel snap back: the hunter is not moved along.
+- Travel: P3 moves the hunter with bone 0, FU with bone 1 (bone 0 stays empty). On bone 0 the hunter snaps back after the move.
 - Models: `mod/tools/model.py` reads and draws both games (`sheet`) and makes a weapon of P3 a package for FU (`weapon`). P3
   `pmo` is version `102`, FU `1.0`; only the mesh header differs (P3 0x30 bytes with a scale each, FU 0x18: the public
   `mhff` parser says 0x20, which is wrong and hides the second mesh). Textures need no change.
@@ -115,7 +115,10 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Files: `build/new_files/<n>.bin` goes into `DATA.BIN` of our ISO, behind the old ones (`make_iso.py`): n < 6657 replaces a file, also
   with a longer one; 6657-6670 are new, which `MOD_NEW_FILES` makes possible (a longer table, 3 constants in `unit_0884D878`).
   Data installed on the memory stick has its own table: do not use the game's DATA INSTALL with the mod.
-- `mod/tests/switch_axe.py <port>` (state `school`): model and moves in the quest. The weapon types are still sword and shield.
+- A type is only a row of `D_089B6540` (12 of them, the last was free) plus code: the axe fights as type 7, long sword, but
+  `func_088DBD98` takes row 11 for model 507: file 6657, its own motions. The code of the long sword (units 09BAB120-09BAD268
+  of game_task) hits, moves and joins attacks at constant frames, so `mod/tools/switch_axe.py` stretches every move until its
+  swing falls on the swing it replaces, and makes the short bridges between two moves (list `BRIDGE`).
 - Large blocks of zeros in a quest: 0x09DBB000 (2.2 MB), 0x09786000 (2 MB); not proven to stay free.
 
 ## Done
@@ -140,9 +143,32 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - `mod/build.sh iso | tail` hides a failure and the old ISO stays: check the exit code or the line `wrote build/mhfu-mod.iso`.
 - Trap in the tests: in the training quest, running on opens a message of the instructor, which stops the game until O.
 
+## The Switch Axe in the game (`include/mod_axe.h`, `MOD_SWITCH_AXE`; not in mod.h, which makes more modules link)
+
+- `uv run mod/tools/switch_axe.py [1713-1738]` writes `build/new_files/3915.bin` (model), `6657.bin` (moves), `19.bin` (name), then
+  `mod/build.sh iso`. Sold in the village for 1000z. Test: `mod/tests/switch_axe.py <port> [folder]`, half a minute.
+- Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
+  u16 attack at +0xA, order in lists (probably) at +0x15. Records called `dummy` are free: 233, 265, 374, 472, 591, 667, **733 (ours)**,
+  734, 735, 862, 935, 936, 1004, 1085-1087, 1146.
+- Names: file 19 (English only), offsets at 0x23D4B, one u32 for each record, from that address. Other languages have other files.
+- Weapon shop: `D_09B07048_lobby_task`, {u16 kind, u16 record}, ends with 0xFFFF; its six lists were the same, the first now has
+  the room of two (15 entries free). Recipes: `D_0894F9C4`, 28 bytes for each record: 4 x {item, count}, upgrades from +0x10.
+  What can be crafted without an upgrade: `D_0894932C`, 26 bytes {u8 0, u8 kind, u16 record, 4 x {item, count}, ..}.
+- Damage to a Popo: 20-42 for each hit, all attacks of the axe hit.
+- Not done: axe and sword modes with their gauge (it has the spirit gauge), its own combos, sounds, recipe, the other 25 models.
+
+## Village (lobby_task), for tests
+
+- Talk with cross, enter with square. The hunter is `*(0x09A4F088)` there too, villagers have the same first members.
+  House door (10270, -217, 11420), smith (11293, -688, 9732), **cat that sells weapons** (11411, -590, 9903): stand at
+  (11340, -690, 9985) with the angle to (11511, 9860), or the smith answers. Chief (10394, -781, 8487), gate (11000, 0, 12400).
+- Money: `D_089CC438` + 0x696F0. The quests of the training school lend their weapon (record 464), those of the chief do not.
+- The game save of the test profile (Continue) has a hunter with the Switch Axe.
+
 ## Open questions
 
 1. Unused memory for new code: where, and how to load it (the slot of game_task is full; a new file, a PPSSPP-only area).
-2. Monster structure (`Unk09AC46B0`, starts like the hunter): health, state, position. First feature proposed: show the health of the monster.
+2. Monster structure (`Unk09AC46B0`, starts like the hunter): position 0x200, angle 0x1F4, **health 0x2E4** (s16; more than the maximum is
+   cut at the next hit), seen on Popo (102). State and large monsters: not looked at. Proposed: show the health of the monster.
 
 Add to this file what costs time to find: addresses, structure members, traps.

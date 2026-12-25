@@ -88,7 +88,8 @@ def figure(d, W, p3, x, y, s, ang):
         if par[i] >= 0: d.line([P[par[i]], P[i]], fill=("#ff9040" if i in (hands[0], hands[0]-1, hands[0]-2) else "#50a0ff" if i in (hands[1], hands[1]-1, hands[1]-2) else "white"), width=2)
     h = P[13 if p3 else 20]; d.ellipse([h[0]-4, h[1]-4, h[0]+4, h[1]+4], outline="white")
 
-MAP = {0: 0, 3: 15, 4: 16, 5: 17, 6: 18, 7: 19, 8: 20, 10: 3, 11: 4, 12: 5, 13: 6, 14: 7, 15: 8, 16: 9, 17: 10, 18: 11, 19: 12, 20: 13}
+# Bone 1 of FU moves the hunter through the world, in P3 it is bone 0; bone 0 of FU stays empty.
+MAP = {1: 0, 3: 15, 4: 16, 5: 17, 6: 18, 7: 19, 8: 20, 10: 3, 11: 4, 12: 5, 13: 6, 14: 7, 15: 8, 16: 9, 17: 10, 18: 11, 19: 12, 20: 13}
 
 def euler(R): # of rot()
     return np.array([np.arctan2(R[2, 1], R[2, 2]), np.arcsin(np.clip(-R[2, 0], -1, 1)), np.arctan2(R[1, 0], R[0, 0])])

@@ -3,6 +3,7 @@
  * one global per label; the 0x44-byte records at 0x089B5648-0x089B64A0 typed from func_088CC828 and its callees; D_089B7B38 from func_088CE75C.
  */
 #include "unk_parts.h"
+#include "mod_axe.h"
 
 #pragma explicit_zero_data on /* all-zero globals stay in .data */
 typedef unsigned int u32;
@@ -1027,7 +1028,12 @@ u16 D_089B653C[2] = {
 
 u16 D_089B6540[12] = {
     0x0D45, 0x0D46, 0x0D47, 0x0D48, 0x0D49, 0x0D4A, 0x0D4B, 0x0D4C,
-    0x0D4D, 0x0D4E, 0x0D4F, 0x0000,
+    0x0D4D, 0x0D4E, 0x0D4F,
+#if MOD_SWITCH_AXE
+    MOD_AXE_MOTIONS,
+#else
+    0x0000,
+#endif
 };
 
 u32 D_089B6558[2] = {

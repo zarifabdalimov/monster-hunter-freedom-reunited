@@ -4,6 +4,7 @@
  * records typed from func_09A95EE8_lobby_task (0x09B062A0 sets and their line lists) and
  * func_09AA6410_lobby_task (0x09B07900 picks).
  */
+#include "mod_axe.h"
 #pragma explicit_zero_data on /* all-zero globals stay in .data */
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -133,8 +134,13 @@ extern u32 D_09B06F50_lobby_task[6];
 extern u32 D_09B06F68_lobby_task[6];
 extern u32 D_09B06F80_lobby_task[8];
 extern u32 D_09B06FA0_lobby_task[2];
+#if MOD_SWITCH_AXE
+extern u32 D_09B07048_lobby_task[32];
+#define D_09B07088_lobby_task D_09B07048_lobby_task
+#else
 extern u32 D_09B07048_lobby_task[16];
 extern u32 D_09B07088_lobby_task[16];
+#endif
 extern u32 D_09B070C8_lobby_task[16];
 extern u32 D_09B07108_lobby_task[16];
 extern u32 D_09B07148_lobby_task[16];
@@ -2160,6 +2166,17 @@ u32 D_09B07020_lobby_task[10] = {
     (u32)&D_09B06FA0_lobby_task, 0x00000000,
 };
 
+#if MOD_SWITCH_AXE
+/* The weapon shop: {u16 kind, u16 record}. Its six lists are the same, so the first takes the room of the second too. */
+u32 D_09B07048_lobby_task[32] = {
+    (MOD_AXE_RECORD << 16) | 5,
+    0x00030005, 0x001C0005, 0x00300005, 0x009E0005,
+    0x00B20005, 0x00F60005, 0x00390005, 0x00630005,
+    0x02450005, 0x00670005, 0x02000005, 0x020A0005,
+    0x00010006, 0x00460006, 0x00740006, 0x0000FFFF,
+};
+
+#else
 u32 D_09B07048_lobby_task[16] = {
     0x00030005, 0x001C0005, 0x00300005, 0x009E0005,
     0x00B20005, 0x00F60005, 0x00390005, 0x00630005,
@@ -2173,6 +2190,7 @@ u32 D_09B07088_lobby_task[16] = {
     0x02450005, 0x00670005, 0x02000005, 0x020A0005,
     0x00010006, 0x00460006, 0x00740006, 0x0000FFFF,
 };
+#endif
 
 u32 D_09B070C8_lobby_task[16] = {
     0x00030005, 0x001C0005, 0x00300005, 0x009E0005,
