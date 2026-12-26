@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 15:21'
+updated_date: '2026-12-26 16:14'
 labels:
   - graphics
 milestone: m-4
@@ -24,11 +24,11 @@ Pokke has all its plants in one group with one picture; other areas have up to d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 An area is described by data only: which pictures are plants, where their roots are, how far they move
-- [ ] #2 A picture described once works in every area that shows it, day and night
-- [ ] #3 Several groups and both corner types of an area move; Pokke looks as before
-- [ ] #4 The time for a frame is measured with and without wind in the area with the most plants, Old Swamp, and 30 pictures a second stay
-- [ ] #5 Changing areas in a quest, a save state and the way back to the village leave no broken plants
+- [x] #1 An area is described by data only: which pictures are plants, where their roots are, how far they move
+- [x] #2 A picture described once works in every area that shows it, day and night
+- [x] #3 Several groups and both corner types of an area move; Pokke looks as before
+- [x] #4 The time for a frame is measured with and without wind in the area with the most plants, Old Swamp, and 30 pictures a second stay
+- [x] #5 Changing areas in a quest, a save state and the way back to the village leave no broken plants
 <!-- AC:END -->
 
 ## Definition of Done
@@ -43,4 +43,8 @@ Pokke has all its plants in one group with one picture; other areas have up to d
 
 <!-- SECTION:NOTES:BEGIN -->
 Both models of an area move (the second holds trees and bushes); corners behind our code, movers at 0x09DD8000. All reachable areas run with the texts of all maps: 176 areas with 33.4 ms, no FAIL; the groups after 83 and 138 stopped early (areas 83 84 88 91 92 138 140 141 to repeat). Open: weapon hit tests with the final build.
+
+All 184 areas that the test reaches: no FAIL, longest tick 33.4 ms. Old Swamp 228, 230: 2.5 ms; the most is 251 with 2.96 ms. Village, house, quest and back, and save states of quests keep their plants.
+
+Correction: 181 areas with wind were gone through, and the eight that were open are done. All weapon hit tests pass with this build.
 <!-- SECTION:NOTES:END -->

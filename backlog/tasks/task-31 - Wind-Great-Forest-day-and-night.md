@@ -4,7 +4,7 @@ title: 'Wind: Great Forest, day and night'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -23,9 +23,9 @@ The greenest map, in all 10 areas, and the most work: about 90 pictures, ferns, 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Grass, ferns, bushes and crowns sway in day and night
-- [ ] #2 Hanging vines swing from their upper end
-- [ ] #3 30 pictures a second stay in the fullest area
+- [x] #1 Grass, ferns, bushes and crowns sway in day and night
+- [x] #2 Hanging vines swing from their upper end
+- [x] #3 30 pictures a second stay in the fullest area
 <!-- AC:END -->
 
 ## Definition of Done

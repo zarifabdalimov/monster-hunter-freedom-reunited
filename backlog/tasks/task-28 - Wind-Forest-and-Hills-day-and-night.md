@@ -4,7 +4,7 @@ title: 'Wind: Forest and Hills, day and night'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -23,9 +23,9 @@ Meadows with bushes, trees and ivy, 12 of 13 areas, about 35 pictures. Trees her
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Grass, bushes and crowns sway in day and night
-- [ ] #2 Ivy on walls and hanging plants move less than free ones or not at all
-- [ ] #3 No gaps between crowns and trunks
+- [x] #1 Grass, bushes and crowns sway in day and night
+- [x] #2 Ivy on walls and hanging plants move less than free ones or not at all
+- [x] #3 No gaps between crowns and trunks
 <!-- AC:END -->
 
 ## Definition of Done

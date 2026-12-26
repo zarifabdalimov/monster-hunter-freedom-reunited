@@ -4,7 +4,7 @@ title: 'Wind: Jungle and Old Jungle, day and night'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -23,8 +23,8 @@ Palms, large fern leaves and vines, about 60 pictures. Leaves hang from the top,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Palm leaves, ferns and grass sway in all three maps
-- [ ] #2 What hangs swings from its upper end
+- [x] #1 Palm leaves, ferns and grass sway in all three maps
+- [x] #2 What hangs swings from its upper end
 <!-- AC:END -->
 
 ## Definition of Done

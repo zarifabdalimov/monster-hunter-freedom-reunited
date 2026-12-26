@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:30'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -24,9 +24,9 @@ The first hunting area: only 4 of its 10 areas have plants (day 98, 95, 99, 6), 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Grass, flowers and trees sway in day and night
-- [ ] #2 Snow, ice, caves and gathering spots stay as they are
-- [ ] #3 A hunt with the wind keeps 30 pictures a second
+- [x] #1 Grass, flowers and trees sway in day and night
+- [x] #2 Snow, ice, caves and gathering spots stay as they are
+- [x] #3 A hunt with the wind keeps 30 pictures a second
 - [ ] #4 The user has seen it and says how strong the wind of hunting areas should be
 <!-- AC:END -->
 
@@ -42,4 +42,6 @@ The first hunting area: only 4 of its 10 areas have plants (day 98, 95, 99, 6), 
 
 <!-- SECTION:NOTES:BEGIN -->
 Areas 98, 99, 6, 95, 104, 107 checked in the game: longest tick 33.4-33.7 ms with and without wind, at most 1.86 ms a tick (98, 107). 15 (night of 6) has no way that the test finds. Open: a hunt, the user's opinion.
+
+Hunts: Popo in 99 and the states axe_quest, popo: 33.5 ms with and without; large monsters: Kut-Ku (26), Daimyo Hermitaur (149) the same. Open: what the user says about the strength.
 <!-- SECTION:NOTES:END -->

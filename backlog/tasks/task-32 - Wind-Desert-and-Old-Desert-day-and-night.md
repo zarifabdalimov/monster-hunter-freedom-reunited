@@ -4,7 +4,7 @@ title: 'Wind: Desert and Old Desert, day and night'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -23,8 +23,8 @@ Dry bushes, grass and palms, 8 and 14 pictures; cacti are drawn in the same pict
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Dry grass, bushes and palms sway in all three maps
-- [ ] #2 Cacti and dead wood stay still
+- [x] #1 Dry grass, bushes and palms sway in all three maps
+- [x] #2 Cacti and dead wood stay still
 <!-- AC:END -->
 
 ## Definition of Done

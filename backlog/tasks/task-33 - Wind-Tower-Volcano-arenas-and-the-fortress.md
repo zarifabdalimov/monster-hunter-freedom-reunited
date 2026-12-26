@@ -4,7 +4,7 @@ title: 'Wind: Tower, Volcano, arenas and the fortress'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -23,8 +23,8 @@ What is left: few plants in few areas, but without them the wind stops at some b
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Plants of Tower, Volcano, Old Volcano, arenas and fortress sway, or an area is named as not needed
-- [ ] #2 A list of all areas says which have wind
+- [x] #1 Plants of Tower, Volcano, Old Volcano, arenas and fortress sway, or an area is named as not needed
+- [x] #2 A list of all areas says which have wind
 <!-- AC:END -->
 
 ## Definition of Done
@@ -34,3 +34,9 @@ What is left: few plants in few areas, but without them the wind stops at some b
 - [ ] #3 What was hard to find is in CLAUDE.md
 - [ ] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+The list is mod/wind/README.md.
+<!-- SECTION:NOTES:END -->

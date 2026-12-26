@@ -4,7 +4,7 @@ title: 'Wind: Swamp and Old Swamp, day and night'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -23,9 +23,9 @@ Reeds, ferns, dead branches and lily pads; Old Swamp has the most plants of all 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Reeds, ferns and branches sway in all three maps
-- [ ] #2 Lily pads stay on the water
-- [ ] #3 The fullest area keeps 30 pictures a second
+- [x] #1 Reeds, ferns and branches sway in all three maps
+- [x] #2 Lily pads stay on the water
+- [x] #3 The fullest area keeps 30 pictures a second
 <!-- AC:END -->
 
 ## Definition of Done

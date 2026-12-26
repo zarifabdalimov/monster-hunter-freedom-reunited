@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 15:21'
+updated_date: '2026-12-26 16:11'
 labels:
   - graphics
 milestone: m-4
@@ -24,9 +24,9 @@ The farm is the user's own wish and small: 316 triangles of grass and flowers in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Grass, flowers and trees of the farm sway, in every state of its upgrades
-- [ ] #2 Village 66 and the areas of the map Town sway or are named as not needed, with the reason
-- [ ] #3 Crops, tools and buildings stay still
+- [x] #1 Grass, flowers and trees of the farm sway, in every state of its upgrades
+- [x] #2 Village 66 and the areas of the map Town sway or are named as not needed, with the reason
+- [x] #3 Crops, tools and buildings stay still
 <!-- AC:END -->
 
 ## Definition of Done
@@ -49,4 +49,6 @@ The farm is the user's own wish and small: 316 triangles of grass and flowers in
 Farm: all 16 upgrade files load and blow, 471 of 942 corners, 0.27 ms. Their landscape is byte for byte the same; the upgrades are the second model (crops, tools, bug tree) and stay still. Area 66 is the inside of the house.
 
 Open: the big tree of the farm (second model, 9ad22fa0 and d3c95015) stays still, it should sway.
+
+All 16 states of the farm: 471 of 942 corners of the landscape, 425 of 595 of the things (tree, bush, grass). 66 is the village again, seen from the house: its conifers sway. Town 176-179 sway.
 <!-- SECTION:NOTES:END -->

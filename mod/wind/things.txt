@@ -4,4 +4,5 @@ a9a13876 0 0 64 32 tree b; 0 32 64 64 tree b  # 249, 259: bushes
 e325ab75 8 0 32 64 leaf b                     # 249, 259: a fern; the curled shoots stay
 fa06fb5b 0 0 64 64 stiff b                    # 251, 261: white flowers
 3983a4c3 0 0 64 32 stiff b; 0 32 64 64 stiff b # 254, 264: small flowers
-9ad22fa0=d3c95015                             # the farm: upgrades, they stay
+9ad22fa0 0 0 64 64 crown -                    # the farm: cards of leaves of the big tree, its trunk is a model
+d3c95015 0 0 64 64 tree b .8                  # the farm: a round bush
