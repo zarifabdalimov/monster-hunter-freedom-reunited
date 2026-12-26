@@ -6,7 +6,7 @@
     uv run mod/tests/school_end.py <port> clear|fail|giveup [picture prefix]
 Start from the save state `school`. clear: five Giaprey die by blows of the axe (their health is lowered, the hunter set down next to them), then the
 page says CLEAR!! and the lesson does not come again. fail: the hunter has 1 health and is hit until the reward is zero, which is the second time. giveup: Abandon Quest in the menu."""
-import sys,asyncio; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *; from hunt import travel
+import sys,asyncio; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *; from hunt import travel,hunter
 GIAPREY=0x23; QUEST=19; CLEARED,SEEN=504,505
 async def f(g):
     what=sys.argv[2]; pre=sys.argv[3] if len(sys.argv)>3 else None; bad=0; now=asyncio.get_running_loop().time; S=asyncio.sleep
@@ -72,12 +72,22 @@ async def f(g):
                     await g.wr(m+0x200,struct.pack('<3ff3f',*q,1,*q)); await g.wr(m+0x2E4,struct.pack('<h',1))
                 await S(.1)
                 if struct.unpack('<h',await g.rd(m+0x2E4,2))[0]<=0:
-                    faints+=1; print('      fainted',faints,flush=True); await S(.5); await shot(f'faint{faints}'); await S(6 if faints<2 else 1); break
+                    faints+=1; print('      fainted',faints,flush=True); await S(.5); await shot(f'faint{faints}')
+                    if faints>1: await S(2); break
+                    up=0
+                    for _ in range(80): # the camp, healthy again: before that the same faint would count twice. While it loads there is no hunter
+                        m=await hunter(g); r=await g.ask('memory.read',address=m+0x29A,size=0x4C) if m else {}; b=base64.b64decode(r.get('base64',''))
+                        up=up+1 if b and b[0] not in (0,99) and struct.unpack_from('<h',b,0x4A)[0]>1 else 0
+                        if up==4: break
+                        await S(.25)
+                    else: raise SystemExit('FAIL no way back to the camp after the first faint')
+                    break
             await g.ask('game.speed.set',percent=100)
         check(faints==2,f'the hunter fainted {faints} times'); await S(2); await shot('failed')
     else:
         await menu('start','right',*['down']*4,'cross',s=.9); await shot('abandon'); await menu('left','cross',s=1); await S(3); await shot('gone')
-    check(await back(),'back in the school'); await shot('school')
+    home=await back(); check(home,'back in the school'); await shot('school')
+    if not home: return bad # the rest would look at the same quest, still running
     new=await g.rd(await g.u32(0x89CC438)+0x4428,64); own=bytes([0]*63+[(what=='clear')|2])
     check(await bit(CLEARED)==(what=='clear'),f"finished in the save: {await bit(CLEARED)}"); check(bytes(a|b for a,b in zip(old,own))==new,'no other quest is marked')
     await menu('down','cross',*['right']*11); await shot('page'); x,closed=await begin()

@@ -12,7 +12,8 @@ The states come from mod/tests/hunt.py (`build/ppsspp-test/states/hunt_<quest>.p
 import sys,asyncio; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from hunt import *
 class Fight:
     async def start(s,g,kind):
-        s.g=g; s.m=await g.me(); s.k=await large(g,kind); assert s.k,'no monster'; s.log=[]; s.held=None; s.keep=True; s.chase=False; s.shown=ours('shown'); s.home=(await s.look())['mpos']; return s
+        s.g=g; s.m=await g.me(); s.k=await large(g,kind); assert s.k,'no monster'; s.log=[]; s.held=None; s.keep=True; s.chase=False; s.shown=ours('shown'); s.rounds={}; s.state=ours('state')+12*((await g.rd(s.m+0x1E6,1))[0]&3) # State of axe.c
+        s.home=(await s.look())['mpos']; return s
     async def look(s):
         t=now(); a=await s.g.rd(s.m+0x90,0x764); b=await s.g.rd(s.k+0x90,0x2A0); f=lambda b,o,t: struct.unpack_from(t,b,o-0x90)[0]
         if now()-t>3: print(f'      no answer for {now()-t:.0f} seconds')
@@ -30,6 +31,7 @@ class Fight:
         end=now()+t
         while now()<end:
             r=await s.look(); L=s.log
+            if r['motion']==SHAKE and r['group']==1: b=await s.g.rd(s.state,8); s.rounds.update({b[6]:max(s.rounds.get(b[6],0),b[4])} if b[6] else {}) # 0: the first round has not begun
             if not L or any(r[k]!=L[-1][k] for k in ('motion','health','mhealth','group')): L.append(r)
             if s.keep and r['health']<70: await s.g.wr(s.m+0x2E4,struct.pack('<h',100))
             if s.held:
@@ -98,26 +100,33 @@ async def tapping(F,seconds,until=lambda r: False):
 async def discharge(g,shot):
     F=await Fight().start(g,6); await F.hold()
     async def one(held,stop=False,name=None):
-        """the motions, the damage of each blow"""
-        for side in (16384,49152,8192,57344,32768,16384,49152):
+        """the motions, the damage of each blow, the presses that the game counted in each round of shaking. Again until nothing came between: the monster
+        jumps away or hits the hunter. It is slow, or the pictures and buttons of a busy machine come too late for the frames 82-102."""
+        for side in (16384,49152,8192,57344,32768)*4:
             await g.ask('game.speed.set',percent=100); await F.hold(held); await F.stands(1); await F.gauge(); await F.near(230,side)
-            await F.watch(.25); F.log=[]; await g.ask('game.speed.set',percent=50); await F.press('triangle+circle'); r=await F.watch(5,lambda r: r['motion']==STAB and r['frame']>=84 or r['group']==2)
-            if not r or r['group']==2 or not any(n==0x16 for n,_ in F.blows()): continue # it was away, or hit the hunter
+            await F.watch(.25); F.log=[]; F.rounds={}; await g.ask('game.speed.set',percent=50); await F.press('triangle+circle')
+            r=await F.watch(8,lambda r: r['motion']==STAB and r['frame']>=(62 if stop else 70) or r['group']==2)
+            if not r or r['group']==2: continue
             if stop:
-                await F.press('triangle'); await F.watch(7); break
-            await tapping(F,1.2)
+                await g.ask('game.speed.set',percent=15); r=await F.watch(8,lambda r: r['motion']!=STAB or r['frame']>=84)
+                await F.press('triangle',.2); await g.ask('game.speed.set',percent=50); await F.watch(7)
+                if any(n==0x16 for n,_ in F.blows()) and 2 not in [r['group'] for r in F.log]: break
+                continue
+            r=await tapping(F,3,lambda r: r['motion'] not in (STAB,SHAKE) or r['motion']==SHAKE and r['frame']>=20)
             if name: await shot(name+'shake')
-            await tapping(F,9,lambda r: r['motion']==BLAST or r['group']==2); r=await F.look()
-            if r['motion']==BLAST: await F.watch(2,lambda r: r['frame']>=22)
+            await tapping(F,9,lambda r: r['motion'] not in (STAB,SHAKE)); r=await F.look()
+            if r['motion']==BLAST: await F.watch(2,lambda r: r['frame']>=22 or r['motion']!=BLAST)
             if name: await shot(name+'blast')
             await F.watch(5)
-            if BLAST in F.motions() and F.motions()[-1]<1400: break
-        await g.ask('game.speed.set',percent=100); return [n-1400 for n in F.motions() if n>1400],F.blows()
-    n,d=await one(True,name='held_' if shot else None); ticks=[v for k,v in d if k==0x17]
-    check(n==[0x16,0x17,0x19] and len(ticks)>=3 and d[-1][0]==0x19 and d[-1][1]>max(v for k,v in d if k!=0x19),f'it stands: motions {[hex(k) for k in n]}, stab {[v for k,v in d if k==0x16]}, shaking {ticks}, blast {[v for k,v in d if k==0x19]}, together {sum(v for _,v in d)}')
-    n,d=await one(False,name='free_' if shot else None); check(n[-1:]==[0x19] and any(k==0x17 for k,_ in d),f'it fights: motions {[hex(k) for k in n]}, damage {d}')
+            if 2 in [r['group'] for r in F.log]: continue
+            if any(n==0x16 for n,_ in F.blows()) and (BLAST in F.motions() or not held): break
+        await g.ask('game.speed.set',percent=100); return [n-1400 for n in F.motions() if n>1400],F.blows(),[F.rounds[k] for k in sorted(F.rounds)]
+    n,d,p=await one(True,name='held_' if shot else None); hits=lambda k: [v for m,v in d if m==k]
+    check(n==[0x16,0x17,0x19] and hits(0x17) and d[-1][0]==0x19 and d[-1][1]>max(v for k,v in d if k!=0x19),f'it stands: motions {[hex(k) for k in n]}, stab {hits(0x16)}, shaking {hits(0x17)}, blast {hits(0x19)}, together {sum(v for _,v in d)}')
+    check(len(p)==2 and min(p)>=4,f'the blast came after two rounds with at least 4 presses each: {p}')
+    n,d,p=await one(False,name='free_' if shot else None); check(n==[0x16,0x17,0x19] and any(k in (0x16,0x17) for k,_ in d),f'it fights: motions {[hex(k) for k in n]}, damage {d}'); check(len(p)==2 and min(p)>=4,f'two rounds, too: {p}')
     check((await F.look())['sword']==0,'the axe afterwards')
-    n,d=await one(True,stop=True); check(n==[0x16,0x17,0x16] and not any(k==0x19 for k,_ in d),f'one press only: the blade is pulled out, no blast: {[hex(k) for k in n]}'); check((await F.look())['sword']==1,'the sword afterwards')
+    n,d,p=await one(True,stop=True); check(n==[0x16,0x17,0x16] and not hits(0x19),f'one press only: the blade is pulled out, no blast: {[hex(k) for k in n]}'); check(len(p)==1 and p[0]<4,f'after one round: {p}'); check((await F.look())['sword']==1,'the sword afterwards')
 POSE=((0,0,133,1,0,0,133,0,1,0),(-180,0,113,.9,0,8,0,0,3,0),(-10,5,80,.9,0,8,0,1,1,0)) # poses[0] of axe.c: as an axe, as a sword, on the back
 async def hurt(g,shot):
     F=await Fight().start(g,6)
