@@ -40,6 +40,7 @@ enum { SLOTS = 16384, STEP = 12 };               /* a table to find corners at t
 #define THEIRS(l) ((l)[0] == 0x14000000 && (l)[2] >> 24 == 2 && ((l)[4] == 0x1200111A || (l)[4] == 0x1200091A))
 static struct { const Model *m; u32 size, look; u32 *list; Rest *rest; s32 movers, corners, left; } now; /* left: groups for which there was no room */
 u32 wind_time, wind_cost, wind_ready;            /* ticks; millionths of a second for the last tick, and to prepare the area */
+u32 wind_last, wind_tick, wind_calm;             /* for the tests: when the last tick was, the longest time between two since a test wrote 0 here, 1: no wind */
 
 /* sine of x turns, near enough */
 static f32 wave(f32 x) {
@@ -188,10 +189,12 @@ static void h_stage(void *area) {
         u32 a = func_0890DFB8(), look = *(const u32 *)&m->radius + m->at[5] + *(const u32 *)(t + 16);
         /* the game copies the lists and corners into the memory of the graphics chip and draws from there: a new copy is not ours yet */
         if (now.m != m || now.size != m->size || now.look != look || (now.list && THEIRS(now.list))) {
-            take_over(m, t, *(char **)((char *)area + 0x54)); now.m = m; now.size = m->size; now.look = look; wind_ready = func_0890DFB8() - a; a += wind_ready;
+            take_over(m, t, *(char **)((char *)area + 0x54)); now.m = m; now.size = m->size; now.look = look; wind_ready = func_0890DFB8() - a; a += wind_ready; wind_last = a;
         }
-        if (now.list) { wind_time++; blow(m); }
+        if (now.list && !wind_calm) { wind_time++; blow(m); }
         wind_cost = func_0890DFB8() - a;
+        if (a - wind_last > wind_tick) wind_tick = a - wind_last;
+        wind_last = a;
     }
     ORIG(func_088C7914)(area);
 }

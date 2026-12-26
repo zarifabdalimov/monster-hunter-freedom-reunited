@@ -64,12 +64,14 @@ def apply(out, binutils):
         if m: lines.append(f"{n} = 0x{m[1]};")
     lines.append(f"""SECTIONS {{ . = 0x{BASE:X}; .text : {{ *(.text .text.*) }} . = ALIGN(16); .rodata : {{ *(.rodata .rodata.* .lit*) }}
  . = ALIGN(16); .data : {{ *(.data .data.*) }} . = ALIGN(16); .hooks : {{ hooks_start = .; *(.hooks) hooks_end = .; }} .patches : {{ patches_start = .; *(.patches) patches_end = .; }} .moves : {{ moves_start = .; *(.moves) moves_end = .; }}
- . = ALIGN(16); .bss : {{ *(.bss .bss.* COMMON) }} end = .; /DISCARD/ : {{ *(.reginfo .mdebug* .comment .pdr .gnu.attributes .eh_frame .note*) }} }}""")
+ . = ALIGN(16); .bss : {{ *(.bss .bss.* .sbss .sbss.* .scommon COMMON) }} end = .; /DISCARD/ : {{ *(.reginfo .mdebug* .comment .pdr .gnu.attributes .eh_frame .note*) }} }}""")
     ld = done / "extra.ld"; ld.write_text("\n".join(lines)); elf = done / "extra.elf"
     r = subprocess.run([str(ROOT / binutils / "mips-ps2-decompals-ld"), "-EL", "--no-check-sections", "--no-warn-mismatch", "-T", str(ld), "-o", str(elf), *map(str, objs)], capture_output=True, text=True)
     if r.returncode: raise SystemExit(r.stderr[:3000])
     tool("objcopy", "-O", "binary", elf, done / "extra.bin"); b = bytearray((done / "extra.bin").read_bytes())
     sym = {n: int(a, 16) for a, n in re.findall(r"^([0-9a-f]+) \w (\S+)$", tool("nm", elf), re.M)}; at = lambda a: a & 0x1FFFFFFF
+    late = [n for n, a in sym.items() if at(sym["end"]) <= at(a) < BASE + ROOM and n != "end"] # the starts of the hooked functions go there
+    if late: raise SystemExit(f"behind the end of our code, a section that extra.ld does not name: {late}")
     b += bytes(at(sym["end"]) - BASE - len(b) if at(sym["end"]) - BASE > len(b) else 0); b += bytes(-len(b) % 16); images = {}
     def text(p): p -= BASE; return bytes(b[p:b.index(0, p)]).decode()
     def image(m):
