@@ -286,7 +286,8 @@ static void action(Hunter *p) {
         if (!PLAYING(p)) begin(p, m, n);
         return;
     }
-    if (!(n >= STAB && n <= BLAST_NOW) && n != BOUNCE && bounce_off(p) == 1) return;
+    /* as in Portable 3rd (0x9E49E70 of we08) nothing stops the sword as long as it is yellow or better; the stab never bounces */
+    if (!(n >= STAB && n <= BLAST_NOW) && n != BOUNCE && !(AXE(p)->sword && ((UnkObj_A *)p)->unk5F2 > 1) && bounce_off(p) == 1) return;
     if (n == STEP_CUT) step(p);
     for (i = 0; i < 2; i++) if (m->hit[i] != NO && n != SHAKE && n < BLAST) {
         s32 f = rows[m->hit[i]].from - 8;
@@ -748,7 +749,7 @@ static s16 h_hand(Hunter *p, s32 part) {
     switch (p->unk324) {
     case 1002: return over ? BACK : AT(p, 56) ? RIGHT : AT(p, 4) ? LEFT : BACK;
     case 1003: case 1005: return AT(p, 90) ? BACK : AT(p, 32) ? LEFT : RIGHT;
-    case ID(0x0C): return over ? BACK : AT(p, 30) ? RIGHT : AT(p, 2) ? LEFT : BACK;
+    case ID(0x0C): return over ? BACK : AT(p, 32) ? RIGHT : AT(p, 4) ? LEFT : BACK; /* 30 and 2 in Portable 3rd: here the pose is drawn a frame later */
     case ID(0x16): return AT(p, 34) && !AT(p, 110) ? LEFT : RIGHT;
     case ID(0x17): return LEFT;
     case ID(0x19): return AT(p, 50) ? RIGHT : LEFT;
@@ -811,7 +812,16 @@ static void h_gauge(Unk089CBBEC *ui) {
 /* menus: names and numbers of a weapon type; they show the axe among the long swords */
 static u8 h_menu(void *a, u8 kind, u16 id);
 HOOK("BOOT.BIN", func_0885CD18, h_menu);
-static u8 h_menu(void *a, u8 kind, u16 id) { u8 t = ORIG(func_0885CD18)(a, kind, id); return t == MOD_AXE_TYPE && kind == 5 ? 7 : t; }
+static u8 h_menu(void *a, u8 kind, u16 id) {
+    u32 from = (u32)__builtin_return_address(0);
+    u8 t = ORIG(func_0885CD18)(a, kind, id);
+
+    if (t != MOD_AXE_TYPE || kind != 5) return t;
+    /* these five want the number that the attack is multiplied with, for the eye only: the item (two), the status in a quest, in the village (two) */
+    return from == 0x0881EF78 || from == 0x0881EFA4 || from == 0x0881B08C || from == 0x09AEB408 || from == 0x09AEBAF0 ? t : 7;
+}
+/* times 5.4, as the series has it for this weapon (long sword 4.8); Portable 3rd itself shows the bare number for every weapon */
+PATCH("BOOT.BIN", times, 0x0893ABBC + 4 * MOD_AXE_TYPE, 4, 540);
 
 static u8 h_menu2(void *a, s32 item);
 HOOK("BOOT.BIN", func_0885CCE8, h_menu2);

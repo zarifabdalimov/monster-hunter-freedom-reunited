@@ -182,9 +182,14 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   the box (`D_089CC438` + 0x4A0 + 0x3F28, 24 of {id, count} is the bag of the village).
 - In save states from before, the slots of weapons have the old size: a second change of weapon shows none. Not after a real start.
 - The parts of the axe (`shown[]`) are placed by `parts()` in quests and by `h_weapon_village` in the village and the house, where `parts()` never runs.
-- Training school, "Weapon Usage", page 12 (`mod/src/school.c`, module `arcade_task`): quest 20019, the long sword's (20011) with other texts and weapon, no lesson.
+- Training school, "Weapon Usage", page 12 (`mod/src/school.c`, module `arcade_task`): quest 20019, the long sword's (20011) with other texts, weapon and lessons.
   The menu finds quests by number in one file (offsets at the start; a quest: +0x14 texts by language, +0x18 number, +0x30 what it lends). The quest itself is a file
   of its own, table `D_089A7CE8[7]`, row 0x089A7B40, with a checksum: ours is changed after loading (`func_08870AEC`). Test: `mod/tests/school.py <port> axe|sword` (`school`).
+- Its end: `mod/tests/school_end.py <port> clear|fail|giveup` (`school`). Giaprey are kind 0x23, areas 99, 94, 93, 92, 97; the quest is lost at the second faint. The save question comes after each: no.
+- **Finished quests**: a bit each at `*D_089CC438` + 0x4428, 512 of them, by the place of the number in the list `D_0899C0A8` (504, ends with 60000), only through `func_0884FDC4`. The 8 behind
+  are free in every save: 504 ours is finished ("CLEAR!!", `func_09A69A78` of arcade_task), 505 its lesson was seen, 506-511 are still free.
+- **Lessons of the instructor**: by quest - 20000, tables up to 18: `D_089B12A0` what opens at the start, `D_089B152C` first flag and count, `D_089B1630` rows {title, pages}; read by `func_08896C10`, `C2C`, `C58`
+  (title), `CA0` (page), `CF8` (pages), which we hook for 19. A page: 7 lines of 46 characters; ~C03 green, ~C05 yellow, ~C06 orange, ~B00 circle, ~B01 cross, ~B02 triangle, ~B05 R.
 - Tests in the training school: `lend(g, axe)` in `drive.py` makes the quest lend any axe. Tests: `mod/tests/switch_axe.py <port> axe|sword` (state `school`: moves, modes,
   gauge), `switch_axe_sound.py` (`school`), `switch_axe_hits.py` (state `popo`: damage, run, roll, sheathe), about a minute each; they can run at the same time.
 - `moves[]` in axe.c are the actions, `nexts[]` what follows them (button, stick, first and last frame), `rows[]` the attacks (first frame, length, power),
@@ -204,8 +209,11 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   byte 7 of the weapon's data): axe, sword, on the back; 4 bones each {scale, turn, place}. Bone 0 of our model is the shaft, which slides 100 on the back.
 - Which hand holds the weapon: `func_09A92128` (0 left, 1 right, 2 back; result at +0x7F2). Place and turn, 6 floats for each type: `D_089AD418` left,
   `D_089AD520` right, `D_089AD628` back. The axe goes to the left hand to draw, to sheathe and for the discharge, and hangs on the waist (bone 9, others bone 10).
-  P3: hand `0x9E4A884` of `we08`, drawing `0x9D11058`. Not equal yet: in the running draw attack it leaves the back up to 4 frames too early.
+  P3: hand `0x9E4A884` of `we08`, drawing `0x9D11058`, result at +0xD86. **The number is a frame of the game (2 of the motion) ahead of the pose that is drawn** (in P3 it is not), and a blend
+  is still half done: with the frames of P3 the axe sat in a hand that was not there yet. So the running draw attack has 4 and 32 for P3's 2 and 30. Standing draw and sheathing keep P3's frames (not filmed).
 - Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7. In menus it is listed with the long swords.
+- Attack in menus: raw attack (+0xA of the record) times `D_0893ABBC[type]` / 100, read in five places and only for the eye: +0x420 and the damage stay the same with any number there. **P3 shows the
+  bare raw attack for every weapon** (50 for the first axe and the first great sword). Ours is 540, the 5.4 of the series, so 270 for that axe.
 - Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
   u16 attack at +0xA, order in lists (probably) at +0x15. Records called `dummy` are free: 233, 265, 374, 472, 591, 667, **733 (ours)**,
   862, 935, 936, 1004, 1085-1087, 1146.
@@ -215,8 +223,22 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   What can be crafted without an upgrade: `D_0894932C`, 26 bytes {u8 0, u8 kind, u16 record, 4 x {item, count}, ..}.
 - Damage to a Popo (102 health): 18-33 a slash, discharge 25, then 9 for each tick, 72 at the end.
 - Constants of P3's game_task: read them from `build/p3rd/quest.elf`, `ram.bin` has zeros there.
-- Not done: large monsters, multiplayer, effects (P3: 0x9C07648, 0x9C06CB0, 0x9C08F78, 0x9C08DD0), recipe, a category in menus, the other 25 models (1730 has its parts in another
+- Not done: multiplayer, effects (P3: 0x9C07648, 0x9C06CB0, 0x9C08F78, 0x9C08DD0), recipe, a category in menus, the other 25 models (1730 has its parts in another
   order: the wrong ones move), phials of P3.
+
+## The Switch Axe against large monsters
+
+- Tests: `mod/tests/hunt.py <port> <quest> <file.ppst>` (state `axe_village`) takes the chief's quest and makes a state in front of the monster; `axe_hunt.py <port> bounce|discharge|hurt|end|whole`
+  starts from it. The number of the quest is a u16 at `*D_089CC438` + 0x6AF12: another one written before the gate gives that quest (10110 Yian Kut-Ku, 10210 Daimyo Hermitaur, 10312 Basarios);
+  the loading screen shows the old title.
+- A large monster is an object like the hunter: +0x1E8 kind (6 Kut-Ku, 0x16 Basarios), +0x29A area, +0x2E4 health, +0x94 / +0xD4 speed of its motion: 0 holds it. Not while it roars: the hunter stays in the pose.
+- **Bounce**: +0x397 is the result of a blow (1 bounce), +0x5F2 the level of sharpness (0 red, 1 orange, 2 yellow..), counted again at each hit from the units at +0x10F2: write both. In P3 nothing stops
+  the sword at yellow or better, nor ever the stab, the shaking and the blast (0x9E49E70 of `we08`); the axe bounces. P3: level +0x5A8, mode +0x14A3, bounces are motions 1221 and 1223.
+- Many hits in a row stun the hunter: action 0x13 of group 2, motion 26, which puts the weapon on the back; so the axe is in axe mode afterwards. That is the game's, not ours.
+- Damage a second on a held Popo, attack 70 (rarity 0 has it in both), yellow (`axe_damage.py`): axe 11-13, sword 13-14, discharge 14 (102 in 7.2 s); long sword: cuts 10-11, spirit slashes 18, which use up the gauge.
+  A Kut-Ku of 960 health took 202 blows and 20 minutes with that axe, by a script that gets hit 87 times.
+- **PPSSPP's debugger can hang**: a `memory.read` that waits for ever (`Core_RunOnCPUThread`), while the game runs on. `G.ask` opens a new connection and says so. Such a PPSSPP does not end by a plain `kill`:
+  its port closes and the process stays. Wait 2 seconds, then `kill -9` that pid.
 
 ## Portable 3rd as the reference: film both games, then compare
 

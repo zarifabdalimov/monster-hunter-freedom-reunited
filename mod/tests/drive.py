@@ -2,11 +2,14 @@
 import asyncio,base64,json,pathlib,struct,sys,math,websockets
 import websockets.asyncio.messages; websockets.asyncio.messages.MAX_FRAGMENTS=1<<20
 class G:
-    def __init__(s,ws): s.ws=ws; s.n=0
+    def __init__(s,ws,url=None): s.ws=ws; s.n=0; s.url=url
     async def ask(s,e,**k):
         s.n+=1; t=str(s.n); await s.ws.send(json.dumps({"event":e,"ticket":t,**k}))
         while True:
-            r=json.loads(await asyncio.wait_for(s.ws.recv(),10))
+            try: r=json.loads(await asyncio.wait_for(s.ws.recv(),10))
+            except TimeoutError: # PPSSPP can miss the end of a memory.read or write (Core_RunOnCPUThread): that connection never answers again, the game runs on
+                if e not in ("memory.read","memory.write") or not s.url: raise
+                print("      the debugger hangs: a new connection",flush=True); s.ws=await websockets.connect(s.url,subprotocols=["debugger.ppsspp.org"],max_size=None); return await s.ask(e,**k)
             if r.get("ticket")==t: return r
     async def rd(s,a,n): return base64.b64decode((await s.ask("memory.read",address=a,size=n))["base64"])
     async def wr(s,a,b): await s.ask("memory.write",address=a,base64=base64.b64encode(b).decode())
@@ -175,4 +178,5 @@ class Popo:
             if look: await look(m,t)
         m,_,_=await moves(g,x,*buttons,look=each); return m,lost
 async def run(f,port):
-    async with websockets.connect(f"ws://127.0.0.1:{port}/debugger",subprotocols=["debugger.ppsspp.org"],max_size=None) as ws: return await f(G(ws))
+    url=f"ws://127.0.0.1:{port}/debugger"
+    async with websockets.connect(url,subprotocols=["debugger.ppsspp.org"],max_size=None) as ws: return await f(G(ws,url))
