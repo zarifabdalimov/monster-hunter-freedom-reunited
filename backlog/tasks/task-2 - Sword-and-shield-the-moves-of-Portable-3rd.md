@@ -1,10 +1,10 @@
 ---
 id: TASK-2
 title: 'Sword and shield: the moves of Portable 3rd'
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-26 07:21'
-updated_date: '2026-12-26 09:11'
+updated_date: '2026-12-26 10:14'
 labels:
   - weapon
 milestone: m-0
@@ -35,7 +35,7 @@ Portable 3rd has 8 motions for this weapon that Freedom Unite does not have, so 
 - [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
 - [x] #2 The tests of what changed pass
 - [x] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Plan
