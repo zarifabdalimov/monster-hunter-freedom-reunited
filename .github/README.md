@@ -102,10 +102,8 @@ Freedom Reunited is built on top of [**mhfu-decomp**](https://github.com/Yggdras
 readable C code. That project aims to reproduce the original game exactly. This one starts from there and changes how the game plays. Without that work, this mod
 would not exist.
 
-| Branch or folder | What it is |
+| Folder | What it is |
 |---|---|
-| branch `mod` | this project |
-| branch `main` | mhfu-decomp, without changes of ours |
 | [`mod/`](../mod) | our code, tools and tests |
 | [`include/`](../include)`mod*.h` | the switches |
 | [`backlog/`](../backlog) | what is planned, in progress and done |

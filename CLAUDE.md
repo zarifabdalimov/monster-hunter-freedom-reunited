@@ -4,9 +4,9 @@ Goal: add new mechanics to Monster Hunter Freedom Unite (PSP, Europe, ULES01213 
 Target: PPSSPP only, no real PSP or Vita. GitHub owner: `zarifabdalimov`.
 This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decompilation of this exact release.
 
-- `main` follows upstream without changes of ours. Our work is on `mod`; no merge commits on it:
+- Our work is on `main`, on top of upstream's commits; no merge commits on it:
   - work from another branch comes in rebased or as one squash commit (`git merge --squash`), never with a plain `git merge`.
-  - update from upstream: `git switch main && git merge --ff-only upstream/main`, then `git switch mod && git rebase main`, build and test, then `git push --force-with-lease`.
+  - update from upstream: `git fetch upstream && git rebase upstream/main`, build and test, then `git push --force-with-lease`.
 - The public name is **Freedom Reunited**, repository `freedom-reunited`. Its front page is `.github/README.md`, which GitHub shows instead of the root `README.md`:
   that one stays upstream's, so updates do not conflict. A new feature for players gets a line there.
 - `mod/`: our tools, container and `mod/README.md` (setup, commands, memory layout). Read it first.
