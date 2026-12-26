@@ -257,6 +257,16 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   as its own (`func_09A8B550`), starts again and never hits: only the first attack of a fight worked. The school shows nothing of this, only a test with a monster.
 - `+0x5F2` is the level of sharpness. Two blades need bones at `+0x1094`; without them the game stops (tests that only change the weapon type).
 - Films: set `game.speed.set {"percent": 20}` in both games, or a picture costs so many frames that the two have hardly one frame in common, and presses get lost.
+- Gunlance done (`MOD_GUNLANCE`): tables of `combo.h`, FU's own actions 0-0x1D are translated by `ours[]`; reload, wyvern fire and the click stay the game's code. P3 `we09`
+  (file 1450): steps 0x9E4F720-0x9E4FCD0, code of stabs 0x9E4A5CC, shells and burst 0x9E4A84C, charge 0x9E4C9F0, slam 0x9E4CDB4; frames of the burst 0x9E4F7E0, powers of shells 0x9E4F634. Tests: `gunlance.py` (`school`), `gunlance_hits.py` (`popo`).
+  Shells `+0x67C`, most `+0x67D`, wyvern fire cools down `+0x672` (3600), kind and level `+0x5F5` (% 3: normal, long, wide). A shell is an object of its own: `func_09BB4D20` makes it,
+  `func_09B9C178` sets its damage (`+0x1E`) in its first frame, there is our factor for charged shells and the burst; the attack of the weapon does not count.
+  In the run the hunter moves 4 a tick by code, in a hop 9 to the side by code (`func_09AA4170`), so their motions are not the whole way.
+- Travel of a motion: `func_08863B70`. While a motion blends in, it stands at its first frame but the hunter already moves, more than in P3 if the motion starts fast:
+  a negative blend stops that. Flag 0x20000 of `+0x288` switches the travel off (then call `func_088652DC`, which places the model): P3's charged shot stands still from frame 14.
+- `play_motion` works one tick late: in the tick of the call `AT` and `PASSES` still see the frame of the motion before. With a motion speed other than 1 `PASSES` can miss the first frames.
+- R and circle pressed together for only 1-2 ticks give a plain shell, in P3, too. A test holds them 3 ticks or more.
+- Motion file too long: `THIN` in `new_moves.py` leaves out keys that change nothing one can see.
 - Hammer started, only read so far (`we02`, no code yet): sounds by motion 0x9E4DB10, **actions 0x9E4DF04** (253 entries after the sounds, as in `we11`). Actions 1E, 4A-4C, 1F, 20, 53,
   22, 31 use steps of 18 bytes at 0x9E4D9D4: s16 {motion before or -1, blend, from, turn, rest, main motion, blend, from, row}; what follows 0x9E4CB28, 0x9E4CAB8, 0x9E4C8BC.
   The charge is separate code: 0x9E4AB0C (motions 0x46C, 0x46D), its level 0x9E47464, at most 3, the attack of each level 0x9E4D9C8 (4 bytes each).
@@ -267,7 +277,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   functions that set arguments and jump), a table of sounds by motion - 1002, rows of attacks (28 bytes: first frame, length, power,
   ..; the code counts them from 1), lists of what follows: 22 bytes {group, action, flags, code, 3 arguments, condition, from, to, early}, ends with 0xFF.
   Codes: 0x19 a button (numbers are set in the function near 0x9E47300), 0x16 a held button, 0x8000: with a condition (0x20-0x22: the gauge has enough).
-- P3 motions with no like in FU: great sword 13, sword and shield 8, hammer 14, lance 15, gunlance 13, bow 1, dual blades 18, horn 23, bowguns 28.
+- P3 motions with no like in FU: great sword 13, sword and shield 8, hammer 14, lance 15, gunlance 13 (all done), bow 1, dual blades 18, horn 23, bowguns 28.
 - FU: attack of the hunter `func_088D8ED4` (+0x420, every frame), not `func_088D8DF4` (points of skills). A weapon's actions: `func_09A8ADB8` by
   type, long sword `func_09BAAEF8`, what follows `func_09BAD8E8(p, from, button, only ask)`; a hit fills the gauge with `func_09BAE1F8`.
 - Tests: buttons in the stop of a blow are lost; tap L before a move that depends on the stick, the camera turns after a teleport.

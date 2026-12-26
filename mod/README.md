@@ -89,6 +89,10 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   are the fast attacks, and hits fill the gauge. A full gauge starts archdemon mode (a line around the gauge): longer combos and with
   triangle + circle a short demon dance also without demon mode, each for a part of the gauge. In both modes cross during an attack is a dash.
   Tests: `mod/tests/dual_blades.py`, `dual_blades_hits.py`.
+- `MOD_GUNLANCE` (on). All moves are those of Portable 3rd. Circle after a shell: quick reload, one shell back, then circle shells again, without end.
+  Hold R and press circle in a combo: a charged shell, stronger. Triangle after a quick reload, after two stabs or after a down slash in a combo
+  (triangle and circle): the slam. After the slam: circle fires all shells at once (full burst), triangle and circle start wyvern fire, cross hops away.
+  Guard and circle reload all shells, as before. Tests: `mod/tests/gunlance.py`, `gunlance_hits.py`.
 
 ## Switch Axe of Portable 3rd
 

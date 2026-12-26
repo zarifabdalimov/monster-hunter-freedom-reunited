@@ -11,6 +11,7 @@ extern void func_09A677F8_game_task(void *hunter, s32, s32, s32); /* (p, 0, 4, 0
 #define end_action func_09A677F8_game_task
 extern void func_088D5C74(void *hunter, s32 id, s32 blend, s32 frame); /* legs and body */
 #define play_motion func_088D5C74
+#define place_model func_088652DC
 extern u8 func_08864408(f32 frame, void *tracks, s32 track); /* the motion is at this frame or later; AT() */
 #define motion_at func_08864408
 extern u8 func_08864348(f32 frame, void *tracks, s32 track); /* the motion passes this frame now; PASSES() */
@@ -31,6 +32,10 @@ extern s32 func_09AA5EB0_game_task(void *hunter);
 #define stick_used func_09AA5EB0_game_task
 extern s32 func_09A8B690_game_task(void *hunter, u32 side); /* the stick points to the left (0x800000) or right (0x200000) of the hunter */
 #define stick_side func_09A8B690_game_task
+extern s32 func_09A8B798_game_task(void *hunter, s32 way); /* the stick points ahead (0), left (1) or right (2) of the hunter */
+#define stick_ahead func_09A8B798_game_task
+extern s32 func_09A8B160_game_task(void *hunter); /* the hop of the lances out of an attack, if cross is pressed; 1: it did */
+#define hop_out func_09A8B160_game_task
 extern s32 func_088D6A1C(void *hunter, s32 skill);
 #define has_skill func_088D6A1C
 extern void func_09A6A1D0_game_task(void *hunter, s32);
@@ -57,6 +62,16 @@ extern s32 func_09BA31E8_game_task(void *hunter, s32); /* 1: the blade sticks */
 #define after_hit func_09BA31E8_game_task
 extern u8 func_088D1BA8(void *hunter); /* great sword */
 #define charge_level func_088D1BA8
+extern s32 func_09A8B4D0_game_task(void *hunter, s32 action); /* as bounced(), without the stop of the motion: lances */
+#define bounced_plain func_09A8B4D0_game_task
+extern void func_09BB4D20_game_task(void *hunter); /* gunlance: a shell of the weapon's kind goes off */
+#define fire_shell func_09BB4D20_game_task
+extern void func_09BB4DA0_game_task(void *hunter); /* gunlance: the sharpness that a shell takes */
+#define shell_sharpness func_09BB4DA0_game_task
+extern s32 func_09BB4D10_game_task(void *hunter); /* gunlance: sharp enough to shell */
+#define can_shell func_09BB4D10_game_task
+extern void func_09BB3938_game_task(void *hunter); /* gunlance: the action of wyvern fire, every frame */
+#define wyvern_fire func_09BB3938_game_task
 
 /* Sounds, effects, camera, drawing */
 extern void func_09C55950(void *hunter, s32 frame, s32 id, s32); /* a sound at a frame of the motion */
@@ -77,6 +92,14 @@ extern void func_09C5F6E0(void *hunter, s32, s32, s32); /* the trail of the blad
 extern void func_09CB1C58(void *hunter, s32, f32); /* the glow of a spirit slash */
 #define spirit_glow func_09CB1C58
 #define start_glow func_09CB4458 /* glow of a charge */
+extern void func_09C85BB0(void *hunter, s32 mode); /* gunlance: smoke of a shell (0 to 2) or of wyvern fire (3) */
+#define shell_smoke func_09C85BB0
+extern void func_09CA7F28(void *hunter, s32 kind); /* gunlance: fire at the muzzle: 0 normal, 2 long, 1 wide, 3 wyvern fire */
+#define shell_flash func_09CA7F28
+extern void func_09CA8098(void *hunter, s32); /* gunlance: reload, 3 */
+#define reload_effect func_09CA8098
+extern void func_09CA8190(void *hunter); /* gunlance: the flame before wyvern fire */
+#define wyvern_glow func_09CA8190
 extern void func_09C6B460(void *hunter, s32);
 #define end_effect func_09C6B460
 extern void func_08812F90(void *camera, s32, void *hunter); /* camera: D_089CBBE4 */

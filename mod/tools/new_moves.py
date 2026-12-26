@@ -15,12 +15,25 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 # weapon: (file here, file of P3, {slot here: motion of P3})
 WEAPONS = {"great sword": (3397, 1410, {0x9: "1:0b", 0x20: "1:20", 0x21: "1:21", 0x22: "1:22", 0x23: "1:23", 0x24: "1:24", 0x25: "1:25", 0x26: "1:26", 0x27: "1:27", 0x28: "1:28"}),
            "dual blades": (3403, 1420, {**{0x1F + k: f"1:{k:02x}" for k in range(1, 0x14)}, 0x33: "0:14", 0x34: "0:15", 0x35: "0:16"}),
-           "long sword": (3404, 1416, {0x9: "1:1b", 0xB: "1:1c", 0xC: "1:1d"})}
+           "long sword": (3404, 1416, {0x9: "1:1b", 0xB: "1:1c", 0xC: "1:1d"}),
+           "gunlance": (3406, 1418, {**{k: f"1:{k:02x}" for k in range(0x1B, 0x26)}, 0x26: "0:13", 0x27: "0:14", 0x28: "0:15"})}
 
 # the attacks of the game that nothing uses any more: new motions take their place in the file
 UNUSED = {"dual blades": [1, 2, 3, 4, 5, 6, 7, 9, 0xA, 0xB, 0xD]}
 
-def extend(old, p3, new, unused=()):
+LIMIT = 347572 # the largest motion file that is known to work, the one of the Switch Axe
+THIN = {"gunlance": 4} # its motions are too long for that: keys that change the curve by no more than this are left out (4: 0.09 degrees)
+
+def thin(m, most):
+    for v in (v for b in m for v in b.values()):
+        j = 1
+        while j < len(v) - 1:
+            (a, *_), (t, *_), (e, *_) = v[j - 1:j + 2]
+            if a < t < e and all(abs(mo.curve([v[j - 1], v[j + 1]], x) - mo.curve(v[j - 1:j + 2], x)) <= most for x in ((a + t) / 2, t, (t + e) / 2)): del v[j]
+            else: j += 1
+    return m
+
+def extend(old, p3, new, unused=(), most=0):
     b = bytearray(old + bytes(-len(old) % 4)); T = mo.tables(old, False); L = dict(mo.whole(p3, True)); free = []
     starts = sorted({a for t in T for a in t if a != mo.NONE} | {len(old)} | {struct.unpack_from("<I", old, 8 * k + 4)[0] for k in range(7)})
     for k in (4, 5):
@@ -36,7 +49,7 @@ def extend(old, p3, new, unused=()):
         t = T[k] + [mo.NONE] * (max(new) + 1 - len(T[k])); at, = struct.unpack_from("<I", b, 8 * k + 4)
         for slot, name in new.items():
             assert t[slot] == mo.NONE, f"slot {slot:x} of table {k} is in use"
-            m = converted(L[name]); t[slot] = put(mo.write_fu(m[9:] if k == 5 else m[:9], *loops[name]))
+            m = converted(L[name]); m = thin(m, most) if most else m; t[slot] = put(mo.write_fu(m[9:] if k == 5 else m[:9], *loops[name]))
         if len(t) > len(T[k]): at = len(b); b += bytes(4 * len(t))
         struct.pack_into("<2I", b, 8 * k, len(t), at); struct.pack_into(f"<{len(t)}I", b, at, *t)
     return bytes(b)
@@ -45,5 +58,5 @@ if __name__ == "__main__":
     find = lambda s: mhdata.Data(next(p for p in ROOT.glob("*.iso") if s in p.name)); fu, p3 = find("Unite"), find("3rd")
     out = ROOT / "build/new_files"; out.mkdir(parents=True, exist_ok=True)
     for name, (here, there, new) in WEAPONS.items():
-        old = fu.read(here); b = extend(old, p3.read(there), new, UNUSED.get(name, ())); (out / f"{here}.bin").write_bytes(b)
+        old = fu.read(here); b = extend(old, p3.read(there), new, UNUSED.get(name, ()), THIN.get(name, 0)); assert len(b) <= LIMIT; (out / f"{here}.bin").write_bytes(b)
         got = dict(mo.whole(b, False)); print(f"{name}: file {here}, {len(old)} -> {len(b)} bytes,", ", ".join(f"{0x578 + s:x} = {n} ({mo.length(got[f'4:{s:02x}'])} frames)" for s, n in new.items()))

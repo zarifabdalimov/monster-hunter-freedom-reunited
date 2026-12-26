@@ -155,16 +155,20 @@ class Popo:
         s.g,s.x=g,x; s.all=await monsters(g,x); here=await g.pos()
         s.o=min([(math.dist(struct.unpack('<3f',await g.rd(k+0x200,12)),here),k) for k in s.all])[1]; s.p=struct.unpack('<3f',await g.rd(s.o+0x200,12)); return s
     async def place(s,e,q): await s.g.wr(e+0x200,struct.pack('<3ff3f',*q,1,*q))
-    async def attack(s,*buttons,way=170,look=None):
-        """the hunter stands before it and presses the buttons as in moves(); returns (motions, [(motion, damage)])"""
+    async def attack(s,*buttons,way=170,look=None,quick=()):
+        """the hunter stands before it and presses the buttons as in moves(); returns (motions, [(motion, damage)]). quick: motions whose blows come so fast
+        that giving the health back between them would hide some; all of them together may take 100"""
         g,x,o,p=s.g,s.x,s.o,s.p; a=struct.unpack('<H',await g.rd(o+0x1F4,2))[0]/65536*math.tau+math.pi/2; lost=[]
-        q=(p[0]+math.sin(a)*way,p[1]+20,p[2]+math.cos(a)*way); h=int(math.atan2(p[0]-q[0],p[2]-q[2])/math.tau*65536)&0xFFFF
+        q=(p[0]+math.sin(a)*way,p[1]+20,p[2]+math.cos(a)*way); h=int(math.atan2(p[0]-q[0],p[2]-q[2])/math.tau*65536)&0xFFFF; full=101
         for j,e in enumerate(s.all): await s.place(e,p if e==o else (p[0]+2500+400*j,p[1],p[2])) # they knock the hunter down
         await s.place(x,q); await g.wr(x+0x1F4,struct.pack('<I',h)); await g.wr(x+0x320,struct.pack('<H',h)); await g.wr(x+0x2E4,struct.pack('<h',100))
         await g.wr(o+0x2E4,struct.pack('<h',101)); await asyncio.sleep(.7) # the hunter lands
         async def each(m,t):
+            nonlocal full
             await s.place(o,p); v=struct.unpack('<h',await g.rd(o+0x2E4,2))[0]
-            if v<101: lost.append((m,101-v)); await g.wr(o+0x2E4,struct.pack('<h',101))
+            if m in quick:
+                if v<full: lost.append((m,full-v)); full=v
+            elif v<101: full=101; lost.append((m,101-v)); await g.wr(o+0x2E4,struct.pack('<h',101))
             if look: await look(m,t)
         m,_,_=await moves(g,x,*buttons,look=each); return m,lost
 async def run(f,port):

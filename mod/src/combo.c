@@ -24,8 +24,14 @@ s32 combo_side(Hunter *p) {
     return (u8)stick_side(p, 0x800000) == 1 ? 1 : (u8)stick_side(p, 0x200000) == 1 ? 2 : 0;
 }
 
-static s32 fits(const Link *l, s32 k, s32 left, s32 mode) {
-    return l->key & k & (ANY | KEY_R) && (!(l->key & LEFT) || left) && (!l->mode || l->mode & mode);
+/* where the stick points and whether R is held, as bits of a key */
+static s32 held(Hunter *p) {
+    return (combo_side(p) == 1 ? LEFT : 0) | (*(u32 *)&p->unk480 & 0x200 ? HOLD_R : 0)
+        | (p->unk49E >= 0x78 && (u8)stick_ahead(p, 0) == 1 ? AHEAD : 0);
+}
+
+static s32 fits(const Link *l, s32 k, s32 with, s32 mode) {
+    return l->key & k & (ANY | KEY_R) && !(l->key & (LEFT | AHEAD | HOLD_R) & ~with) && (!l->mode || l->mode & mode);
 }
 
 void combo_start(const Combo *c, Hunter *p, s32 n) {
@@ -63,20 +69,25 @@ static s32 leave(const Combo *c, Hunter *p, const Exit *e, s32 mode) {
     if (!e->roll || !AT(p, e->roll)) return 0;
     p->unk484 |= 0x4000;
     ST(p)->roll = 0;
-    return roll_out(p);
+    return c->hop ? c->hop(p) : roll_out(p);
 }
 
-static s32 follow(const Combo *c, Hunter *p, s32 list) {
-    s32 k = key(p), mode = c->mode ? c->mode(p) : 0, i, j = 0, left = combo_side(p) == 1;
+s32 combo_follow(const Combo *c, Hunter *p, s32 list) {
+    s32 k = key(p), mode = c->mode ? c->mode(p) : 0, i, j = 0, with = held(p);
     f32 f = p->unk80.unk10[0].unk0;
     for (i = 0; i < c->linkCount; i++) {
         const Link *l = &c->links[i];
         if (l->list != list) continue;
-        if (f <= l->to && f >= l->from - l->early && fits(l, k, left, mode)) ST(p)->latch |= 1 << j;
+        if (f <= l->to && f >= l->from - l->early && fits(l, k, with, mode)) ST(p)->latch |= 1 << j;
         if (f >= l->from && f <= l->to && ST(p)->latch & 1 << j) { combo_start(c, p, l->action); return 1; }
         j++;
     }
     return leave(c, p, &c->exits[list], mode);
+}
+
+static s32 bounces(const Combo *c, Hunter *p) {
+    s32 n = c->base + c->bounce;
+    return (u8)(c->bounced ? c->bounced(p, n) : bounced(p, n)) == 1;
 }
 
 void combo_step(const Combo *c, Hunter *p) {
@@ -93,26 +104,27 @@ void combo_step(const Combo *c, Hunter *p) {
         ST(p)->held = 3;
         if (!a->before) { main_motion(c, p, a, n); return; }
         p->unk1D5 = 1;
+        ST(p)->latch = ST(p)->roll = 0;
         play_motion(p, a->before, a->blend, 0);
         set_turn(p, 0);
         blows(c, p, n | EARLY, 0, 1);
         return;
     case 1:
         if (a->cut ? AT(p, a->cut) : !PLAYING(p)) { p->unk1D7 = 0; HAS_HIT(p) = 0; main_motion(c, p, a, n); return; }
-        if ((u8)bounced(p, c->base + c->bounce) == 1) return;
+        if (bounces(c, p)) return;
         blows(c, p, n | EARLY, 0, 0);
         return;
     }
-    if (n != c->bounce && (u8)bounced(p, c->base + c->bounce) == 1) return;
-    if (!PLAYING(p)) { end_action(p, 0, 4, 0); return; }
+    if (n != c->bounce && bounces(c, p)) return;
+    if (!PLAYING(p)) { if (!c->over || !c->over(p, n)) end_action(p, 0, 4, 0); return; }
     blows(c, p, n, a->from, 0);
-    follow(c, p, a->list);
+    combo_follow(c, p, a->list);
 }
 
 s32 combo_stance(const Combo *c, Hunter *p, s32 list) {
-    s32 k = key(p), mode = c->mode ? c->mode(p) : 0, i, left = combo_side(p) == 1;
+    s32 k = key(p), mode = c->mode ? c->mode(p) : 0, i, with = held(p);
     for (i = 0; i < c->linkCount; i++)
-        if (c->links[i].list == list && fits(&c->links[i], k, left, mode)) { combo_start(c, p, c->links[i].action); return 1; }
+        if (c->links[i].list == list && fits(&c->links[i], k, with, mode)) { combo_start(c, p, c->links[i].action); return 1; }
     return 0;
 }
 
