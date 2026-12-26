@@ -157,9 +157,10 @@ def tables(fu):
     records, recipes, forge = bytearray(f(RECORDS, 24 * FU_RECORDS)), bytearray(f(RECIPES, 28 * FU_RECORDS)), bytearray(f(FORGE, 26 * FU_FORGED))
     for n in range(AXES + 1):
         r = bytes(ram[P3_RECORDS - 0x8800000 + 28 * n:][:28]); model, rarity, price, row, level, attack = struct.unpack_from("<2HI2BH", r)
-        # hidden elements (below 0 in P3) need a skill that FU does not have; +0x13 is the phial, +0x15 the place in lists
+        # hidden elements (below 0 in P3) need a skill that FU does not have, or the phial: +0x13 is its kind, +0x17 what it brings out; +0x15 the place in lists
+        hidden = max([0] + [256 - x for x in (r[15], r[17]) if x > 127])
         element, value, state, power = (x if x < 128 or k % 2 == 0 else 0 for k, x in enumerate(r[14:18])); element, state = element * (value > 0), state * (power > 0)
-        records += struct.pack("<H2BI2BH2B4B2B4B", FU_MODELS + model, rarity, 0, price, row, level, attack, r[12], r[13], element, value, state, power, r[18], r[19], 0, r[24], 0, 0)
+        records += struct.pack("<H2BI2BH2B4B2B4B", FU_MODELS + model, rarity, 0, price, row, level, attack, r[12], r[13], element, value, state, power, r[18], r[19], 0, r[24], 0, hidden)
         recipes += struct.pack("<14H", *materials(g(P3_RECIPES + 36 * n, "<8H")), *map(new, g(P3_RECIPES + 36 * n + 16, "<4H")), 0, 0)
     first = FU_RECORDS + 2 # the axe that was here first is now a copy of the second of P3
     records[24 * RECORD:24 * RECORD + 24] = records[24 * first:24 * first + 24]

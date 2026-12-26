@@ -724,11 +724,38 @@ SHAPE(sword_shape, 52, 0, 0, 50, 220);
 SHAPE(stab_shape, 52, -38, -27, 0, 200);
 SHAPE(blast_shape, 110, 0, 0, 20, 230);
 extern void func_09B68318_game_task(Unk09C18FD0_502C *);
+extern s16 func_088DA740(UnkObj_A *, u16, s16); /* a value of an element or a status, with the skills for it */
+
+/* The phial of the hunter's axe, in the numbers of Portable 3rd (enum below). The game copies the byte +0x13 of the record to +0x5F5. */
+s32 axe_phial(Hunter *p) { return ((u8 *)p)[0x5F5]; }
+enum { POWER, ELEMENT, PARALYSIS, DRAGON, EXHAUST, POISON };
+extern const u8 axe_records[]; /* axe_tables.c */
+
+/* What the phial does with a blow of the sword or of the discharge, as 0x9CEC59C of the game_task of Portable 3rd: power 1.2 times the
+ * power of the blow; element 1.25 times the element or status that it has; the others put their own in place of it. That is the hidden
+ * value of the axe (+0x17 of the record, only the phial brings it out), or 1. A status comes with every third blow, as with any weapon.
+ * Exhaust: 5 for the stun there, too. The fatigue it brings is left out, the monsters of this game never get tired. */
+static void charge(Unk09C18FD0_502C *o, Hunter *p) {
+    s32 kind = axe_phial(p), third = ((UnkObj_A *)p)->unk322 % 3 == 0, flag = kind == DRAGON ? 0x100 : kind == PARALYSIS ? 4 : 2, v;
+
+    switch (kind) {
+    case POWER: o->unk1E = (o->unk1E * 12 + 5) / 10; return;
+    case ELEMENT: if (o->unk28 & 0x1F7) { v = o->unk2A * 5 / 4; o->unk2A = v > 255 ? 255 : v; } return;
+    case EXHAUST: if (third) { o->unk28 &= ~7; if (!(o->unk28 & 0x1F0)) o->unk2A = 0; o->unk30 = 5; } return;
+    case DRAGON: o->unk28 &= ~0x1F7; break;
+    case PARALYSIS: case POISON: if (!third) return; o->unk28 &= ~7; break;
+    default: return;
+    }
+    v = func_088DA740((UnkObj_A *)p, flag, axe_records[24 * ((UnkObj_A *)p)->unk4EA + 0x17]);
+    o->unk28 |= flag;
+    o->unk2A = v < 1 ? 1 : v;
+}
 static void h_shape(Unk09C18FD0_502C *o);
 HOOK("game_task", func_09B68318_game_task, h_shape);
 static void h_shape(Unk09C18FD0_502C *o) {
     s32 n = o->unkD - FIRST;
     ORIG(func_09B68318_game_task)(o);
+    if (n >= H_CUT && n < HITS) charge(o, (Hunter *)func_088DCEBC(D_09A4F0C4, o->unk15));
     if (n >= 0 && n < HITS) *(Shape **)&o->unk34 = n <= H_WILD ? axe_shape : n <= H_RISING ? sword_shape : n <= H_SHAKE ? stab_shape : blast_shape;
 }
 
@@ -824,6 +851,21 @@ static u8 h_menu(void *a, u8 kind, u16 id) {
 }
 /* times 5.4, as the series has it for this weapon (long sword 4.8); Portable 3rd itself shows the bare number for every weapon */
 PATCH("BOOT.BIN", times, 0x0893ABBC + 4 * MOD_AXE_TYPE, 4, 540);
+
+/* The panel of a weapon says which phial an axe has, as in Portable 3rd (its texts 0x2E0 to 0x2E5), beside the attack, where a gunlance has its shells. */
+extern void func_088232A0(Unk089CBBEC *, u8 *, s16, u16, u8 *);
+extern void func_08892148(void *, s16, s16, s8, const char *, ...);
+extern void *D_08A631A8;
+static void h_element(Unk089CBBEC *ui, u8 *item, s16 x, u16 y, u8 *other);
+HOOK("BOOT.BIN", func_088232A0, h_element);
+static void h_element(Unk089CBBEC *ui, u8 *item, s16 x, u16 y, u8 *other) {
+    static const char *const names[] = { "Power Phial", "Elemental Phial", "Paralysis Phial", "Dragon Phial", "Exhaust Phial", "Poison Phial" };
+    u32 n = *(u16 *)(item + 2);
+
+    ORIG(func_088232A0)(ui, item, x, y, other);
+    if (item[1] != 5 || n > 0x5DC || !IS_AXE_MODEL(*(const u16 *)(axe_records + 24 * n)) || (n = axe_records[24 * n + 0x13]) > POISON) return;
+    func_08892148(D_08A631A8, x + 0x70, y - 0x20, 0, "%s", names[n]);
+}
 
 static u8 h_menu2(void *a, s32 item);
 HOOK("BOOT.BIN", func_0885CCE8, h_menu2);

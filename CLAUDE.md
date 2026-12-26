@@ -224,7 +224,18 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Damage to a Popo (102 health): 18-33 a slash, discharge 25, then 9 for each tick, 72 at the end.
 - Constants of P3's game_task: read them from `build/p3rd/quest.elf`, `ram.bin` has zeros there.
 - Not done: multiplayer, recipe, a category in menus, the other 25 models (1730 has its parts in another
-  order: the wrong ones move), phials of P3.
+  order: the wrong ones move).
+
+### Phials (`charge()` in `axe.c`, applied in `h_shape`; `axe_phial(p)` gives the number)
+
+- Numbers of P3: 0 power, 1 element, 2 paralysis, 3 dragon, 4 exhaust, 5 poison: byte +0x13 of the record in both games (P3 0x898D5D4, 28 bytes each). FU copies it to `+0x5F5` of the hunter by itself, P3 to +0x5AB.
+- P3's code is 0x9CEC59C of its game_task, only for blows of the sword and the discharge: power x 1.2; element or status that the axe shows x 1.25; dragon, paralysis, poison: their own **in place of** what the axe has,
+  with the hidden value (below 0 in P3's record: +0xF element, +0x11 status), at least 1. A status comes with every third blow. Exhaust, every third too: stun 5 and |+0x11| fatigue.
+- The hidden value is byte +0x17 of our records (free in FU). **No fatigue: FU's monsters have none**, so exhaust is only the stun.
+- The object of an attack: FU `*(*0x9C18FD0 + 0x502C)`: +0x1E power (a byte), +0x28 flags (0x10 fire, 0x20 water, 0x40 thunder, 0x80 ice, 0x100 dragon, 1 sleep, 2 poison, 4 paralysis), +0x2A value, +0x30 stun.
+  P3 `*(*0x9DAB1C0 + 0x502C)`: +0x28 power (float), +0x38 flags (**0x80 dragon, 0x200 ice**), +0x3C value (float), +0x45 stun, +0x52 fatigue. Read in both with the same axes: equal, but for whole numbers (12 for 12.5).
+- The panel of a weapon: `func_0881EE84`; the phial stands where the gunlance has its shells (`h_element`). P3 writes text 0x2E0 + phial there (0x884CE48).
+- Test: `mod/tests/phials.py <port> [axe ..]` (`popo`), two or three axes a minute.
 
 ## The Switch Axe against large monsters
 
@@ -368,7 +379,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 ## Effects of Portable 3rd (`MOD_AXE_EFFECTS` in `include/mod_axe.h`)
 
 - `mod/src/effects.c` plays P3's format (it knows nothing of the axe), `mod/src/axe_effects.c` says when: P3's frames, and `phial_of()`, **the one place that chooses
-  colors and effects by phial** (0 power for all until the phials exist; the rows 1-5 are P3's, all seen in our game, not compared yet). `uv run mod/tools/axe_effects.py` makes the data, 220 KB in our code.
+  colors and effects by phial** (by `axe_phial`; the rows 1-5 are P3's, all seen in our game, not compared yet). `uv run mod/tools/axe_effects.py` makes the data, 220 KB in our code.
 - Sets in memory: table `*0x8A31E84`, 12 bytes each {u16 flags, u16 file, pointer}. Set 0x2F + number of the PLAYER is the weapon's: file **5128 for the axe, all phials**; 0x2C (file 5110) common. Banks of models and pictures {-, pmo, TMH}: 0, 1, 3, 5 = files 5103, 5104, 5106, 5108; 6 = 5127 (for the axe).
 - A set {count, size, offsets}; an effect {n, offset of the emitters, n - 1 offsets of particles}, structs `Emitter`, `Kind` in effects.c. A particle is one group of a pmo with curves for alpha,
   color, group, place, turn, scale, u, v (time -1 ends, -2 loops). A color given at the start replaces that of all particles. The float before the emitters (0.3) is not used by us.

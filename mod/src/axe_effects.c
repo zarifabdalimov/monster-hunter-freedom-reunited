@@ -11,7 +11,8 @@ static const Phial phials[] = {
     { 0xFF0000FF, 0xFF82C8FF, 0xFF0000C8, 0xFF232364, 7, 8, 0, 1, 2 }, { 0xFF326400, 0xFF82C8B4, 0xFF3C5000, 0xFF1E3C0A, 7, 8, 0, 1, 5 },
     { 0xFF1E96AA, 0xFF82C8FF, 0xFF1E96AA, 0xFF1E4664, 7, 8, 0, 1, 15 }, { 0, 0, 0, 0, 9, 0xFF, 3, 4, 14 },
     { 0xFFC85000, 0xFF82C882, 0xFFC85000, 0xFF551E0A, 7, 8, 0, 1, 18 }, { 0xFFA0006E, 0xFFFA96DC, 0xFF821C6E, 0xFF461E32, 7, 8, 0, 1, 16 } };
-static const Phial *phial_of(Hunter *p) { return &phials[0]; } /* the one place that knows the phial of the axe: all have power until they have phials */
+extern s32 axe_phial(Hunter *p); /* axe.c */
+static const Phial *phial_of(Hunter *p) { s32 k = axe_phial(p); return &phials[k < 6 ? k : 0]; }
 
 enum { ROOT = 1, RIGHT = 14, LEFT = 18 }; /* bones: the hands of FU; P3 has 0, 7, 11 */
 enum { OUT = 0xB, LOCK = 0xC };           /* smoke when the parts open, sparks when they lock */

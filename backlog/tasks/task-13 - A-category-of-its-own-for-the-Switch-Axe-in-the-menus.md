@@ -1,9 +1,11 @@
 ---
 id: TASK-13
 title: A category of its own for the Switch Axe in the menus
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-26 07:21'
+updated_date: '2026-12-26 09:47'
 labels:
   - axe
 milestone: m-1
