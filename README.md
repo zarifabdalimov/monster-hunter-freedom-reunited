@@ -16,32 +16,125 @@ Freedom Reunited modernizes it without turning it into another game:
 
 ## What is new
 
+In the clips the original game is on the left and the mod on the right. Both get the same buttons at the same moment, shown in the upper right corner.
+
 ### Less annoying
 
-- **Walk while you drink or eat**, with no flexing pose afterwards.
-- **Gather without tools.** Ore, bug and fishing spots show a label, and circle starts. No pickaxes, nets or bait needed.
-- **Faster mining.** Press the button quickly to swing the pickaxe faster.
-- **Take everything at once.** One press empties a plant, honey or bone spot, and a list shows what you got.
-- **Free vertical camera.** Up and down on the D-pad tilt it smoothly instead of switching between five fixed heights.
+**Walk while you drink or eat**, with no flexing pose afterwards.
+
+<img src="docs/media/drink.webp" alt="Walk while you drink or eat: original and mod">
+
+**Gather without tools.** Ore, bug and fishing spots show a label, and circle starts. No pickaxes, nets or bait needed. Here the bag is empty:
+
+<img src="docs/media/tools.webp" alt="Gather without tools: original and mod">
+
+**Faster mining.** Press the button quickly to swing the pickaxe faster. (Mining is on square in the original and on circle in the mod.)
+
+<img src="docs/media/mining.webp" alt="Faster mining: original and mod">
+
+**Take everything at once.** One press empties a plant, honey or bone spot, and a list shows what you got.
+
+<img src="docs/media/gather.webp" alt="Take everything at once: original and mod">
+
+**Free vertical camera.** Up and down on the D-pad tilt it smoothly instead of switching between five fixed heights.
+
+<img src="docs/media/camera.webp" alt="Free vertical camera: original and mod">
 
 ### New moves
 
-Every weapon type gets moves from Monster Hunter Portable 3rd, with its motions and timing.
+Every weapon type gets moves from Monster Hunter Portable 3rd, with its motions and timing. Click a weapon to see one of its new combos.
 
-| Weapon | Some of what is new |
-|---|---|
-| Great sword | Side blow that stuns, strong charge after it |
-| Long sword | Spirit roundslash, three spirit levels, side fade slash |
-| Sword and shield | Shield bashes, new jump slash, items with the sword drawn |
-| Dual blades | Demon gauge, archdemon mode, dash |
-| Hammer | Charges out of combos, side blow, new follow-ups |
-| Hunting horn | Attacks play the notes, no recital mode, songs can be repeated |
-| Lance | Sweep, counter thrust, guard advance |
-| Gunlance | Quick reload, charged shells, slam, full burst |
-| Bowguns | Roll and sidestep with the gun drawn, quick shot, crouched fire for the heavy bowgun |
-| Bow | Arc shot, faster coatings |
+<details>
+<summary><b>Great sword</b>: side blow that stuns, strong charge after it</summary>
+<br>
+
+<img src="docs/media/great.webp" alt="Great sword: original and mod">
+
+</details>
+
+<details>
+<summary><b>Long sword</b>: spirit roundslash, three spirit levels, side fade slash</summary>
+<br>
+
+<img src="docs/media/long.webp" alt="Long sword: original and mod">
+
+</details>
+
+<details>
+<summary><b>Sword and shield</b>: shield bashes, new jump slash, items with the sword drawn</summary>
+<br>
+
+<img src="docs/media/sword.webp" alt="Sword and shield: original and mod">
+
+</details>
+
+<details>
+<summary><b>Dual blades</b>: demon gauge, archdemon mode, dash</summary>
+<br>
+
+<img src="docs/media/dual.webp" alt="Dual blades: original and mod">
+
+</details>
+
+<details>
+<summary><b>Hammer</b>: charges out of combos, side blow, new follow-ups</summary>
+<br>
+
+<img src="docs/media/hammer.webp" alt="Hammer: original and mod">
+
+</details>
+
+<details>
+<summary><b>Hunting horn</b>: attacks play the notes, no recital mode, songs can be repeated</summary>
+<br>
+
+<img src="docs/media/horn.webp" alt="Hunting horn: original and mod">
+
+</details>
+
+<details>
+<summary><b>Lance</b>: sweep, counter thrust, guard advance</summary>
+<br>
+
+<img src="docs/media/lance.webp" alt="Lance: original and mod">
+
+</details>
+
+<details>
+<summary><b>Gunlance</b>: quick reload, charged shells, slam, full burst</summary>
+<br>
+
+<img src="docs/media/gunlance.webp" alt="Gunlance: original and mod">
+
+</details>
+
+<details>
+<summary><b>Light bowgun</b>: roll and sidestep with the gun drawn, quick shot</summary>
+<br>
+
+<img src="docs/media/lightbow.webp" alt="Light bowgun: original and mod">
+
+</details>
+
+<details>
+<summary><b>Heavy bowgun</b>: roll with the gun drawn, quick shot, crouched fire</summary>
+<br>
+
+<img src="docs/media/heavybow.webp" alt="Heavy bowgun: original and mod">
+
+</details>
+
+<details>
+<summary><b>Bow</b>: arc shot, faster coatings</summary>
+<br>
+
+<img src="docs/media/bow.webp" alt="Bow: original and mod">
+
+</details>
 
 ### A new weapon: the Switch Axe
+
+<img src="docs/media/axe.webp" alt="The Switch Axe: axe mode, sword mode and elemental discharge">
 
 All 71 Switch Axes of Portable 3rd, with both modes, phials, sounds and effects. You can buy, craft and upgrade them in the village, and there is
 a lesson for the weapon in the training school.
@@ -49,6 +142,8 @@ a lesson for the weapon in the training school.
 ### A livelier world
 
 Grass, flowers and branches sway in the wind, in the village and in the hunting areas.
+
+<img src="docs/media/wind.webp" alt="Pokke village: plants stand still in the original and sway in the mod">
 
 The buttons for all moves are in [`mod/README.md`](mod/README.md).
 
@@ -121,6 +216,6 @@ Portable 3rd. The notes in [`CLAUDE.md`](CLAUDE.md) are for the AI, but they are
   [target camera](https://github.com/pggkun/mhfu_target_camera) mods served as examples
 
 This is an unofficial fan project, not affiliated with or endorsed by Capcom. Monster Hunter is a trademark of Capcom. The repository contains no ISOs, models,
-textures, music or sound recordings of the games: you need your own copies. Please do not ask for ISOs or share built ones here.
+textures, music or sound recordings of the games, only short silent clips that show the changes: you need your own copies. Please do not ask for ISOs or share built ones here.
 
 Like mhfu-decomp, the repository is under [CC0 1.0](LICENSE). That does not cover the games themselves.

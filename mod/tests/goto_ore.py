@@ -44,5 +44,6 @@ async def f(g):
     p=await g.pos(); a=int(math.atan2(x-p[0],z-p[2])/math.tau*65536)&0xFFFF
     await g.wr(m+0x1F4,struct.pack('<I',a)); await g.wr(m+0x320,struct.pack('<H',a)); await g.press('ltrigger',3); await asyncio.sleep(1)
     print('ready:',await area(),[round(v) for v in await g.pos()],repr(await prompt()))
-    if len(sys.argv)>3: await g.shot(sys.argv[3])
+    if len(sys.argv)>3 and sys.argv[3]: await g.shot(sys.argv[3])
+    if len(sys.argv)>4: await g.ask('game.state.save',path=sys.argv[4]); await asyncio.sleep(3)
 if __name__=='__main__': asyncio.run(run(f,sys.argv[1]))

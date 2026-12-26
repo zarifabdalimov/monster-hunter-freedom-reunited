@@ -8,7 +8,8 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
   - work from another branch comes in rebased or as one squash commit (`git merge --squash`), never with a plain `git merge`.
   - update from upstream: `git fetch upstream && git rebase upstream/main`, build and test, then `git push --force-with-lease`.
 - The public name is **Monster Hunter Freedom Reunited** (short: Freedom Reunited), repository `monster-hunter-freedom-reunited`. `README.md` is ours, not upstream's: if a rebase on upstream conflicts there, keep ours.
-  A new feature for players gets a line in it.
+  A new feature for players gets a line in it, and a clip: a scene in `mod/tests/film.py` (original and ours side by side, same buttons in the same ticks) writes `docs/media/<scene>.webp`.
+  Keep all clips below 30 MB and look at `build/film/<scene>.png` before a commit; each new version stays in the history.
 - `mod/`: our tools, container and `mod/README.md` (setup, commands, memory layout). Read it first.
 - `include/mod.h`, `mod_axe.h`, `mod_moves.h`: one switch per change, `#define MOD_<NAME> 0|1`. All at 0 must give the original game: `mod/build.sh original`
   checks it in a clone (`build/original`), finds new switches by itself and compares modules and ISO (equal, SHA-1 b67f57e2…). Run it after a change in `src/`.
@@ -158,7 +159,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - `MOD_FAST_MINING`: each press of square or circle makes the swing 1.5 times faster, at most three times. Only the
   pickaxe. Test: `mod/tests/fast_mining.py` (moves an ore spot to the hunter).
 - `MOD_FREE_TOOLS`: at an ore, bug or fishing spot a label (icon of the tool, circle, `Mine` / `Catch Bugs` / `Fish`) is
-  drawn above the hunter; circle starts it without tools or bait, square always uses the item. `mod_prompt` (unit_09AA0D08)
+  drawn above the hunter; circle starts it without tools or bait, square uses the item (but a pickaxe or net does nothing there: TASK-36). `mod_prompt` (unit_09AA0D08)
   sets `MOD_PROMPT`, +0x7BC of the hunter, every frame, and `MOD_LABEL`, +0x7C0, a pointer to `mod_label`
   (unit_09AA6D70): that is how the item box in BOOT.BIN calls code of the overlay. Test: `mod/tests/free_tools.py`.
 - `mod/tests/goto_ore.py <port> [92|100]` takes the hunter from any area of the Snowy Mountains to real ore.
