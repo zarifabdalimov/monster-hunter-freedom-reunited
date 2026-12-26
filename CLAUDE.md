@@ -432,6 +432,13 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Cost: about 0.1-0.2 ms a tick in a discharge, 80 particles at once keep 30 pictures a second (33.4 ms). Test: `mod/tests/switch_axe_effects.py <port> moves` (`school`), `area` (`axe_quest`).
 - Not done: extra sparks of the element blasts, P3's smaller blast (0.8), other weapons.
 
+## Gathering from the floor (`MOD_GATHER_ALL` in `include/mod_gather.h`, `mod/src/gather.c`)
+
+- A spot (24 bytes, see "Gathering spots" above): +0x12 draws left (0xFF without end), +0x14 kind (0 floor), +0x16 draws that are certain; then each draw can end the spot (skills change the odds). Action 0x47, or 0x5D out of a crouch.
+- One draw, into the bag, with its message: `func_09AAA720(p, 0)`; other numbers carve. It picks from {u16 weight, u16 item}.. 0xFFFF, `func_08869750(D_08A62C7C, id)`; item 0 is "nothing" and takes no draw away.
+- Messages: `func_08830728(ui, 1, 0, item)` got it, `(1, 3, item)` the stack is full, `(0, 0, 0)` nothing. Full bag: `+0x52F` of `D_089CBBEC` is not 0 while the game asks (cross is yes in this version). `+0x1D7` of the hunter: it is carried in both hands.
+- `func_08849478(ui)` is the last thing that the screen of a quest draws: a place for more. `game.state.load {"path"}` gives a test a fresh start in the same emulator.
+
 ## The camera (`MOD_FREE_CAMERA` in `include/mod_camera.h`, `mod/src/camera.c`)
 
 - `D_089CBBE4` has six cameras of 0x1A0 bytes from +0xB0 (place +0, target +0x10); the one behind the hunter is `func_08886E50`, for bow and bowguns while they aim `func_088883C0`.
