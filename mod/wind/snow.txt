@@ -1,0 +1,14 @@
+# Pokke, its farm, the Snowy Mountains. How to write a line: mod/tools/wind.py
+849bce0c 32 0 64 16 stiff b; 32 16 64 32 tree r 1.1; 0 0 16 32 leaf b; 0 32 16 64 tree b; 16 32 32 61 tree b .9   # Pokke: grass, flowers (they lie in the sheet), branches, conifers far and near
+f3617cbd 32 32 64 48 stiff b .6; 32 48 64 64 stiff b .6                 # farm: low flowers
+57160ad8 0 0 32 64 tree b; 48 0 64 32 tree b; 32 0 48 64 tree r .8      # farm: conifers, a row of them
+9a48c323 0 0 64 32 stiff b; 0 32 64 64 tree r 1.1                       # farm: grass, flowers
+ee4429c5 0 0 32 64 tree b; 32 0 64 56 tree b                            # conifers, their trunk below
+342c0d65=00f8b4c7=7d71b64b 0 0 64 32 stiff b; 0 32 64 64 tree r 1.1     # grass, white flowers
+25a4bb67 0 0 64 20 tree r 1.1; 0 20 64 36 tree r 1.1; 0 40 64 64 tree r # blue and orange flowers
+76bb919d 0 0 32 32 leaf br                                              # small ferns; the rest are butterflies
+94760b7c 0 32 64 48 stiff b .7; 0 48 64 64 stiff b .7                   # beds of flowers
+8b884155=915a66c8 0 0 32 64 leaf b                                      # branches of the big conifers; the right half is bark
+bad485c5 0 32 64 64 leaf r .8                                           # bare twigs
+35a16696 0 0 32 64 tree b; 48 0 64 32 tree b; 32 0 48 64 tree r .8      # conifers with snow, a row of them; below right leaves and butterflies to gather
+825b70ed                                                                # frozen roots on the rock
