@@ -3,7 +3,7 @@
 # dependencies = ["websockets", "numpy", "pillow"]
 # ///
 """The hunting horn of Portable 3rd (mod/src/horn.c) against a Popo: every attack hits, as strong as its power in P3 says.
-    uv run mod/tests/horn_hits.py <port> <part 1-3>      a part takes about a minute; they can run at the same time
+    uv run mod/tests/horn_hits.py <port> 1|2|3 (parts)    a part takes about a minute; they can run at the same time
 Start from the save state `popo`. Its hunter has a Switch Axe and gets the type, the notes and the motions of a horn."""
 import sys,asyncio; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *
 from horn import OLD
