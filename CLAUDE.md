@@ -294,7 +294,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 ## Open questions
 
 1. Monster structure (`Unk09AC46B0`, starts like the hunter): position 0x200, angle 0x1F4, **health 0x2E4** (s16; more than the maximum is
-   cut at the next hit), seen on Popo (102). State and large monsters: not looked at. Proposed: show the health of the monster.
+   cut at the next hit), seen on Popo (102). State and large monsters: not looked at. Not shown to the player: the series never does that.
 
 Add to this file what costs time to find: addresses, structure members, traps.
 
