@@ -70,22 +70,20 @@ def converted(m):
 def moves():
     fu = mhdata.Data(next(p for p in ROOT.glob("*.iso") if "Unite" in p.name)); p3 = mhdata.Data(next(p for p in ROOT.glob("*.iso") if "3rd" in p.name))
     old = fu.read(LONG_SWORD); T = [list(t) for t in mo.tables(old, False)]; new = {}
-    L = dict(mo.whole(p3.read(SWITCH_AXE), True))
-    def add(table, n, name, loop):
-        new[table, n] = converted(L[name]), loop
+    axe = p3.read(SWITCH_AXE); L = dict(mo.whole(axe, True)); loops = mo.loops(axe)
+    def add(table, n, name, loop=None):
+        new[table, n] = converted(L[name]), loop if loop is not None else loops[name]
         for k in (table, table + 1): T[k] += [mo.NONE] * (n + 1 - len(T[k])); T[k][n] = 0
     for k in (4, 5): T[k] = [mo.NONE] * len(T[k]) # none of the long sword's attacks
-    for n, name in BASIC.items(): add(0, n, name, n in LOOPS)
+    for n, name in BASIC.items(): add(0, n, name, (int(n in LOOPS), 0.0))
     for name in L:
-        if name[0] == "1": add(4, int(name[2:], 16), name, False)
-    add(4, 0x2C, "2:15", False); add(4, 0x2D, "2:17", False) # the blade bounces off: axe, sword
-    add(2, 0xB, "2:01", False)
-    # a loop flag is a word of the header; take those of the long sword's stance and draw
-    flag = {k: struct.unpack_from("<I", old, mo.tables(old, False)[0][1 if k else 2] + 12)[0] for k in (True, False)}
+        if name[0] == "1": add(4, int(name[2:], 16), name)
+    add(4, 0x2C, "2:15"); add(4, 0x2D, "2:17") # the blade bounces off: axe, sword
+    add(2, 0xB, "2:01")
     # the file again: 7 tables, then the motions
     head = 8 * len(T); at = []
     for t in T: at.append(head); head += 4 * len(t)
-    body, seen, loops = bytearray(), {}, {}
+    body, seen = bytearray(), {}
     def put(raw):
         o = head + len(body); body.extend(raw + bytes(-len(raw) % 4)); return o
     for k, t in enumerate(T):
@@ -93,7 +91,7 @@ def moves():
             if o == mo.NONE: continue
             if (k & ~1, n) in new:
                 m, loop = new[k & ~1, n]; part = m[9:] if k & 1 else m[:9]
-                t[n] = put(mo.write_fu(part, flag[loop]))
+                t[n] = put(mo.write_fu(part, *loop))
             else:
                 if o not in seen: seen[o] = put(old[o:o + struct.unpack_from("<I", old, o + 8)[0]])
                 t[n] = seen[o]

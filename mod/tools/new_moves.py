@@ -31,12 +31,12 @@ def extend(old, p3, new, unused=()):
         for r in sorted(free, key=lambda r: r[1] - r[0]):
             if r[1] - r[0] >= len(d): a = r[0]; b[a:a + len(d)] = d; r[0] += len(d); return a
         b.extend(d); return len(b) - len(d)
-    flag, = struct.unpack_from("<I", old, T[0][2] + 12) # the word that says: no loop, from the motion of drawing
+    loops = mo.loops(p3)
     for k in (4, 5):
         t = T[k] + [mo.NONE] * (max(new) + 1 - len(T[k])); at, = struct.unpack_from("<I", b, 8 * k + 4)
         for slot, name in new.items():
             assert t[slot] == mo.NONE, f"slot {slot:x} of table {k} is in use"
-            m = converted(L[name]); t[slot] = put(mo.write_fu(m[9:] if k == 5 else m[:9], flag))
+            m = converted(L[name]); t[slot] = put(mo.write_fu(m[9:] if k == 5 else m[:9], *loops[name]))
         if len(t) > len(T[k]): at = len(b); b += bytes(4 * len(t))
         struct.pack_into("<2I", b, 8 * k, len(t), at); struct.pack_into(f"<{len(t)}I", b, at, *t)
     return bytes(b)

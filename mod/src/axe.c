@@ -61,7 +61,7 @@ extern u8 func_0885CCD0(void *, s32);
 
 typedef struct Axe { u8 ready, sword, shown, held; } Axe;
 #define AXE(p) ((Axe *)((char *)(p) + 0x7C4)) /* unused by the game, behind MOD_LABEL of mod.h */
-typedef struct State { u8 list, latch[2], roll, presses, rest, loops, timer; s16 fill; } State; /* of the move that runs now */
+typedef struct State { u8 list, latch[2], roll, presses, rest, loops, timer, chop; s16 fill; } State; /* of the move that runs now */
 static State state[4];
 #define ST(p) (&state[(p)->unk1E6 & 3])
 #define GAUGE(p) ((p)->unk1140)               /* the spirit gauge of the long sword, 0 to 100 */
@@ -77,11 +77,11 @@ enum { DRAW, CHOP, SLASH, BOUNCE, RISE, FORWARD, WILD, WILD_ON, WILD_END, WILD_S
 
 /* The attacks: rows like those of D_09BFBEF8. First frame and length, power, 1 cut or 2 impact; the rest is that of the long sword. */
 #define FIRST 0x70 /* number of our first row; the game has 0x6E */
-enum { H_CHOP, H_SLASH, H_RISE, H_FORWARD, H_WILD1, H_WILD2, H_CUT, H_DOUBLE, H_RISING, H_STAB, H_SHAKE, H_BLAST, H_BLAST_NOW, HITS };
+enum { H_CHOP, H_SLASH, H_RISE, H_FORWARD, H_WILD, H_CUT, H_DOUBLE, H_RISING, H_STAB, H_SHAKE, H_BLAST, H_BLAST_NOW, HITS };
 #define HIT(from, length, power, kind, a) { from, length, power, kind, { 0, 0, 0, 0, a, 2, 0, 0 }, { 0, 0 }, { 0, 1, 1, 0x1C, 0, 0, 0, 2, 6, 0 } }
 static Row rows[HITS] = {
     [H_CHOP] = HIT(56, 14, 46, 1, 0x28),   [H_SLASH] = HIT(40, 12, 23, 1, 0x28),  [H_RISE] = HIT(28, 22, 32, 1, 0x28),
-    [H_FORWARD] = HIT(30, 10, 19, 1, 0x28), [H_WILD1] = HIT(34, 10, 24, 1, 0x14), [H_WILD2] = HIT(72, 10, 24, 1, 0x14),
+    [H_FORWARD] = HIT(30, 10, 19, 1, 0x28), [H_WILD] = HIT(0, 10, 24, 1, 0x14),
     [H_CUT] = HIT(38, 12, 32, 1, 0x28),    [H_DOUBLE] = HIT(48, 12, 28, 1, 0x28), [H_RISING] = HIT(20, 14, 28, 1, 0x28),
     [H_STAB] = HIT(78, 6, 28, 2, 0x28),    [H_SHAKE] = HIT(0, 2, 13, 1, 0x28),    [H_BLAST] = HIT(12, 8, 80, 2, 0x28),
     [H_BLAST_NOW] = HIT(12, 8, 50, 2, 0x28),
@@ -108,8 +108,9 @@ static const Move moves[ACTIONS] = {
     [RISE]          = { 0,    0, 0, 0x03, 4, 0,  ONE(H_RISE),    L_RISE, 0, 0 },
     [SLASH_RISE]    = { 0,    0, 0, 0x03, 4, 4,  ONE(H_RISE),    L_RISE, 0, 0 },
     [FORWARD]       = { 0,    0, 0, 0x04, 4, 0,  ONE(H_FORWARD), L_FORWARD, 0, 0 },
-    [WILD]          = { 0,    0, 0, 0x05, 4, 0,  { H_WILD1, H_WILD2 }, L_WILD, 0, 0 },
-    [WILD_ON]       = { 0,    0, 0, 0x05, 4, 0,  { H_WILD1, H_WILD2 }, L_WILD_ON, 0, 0 },
+    /* the motion goes on from frame 90 and comes back to frame 24, behind its start: the swings have no seam */
+    [WILD]          = { 0,    0, 0, 0x05, 4, 0,  ONE(NO),        L_WILD, 0, 0 },
+    [WILD_ON]       = { 0,    0, 0, 0x05, 0, 90, ONE(NO),        L_WILD_ON, 0, 0 },
     [WILD_END]      = { 0,    0, 0, 0x06, 8, 0,  ONE(NO),        L_NONE, 0, 0 },
     [WILD_STOP]     = { 0,    0, 0, 0x07, 8, 0,  ONE(NO),        L_NONE, 0, 0 },
     [BOUNCE]        = { 0,    0, 0, 0x2C, 2, 0,  ONE(NO),        L_BOUNCE, 0, 0 }, /* 0x2D with the sword */
@@ -154,7 +155,6 @@ static const Next nexts[] = {
     { L_FORWARD, TRI | BOTH, FORWARD_CHOP, 48, 78, 0 },
     { L_SLASH, TRI | STICK, FORWARD, 60, 80, 0 }, { L_SLASH, TRI | BOTH, SLASH_RISE, 60, 80, 0 },
     { L_WILD, TRI | BOTH, WILD_CHOP2, 40, 42, 40 }, { L_WILD, TRI | BOTH, WILD_CHOP, 78, 80, 38 },
-    { L_WILD_ON, TRI | BOTH, WILD_CHOP2, 40, 42, 40 }, { L_WILD_ON, TRI | BOTH, WILD_CHOP, 78, 80, 78 },
     { L_CUT, BOTH, STAB, 56, 84, 0 }, { L_CUT, TRI, DOUBLE, 56, 84, 0 }, { L_CUT, CIR, CUT_RISING, 56, 84, 0 },
     { L_DOUBLE, BOTH, STAB, 66, 96, 0 }, { L_DOUBLE, TRI | UP, DOUBLE_STEP, 66, 96, 0 }, { L_DOUBLE, TRI, DOUBLE_CUT, 66, 96, 0 },
     { L_DOUBLE, CIR, DOUBLE_RISING, 82, 96, 16 },
@@ -291,7 +291,8 @@ static void action(Hunter *p) {
         func_09A6F4C0_game_task(p, 0, 1, 0);
         if (n != SHAKE) st->loops = 0;
         st->list = n == BOUNCE && AXE(p)->sword ? L_BOUNCE_SWORD : m->list;
-        st->latch[0] = st->latch[1] = st->roll = st->presses = st->rest = 0;
+        st->latch[0] = st->latch[1] = st->roll = st->presses = st->rest = st->chop = 0;
+        if (n <= WILD_ON && n >= WILD) ((u8 *)p)[0x33D] = 0; /* its first blow comes later */
         if (n != BOUNCE) AXE(p)->sword = m->sword;
         if (n == RELOAD) fill(p, 40);
         fill(p, -m->cost);
@@ -324,12 +325,24 @@ static void action(Hunter *p) {
         return;
     case WILD: case WILD_ON:
         count(st, k == CIR);
+        if (n == WILD_ON && k & (TRI | BOTH)) st->chop = 1; /* kept until the next swing */
+        if (st->chop && PASSES(p, 40)) { start(p, WILD_CHOP2); return; }
+        if (PASSES(p, 26) || PASSES(p, 64)) func_09C5F6E0(p, 9, 5, 0);
+        if (PASSES(p, 34) || PASSES(p, 72)) hit(p, H_WILD);
         if (PASSES(p, 56) || PASSES(p, 88)) func_09A6A1D0_game_task(p, -50);
-        if (AT(p, 90)) { ACTION(p, 1, st->presses >= 5 && p->unk55A > 0 ? WILD_ON : WILD_END, 4); return; }
+        if (FRAME(p) < 80) st->loops = 1; /* it started at 90, which does not count */
+        if (n == WILD ? AT(p, 90) : PASSES(p, 90) && st->loops) {
+            if (st->presses < 5 || p->unk55A <= 0) { ACTION(p, 1, WILD_END, 4); return; }
+            if (n == WILD) { ACTION(p, 1, WILD_ON, 4); return; }
+            st->presses = st->rest = 0;
+        }
         if (n == WILD_ON && p->unk55A <= 0) { ACTION(p, 1, AT(p, 38) && !AT(p, 74) ? WILD_STOP : WILD_END, 4); return; }
         break;
     }
-    if (!PLAYING(p)) { func_09A677F8_game_task(p, 0, 4, 0); return; }
+    if (n != WILD_ON && !PLAYING(p)) { /* a motion that goes round is "over" for a frame, too */
+        func_09A677F8_game_task(p, 0, 4, 0);
+        return;
+    }
     if ((next = pick(p, st->list, k, FRAME(p))) != NO) { start(p, next); return; }
     if ((i = rolls[st->list]) != 0) {
         if (p->unk484 & 0x4000 && AT(p, i - (i > 100 ? 20 : 10))) st->roll = 1;
@@ -734,7 +747,7 @@ HOOK("game_task", func_09B68318_game_task, h_shape);
 static void h_shape(Unk09C18FD0_502C *o) {
     s32 n = o->unkD - FIRST;
     ORIG(func_09B68318_game_task)(o);
-    if (n >= 0 && n < HITS) *(Shape **)&o->unk34 = n <= H_WILD2 ? axe_shape : n <= H_RISING ? sword_shape : n <= H_SHAKE ? stab_shape : blast_shape;
+    if (n >= 0 && n < HITS) *(Shape **)&o->unk34 = n <= H_WILD ? axe_shape : n <= H_RISING ? sword_shape : n <= H_SHAKE ? stab_shape : blast_shape;
 }
 
 static void h_sounds(Hunter *p);

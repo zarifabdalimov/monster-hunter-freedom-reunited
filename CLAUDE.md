@@ -107,6 +107,9 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   are the same, the skeletons too (21 bones, other order). FU: file 81 for all weapons, 3397-3407 one for each type (3401
   sword and shield). P3: 1410 great sword, 1411 sword and shield, 1412 hammer, 1413 lance,
   1414, 1415 bowguns, 1416 long sword, **1417 Switch Axe**, 1418 gunlance, 1419 bow, 1420 dual blades, 1421 hunting horn (looks similar, not the axe). The files lie in memory as on the disc.
+- **A motion that loops has the frame it goes back to in its header** (float, behind the loop flag, in both games): what comes before is played only once.
+  Keep both words when a motion is converted. The wild swings of the axe (24-102) had a seam without it. At the loop point the engine says
+  "over" (`PLAYING` is 0) for a frame. Test: `mod/tests/wild_swing.py <port> [p3]`, which measures the original, too.
 - Motion numbers: 1000 + slot legs, 1100 body (tables 0, 1); 1400, 1500 attacks (tables 4, 5). 1001 stand, 1002 draw,
   1003 sheathe, 1401 triangle, 1405 circle of sword and shield.
 - Travel: P3 moves the hunter with bone 0, FU with bone 1 (bone 0 stays empty). On bone 0 the hunter snaps back after the move.

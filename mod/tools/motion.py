@@ -10,9 +10,10 @@
 A motion file is a list of {count, offset} tables of offsets (-1: none). In FU table 0 holds the legs (bones 0-8), table 1
 the upper body (bones 9-20), and there is one file for each weapon; in P3 a motion holds all 21 bones.
 A motion is a list of bones, a bone a list of channels, a channel a list of keys {s16 value, time, tangent in, out}:
-  FU  {0x80000002, bones, size, loop, 0}  {0x80000000|mask, channels, size}  {0x80120000|channel, keys, size}
-  P3  {bones, size, loop, 0}              {u16 channels, size}               {u16 channel, keys, u32 size}
-Channels: 8 10 20 rotation x y z, 2 pi / 16384; 40 80 100 place, 1/16; 1 2 4 scale. 30 frames a second."""
+  FU  {0x80000002, bones, size, loop, float start}  {0x80000000|mask, channels, size}  {0x80120000|channel, keys, size}
+  P3  {bones, size, loop, float start}              {u16 channels, size}               {u16 channel, keys, u32 size}
+Channels: 8 10 20 rotation x y z, 2 pi / 16384; 40 80 100 place, 1/16; 1 2 4 scale. 30 frames a second.
+A motion that loops goes back to its frame `start`: what comes before is played only once."""
 import glob, pathlib, struct, sys
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import mhdata
@@ -115,12 +116,16 @@ def to_fu(m, step=2):
             out[bone][c] = [(t, int(a), int(round(q)), int(round(q))) for t, a, q in zip(times, x, g)]
     return out
 
-def write_fu(bones, loop=1):
+def loops(b):
+    """{name: (loops, frame it goes back to)} of a file of P3, names as in whole()"""
+    return {f"{k}:{n:02x}": struct.unpack_from("<If", b, o + 8) for k, t in enumerate(tables(b, True)) for n, o in enumerate(t) if o != NONE}
+
+def write_fu(bones, loop=1, start=0.0):
     body = b""
     for ch in bones:
         c = b"".join(struct.pack("<3I", 0x80120000 | k, len(v), 12 + 8 * len(v)) + b"".join(struct.pack("<4h", a, t, i, o) for t, a, i, o in v) for k, v in sorted(ch.items()))
         body += struct.pack("<3I", 0x80000000 | sum(ch), len(ch), 12 + len(c)) + c
-    return struct.pack("<5I", 0x80000002, len(bones), 20 + len(body), loop, 0) + body
+    return struct.pack("<4If", 0x80000002, len(bones), 20 + len(body), loop, start) + body
 
 def load(iso, i):
     D = mhdata.Data(iso); D.f.seek(16 * 2048 + 883); p3 = D.f.read(7) == b"ULJM-05"; return D.read(i), p3

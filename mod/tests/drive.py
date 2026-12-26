@@ -70,6 +70,14 @@ async def files(g):
     q=await g.u32(0x89CC434); await g.wr(q+0x2AC0,h[:0x6840]); await g.wr(q+0x1140,h[0x6840:])
     first,=struct.unpack_from("<I",h,0x683C); more=(ROOT/"build/new_files/axe_files.raw").read_bytes()
     await g.wr(q+0x2AC0+4*39458,b"".join(struct.pack("<I",first+n) for n, in struct.iter_unpack("<I",more)))
+async def loops(g):
+    """In a state made in a quest the motions of the axe are in memory already: gives them the loops of our file (state `popo`)."""
+    sys.path.insert(0,str(ROOT/"mod/tools")); import motion as mo
+    b=(ROOT/"build/new_files/6657.bin").read_bytes(); c=b"".join([await g.rd(0x8800000+j*0x200000,0x200000) for j in range(12)]); n=0
+    for o in {o for t in mo.tables(b,False)[4:6] for o in t if o!=mo.NONE and struct.unpack_from("<I",b,o+12)[0]}:
+        j=c.find(b[o+20:o+320])
+        if j>=0: await g.wr(0x8800000+j-8,b[o+12:o+20]); n+=1
+    return n
 LENT=464 # record of the sword that the training quest lends
 async def lend(g,axe=1):
     """the training quest lends Switch Axe 1-71 of Portable 3rd instead of its sword; returns the model"""
