@@ -4,13 +4,13 @@
 # ///
 """The Switch Axe against a Popo that is held in its place: damage of every kind of move; then run, roll and sheathe in sword mode.
     uv run mod/tests/switch_axe_hits.py <port> [folder for pictures]
-Start from the save state `popo`: a quest of the village chief, area 99, the axe of the save game on the back."""
+Start from the save state `popo` of this build (mod/play.sh states; mod/tests/hits.sh does all): a quest of the village chief, area 99, the axe of the save game on the back."""
 import sys,asyncio; from drive import *
 async def f(g):
     bad=0; now=asyncio.get_running_loop().time
     def check(ok,text):
         nonlocal bad; bad+=not ok; print('ok  ' if ok else 'FAIL',text)
-    assert await patch(g,True); assert await loops(g)==4; m=await g.me(); O=await monsters(g,m); print('monsters',len(O)); here=await g.pos()
+    assert await current(g); m=await g.me(); O=await monsters(g,m); print('monsters',len(O)); here=await g.pos()
     o=min([(math.dist(struct.unpack('<3f',await g.rd(k+0x200,12)),here),k) for k in O])[1]; p=struct.unpack('<3f',await g.rd(o+0x200,12))
     far=[(p[0]+2500+400*j,p[1],p[2]) for j in range(len(O))]
     async def place(e,q): await g.wr(e+0x200,struct.pack('<3ff3f',*q,1,*q))
@@ -57,10 +57,10 @@ async def f(g):
         if len(k)>=6: break
     check(len(k)>=6,f'wild swings again and again: {k}')
     for _ in range(6): # the Popo flinches, and some of the short blows miss it
-        d=await attack('triangle+circle,triangle@84'+',triangle'*14,1,.06); print('    ',d,seen)
+        d=await attack('triangle+circle,triangle@84'+',triangle'*28,1,.06,50); print('    ',d,seen)
         if len(d)>=6 and d[-1][0]==0x19: break
-    check(len(d)>=6 and d[-1][0]==0x19 and d[-1][1]>40,f'discharge: {d}'); check(await byte(0x7C5)==0,'axe mode afterwards'); await asyncio.sleep(1.5)
-    await g.wr(m+0x1140,struct.pack('<h',100)); await tap('rtrigger'); await asyncio.sleep(2); await place(o,(p[0]+2500,p[1],p[2])); a=await g.pos(); await g.stick(0,-1); await asyncio.sleep(.8); n=await motion(); b=await g.pos()
+    check(len(d)>=6 and d[-1][0]==0x19 and d[-1][1]>40,f'discharge: {d}'); check(await byte(0x7C5)==0,'axe mode afterwards'); await place(o,(p[0]+2500,p[1],p[2])); await asyncio.sleep(1.5) # nobody holds the Popo now, and its push would take the next button
+    await g.wr(m+0x1140,struct.pack('<h',100)); await tap('rtrigger'); await asyncio.sleep(2); a=await g.pos(); await g.stick(0,-1); await asyncio.sleep(.8); n=await motion(); b=await g.pos()
     check(await byte(0x7C5)==1 and n==1004 and math.dist(a,b)>60,f'runs in sword mode: motion {n}, {math.dist(a,b):.0f} away'); await tap('cross'); await asyncio.sleep(.3); n=await motion(); await g.stick(0,0); await asyncio.sleep(1.5)
     check(n not in (1001,1004),f'rolls: motion {n}'); check(await byte(0x7C5)==1,'still in sword mode'); await tap('square'); await asyncio.sleep(2.2); check(await byte(0x410)&8==0 and await byte(0x7C5)==0,'sheathed, axe mode')
     if len(sys.argv)>2: await g.shot(f'{sys.argv[2]}/hits.png')

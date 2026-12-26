@@ -20,7 +20,7 @@ Arguments: `$ARGUMENTS`, the game and the weapon. No game means `unite`. No weap
    | `horn` | hunting horn | | `axe` | Switch Axe |
 
 2. Run `mod/play.sh <unite|3rd> <name>`. It opens the emulator in front. When the build is newer than the save it makes the save first,
-   about 25 seconds.
+   about 15 seconds.
 3. Answer in a line or two: what is open, and the buttons for what the user wants to try, if that is known.
 
 - "this game is open already": ask the user to close that window. Never end their process.

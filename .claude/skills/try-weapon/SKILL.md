@@ -9,7 +9,7 @@ There is a save state for each of the 12 weapons: in its quest of the training s
 
     mod/play.sh axe              # opens the game with this weapon; the user can type /load-save unite axe
     mod/play.sh 3rd axe          # the same in Portable 3rd: /load-save 3rd axe
-    mod/play.sh saves            # makes all 12 saves again, two at a time, 2-3 minutes: run it in the background
+    mod/play.sh saves            # makes all 12 saves again, two at a time, about 75 seconds
     mod/play.sh saves axe great  # only these
 
 Weapons: `sword` (sword and shield), `dual`, `great`, `long`, `hammer`, `horn`, `lance`, `gunlance`, `lightbow`, `heavybow` (bowguns), `bow`, `axe`.
@@ -23,7 +23,7 @@ Weapons: `sword` (sword and shield), `dual`, `great`, `long`, `hammer`, `horn`, 
 
 ## Rules
 
-- A save state holds the code of its build. `play.sh` makes the save again when `build/mhfu-mod.iso` is newer (about 25 seconds), so never
+- A save state holds the code of its build. `play.sh` makes the save again when `build/mhfu-mod.iso` is newer (about 15 seconds), so never
   open an old one by hand. Restarting the emulator alone does not help if an old state is loaded.
 - Never build while the user's game is open: the ISO is written in place. Ask the user to close it; do not end their process.
   `play.sh` stops with a message if a weapon save is open already.
@@ -59,4 +59,4 @@ I J K L stick, S triangle, X circle, Z cross, A square, W is R, Q is L, Tab fast
 ## If a save fails
 
 `mod/tests/make_saves.py` (Portable 3rd: `make_saves_p3.py`, from the state `p3_gate_axe`) says which weapon type and quest it found. It starts from the state `school` of the test profile, turns to the page of
-the weapon and answers YES. A lost button press is the usual reason; `play.sh` tries a second time by itself.
+the weapon and answers YES. A lost button press is the usual reason; it tries three times by itself.

@@ -4,13 +4,13 @@
 # ///
 """The levels of the long sword (mod/src/long_sword.c): the spirit roundslash hits a Popo. About a minute.
     uv run mod/tests/long_sword_hits.py <port> [folder for pictures]
-Start from the save state `popo`. Its hunter has a Switch Axe and gets the type and the motions of a long sword."""
+Start from the save state `popo` of this build (mod/play.sh states; mod/tests/hits.sh does all). Its hunter has a Switch Axe and gets the type and the motions of a long sword."""
 import sys,asyncio; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *
 async def f(g):
     bad=0
     def check(ok,text):
         nonlocal bad; bad+=not ok; print('ok  ' if ok else 'FAIL',text)
-    assert await patch(g,True); x=await g.me(); popo=await Popo().start(g,x); await other_weapon(g,x,7,15,3404)
+    assert await current(g); x=await g.me(); popo=await Popo().start(g,x); await other_weapon(g,x,7,15,3404)
     await g.press('circle'); await asyncio.sleep(1)
     async def level(): return struct.unpack('<BBh',await g.rd(x+0x7C4,4))
     async def attack(): return struct.unpack('<H',await g.rd(x+0x420,2))[0]

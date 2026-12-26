@@ -1,9 +1,11 @@
 ---
 id: TASK-19
 title: Renew the old test states
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@tools-agent'
 created_date: '2026-12-26 07:22'
+updated_date: '2026-12-26 07:43'
 labels:
   - test
 milestone: m-3
@@ -34,3 +36,11 @@ The states popo and axe_quest hold code and motions from before. That already ca
 - [ ] #3 What was hard to find is in CLAUDE.md
 - [ ] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Explore the way from the start of the game (Continue) to a quest with Popo, by buttons
+2. mod/tests/make_states.py makes popo and axe_quest on the current build, called by mod/play.sh states
+3. The hit tests check that the state holds the current build (no loops() needed) and run from the new states
+<!-- SECTION:PLAN:END -->

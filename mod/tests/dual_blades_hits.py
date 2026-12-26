@@ -4,13 +4,13 @@
 # ///
 """The dual blades of Portable 3rd (mod/src/dual_blades.c) against a Popo: every move hits, and the demon gauge fills in demon mode only.
     uv run mod/tests/dual_blades_hits.py <port>
-Start from the save state `popo`. Its hunter has a Switch Axe and gets the type and the motions of dual blades."""
+Start from the save state `popo` of this build (mod/play.sh states; mod/tests/hits.sh does all). Its hunter has a Switch Axe and gets the type and the motions of dual blades."""
 import sys,asyncio; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *
 async def f(g):
     bad=0
     def check(ok,text):
         nonlocal bad; bad+=not ok; print('ok  ' if ok else 'FAIL',text,flush=True)
-    assert await patch(g,True); x=await g.me(); popo=await Popo().start(g,x); await other_weapon(g,x,6,220,3403)
+    assert await current(g); x=await g.me(); popo=await Popo().start(g,x); await other_weapon(g,x,6,220,3403)
     await g.press('circle'); await asyncio.sleep(1) # the state has a menu open
     s16=lambda b: struct.unpack('<h',b)[0]; gauge=lambda: g.rd(x+0x1140,2); arch=lambda: g.rd(x+0x7C4,1)
     async def mode(d,a,v):

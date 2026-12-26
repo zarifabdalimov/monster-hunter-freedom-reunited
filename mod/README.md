@@ -63,6 +63,9 @@ Each has a switch in `include/mod.h`.
   Needs `MOD_FAST_MINING`. Test: `mod/tests/free_tools.py`.
 - `MOD_CYAN_TEXT` (off): cyan text, the first test of the build.
 
+Tests of the whole: `mod/tests/hits.sh` (every weapon against a monster), `mod/tests/item_box.py` (weapons from the item box into a quest), both from save states
+that `mod/play.sh states` makes with the current build; `mod/play.sh saves` makes the save of every weapon (a minute).
+
 `mod/ppsspp-test.sh [iso] [state]` starts a PPSSPP with its own profile for the tests, and prints its pid and port.
 
 ## References

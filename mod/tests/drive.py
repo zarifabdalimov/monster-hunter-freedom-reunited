@@ -62,6 +62,29 @@ def ours(name):
                 k=H[h[6]][4]+struct.unpack_from("<I",b,o)[0]
                 if b[k:b.index(b"\0",k)]==name.encode(): return struct.unpack_from("<I",b,o+4)[0]
     raise KeyError(name)
+async def motion_file(g):
+    """where the motions of the hunter's weapon are in a quest: 7 tables {count, offset}; the attacks of the axe need more than 0x28 slots"""
+    at=None
+    for a in range(0x8A00000,0x9DB0000,0x100000):
+        b=await g.rd(a,0x100040)
+        for k in range(0,0x100000,16):
+            t=struct.unpack_from('<14I',b,k)
+            if t[1]==56 and t[3]==56+4*t[0] and t[5]==t[3]+4*t[2] and 0x28<t[8]<0x60 and t[9]==t[7]+4*t[6]: at=a+k
+    return at
+async def current(g,motions=6657):
+    """A state of `mod/play.sh states` holds the build itself: checks that and writes nothing. False: the state is older than the build."""
+    old=[]; names=[(await g.rd(a+32,32)).split(b"\0")[0].decode("latin1") for a in (0x9A5F200,0x9C19000)]
+    for a,b in build(True,names).items():
+        if a==0x9E00000: b=b[:ours_data()-a] # behind it: data, which the game has changed
+        if await g.rd(a,len(b))!=b: old.append(f'{a:x}')
+    f=(ROOT/f'build/new_files/{motions}.bin').read_bytes(); at=await motion_file(g) # the tables in front are changed by the game: standing and running in the cold
+    if not at or (await g.rd(at,len(f)))[0x540:]!=f[0x540:]: old.append(f'motions {motions}')
+    if old: print('FAIL the state is older than the build, make it again: mod/play.sh states. Different:',*old[:9])
+    return not old
+def ours_data():
+    """where the data of our code begins"""
+    b=(ROOT/"build/mod/hooked/extra.elf").read_bytes(); at,=struct.unpack_from("<I",b,32); size,n=struct.unpack_from("<2H",b,46)
+    return min(h[3] for h in (struct.unpack_from("<10I",b,at+size*k) for k in range(n)) if h[2]&3==3 and h[5]) # sections that can be written
 async def files(g):
     """The file tables of our ISO, over those in an older save state (also the files beyond the table, mod/src/files.c)."""
     import mhdata as M
@@ -70,14 +93,6 @@ async def files(g):
     q=await g.u32(0x89CC434); await g.wr(q+0x2AC0,h[:0x6840]); await g.wr(q+0x1140,h[0x6840:])
     first,=struct.unpack_from("<I",h,0x683C); more=(ROOT/"build/new_files/axe_files.raw").read_bytes()
     await g.wr(q+0x2AC0+4*39458,b"".join(struct.pack("<I",first+n) for n, in struct.iter_unpack("<I",more)))
-async def loops(g):
-    """In a state made in a quest the motions of the axe are in memory already: gives them the loops of our file (state `popo`)."""
-    sys.path.insert(0,str(ROOT/"mod/tools")); import motion as mo
-    b=(ROOT/"build/new_files/6657.bin").read_bytes(); c=b"".join([await g.rd(0x8800000+j*0x200000,0x200000) for j in range(12)]); n=0
-    for o in {o for t in mo.tables(b,False)[4:6] for o in t if o!=mo.NONE and struct.unpack_from("<I",b,o+12)[0]}:
-        j=c.find(b[o+20:o+320])
-        if j>=0: await g.wr(0x8800000+j-8,b[o+12:o+20]); n+=1
-    return n
 LENT=464 # record of the sword that the training quest lends
 async def lend(g,axe=1):
     """the training quest lends Switch Axe 1-71 of Portable 3rd instead of its sword; returns the model"""
@@ -128,12 +143,7 @@ async def monsters(g,m):
     return [a for a in (0x9000000+4*int(k) for k in o[ok]) if a!=m]
 async def other_weapon(g,x,kind,model,file):
     """in a quest with the Switch Axe: the hunter gets the type, model number and motions of another weapon, whose file is shorter"""
-    new=(ROOT/f'build/new_files/{file}.bin').read_bytes(); at=None
-    for a in range(0x8A00000,0x9DB0000,0x100000): # a motion file: 7 tables {count, offset}; the attacks of the axe need more than 0x28 slots
-        b=await g.rd(a,0x100040)
-        for k in range(0,0x100000,16):
-            t=struct.unpack_from('<14I',b,k)
-            if t[1]==56 and t[3]==56+4*t[0] and t[5]==t[3]+4*t[2] and 0x28<t[8]<0x60 and t[9]==t[7]+4*t[6]: at=a+k
+    new=(ROOT/f'build/new_files/{file}.bin').read_bytes(); at=await motion_file(g)
     assert at and len(new)<=(ROOT/'build/new_files/6657.bin').stat().st_size; await g.ws.send('{"event":"cpu.stepping"}'); await asyncio.sleep(.2)
     for k in range(0,len(new),0x10000): await g.wr(at+k,new[k:k+0x10000])
     await g.wr(x+0x1E8,bytes([kind])); await g.wr(x+0x534,struct.pack('<H',model)); await g.wr(x+0x7C4,bytes(4))

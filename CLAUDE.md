@@ -26,12 +26,14 @@ not only a line in this file; this file keeps what was found out.
   prints its pid and port. Never touch the user's own PPSSPP process, settings or saves.
 - **To let the user try something: `mod/play.sh [unite|3rd] <weapon>`** (skill `try-weapon`, command `/load-save`): a save state for each weapon, in a quest, of our
   build and of Portable 3rd (`build/saves`, `build/saves/3rd`). Start from the ones of Portable 3rd to film or measure a move of the original.
-- Test faster: save states in `build/ppsspp-test/states` (`quest`: in a quest; `popo`: with the axe near three Popo, menu open; `school`, `village`, `start`;
-  made on the build with sounds and icons: `axe_village`, `axe_quest`: the axe on the back, a Popo next to the hunter, 10 potions). A state
-  holds the code of that moment: use one from before the module is loaded, or write the new code into memory
-  (`mod/tests/drink_walk.py` does). Keys of the test profile: F2 save state, F4 load, F3 speed x10. They work only while
+- Test faster: save states in `build/ppsspp-test/states`. **`mod/play.sh states` makes `axe_village`, `popo`, `axe_quest` with the current build**, from the title of the game by
+  buttons (a minute): in the village, near three Popo with the menu open, next to a Popo with 10 potions; the axe is on the back. Older ones by hand: `quest`, `school`, `village`, `start`. A state
+  holds the code and the motions of its moment. `current(g)` in `drive.py` says if it is this build's (writes nothing); for an old one: `patch(g, True)`, `files(g)`, but the motions stay old.
+- **`mod/tests/hits.sh [weapon ..]`: the hit tests of all weapons** (`*_hits.py`) from the current `popo`, two at a time, 3 minutes; makes the states first when the ISO is newer.
+- Keys of the test profile: F2 save state, F4 load, F3 speed x10. They work only while
   its window has the focus. Without focus, through the debugger (`G.ask` in `mod/tests/drive.py`): `game.state.save {"path": ...}` (the file
   comes a moment later), `game.state.load`, `game.speed.set {"percent": 300}`. Teleport by writing the position; put items in the bag through memory.
+- `PROFILE=<name> mod/ppsspp-test.sh …`: a copy of the test profile, `build/<name>`, with its own game save. Use it for everything that may save.
 - PPSSPP gives a screenshot only while the CPU is paused (`shot` does it). `cpu.resume` has no reply.
 
 ## Hard rules
@@ -287,11 +289,17 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 
 ## Village (lobby_task), for tests
 
+- `mod/tests/village.py` goes by buttons from the title into the village, the house, the box, to the chief, out of the gate, into the first area, and gives a quest up.
+  Loading and talks at speed 300; it waits for states, not times. A villager or a menu has the buttons while bit 2 of `D_089CC438` + 0x6B474 is set.
+- The number of the quest (+0x6AF12) is there as soon as its paper is shown, also when it is declined. The first talk with the chief ends without a quest.
+- House: box at (2100, 0, 1300), door (2410, 0, 1200), both square. Box, Change Equipment: 1 Change Equipment, 2 Equipment Set, 4 Reg Curr Equip. The game save owns one weapon of each type.
+
 - Talk with cross, enter with square. The hunter is `*(0x09A4F088)` there too, villagers have the same first members.
   House door (10270, -217, 11420), smith (11293, -688, 9732), **cat that sells weapons** (11411, -590, 9903): stand at
   (11340, -690, 9985) with the angle to (11511, 9860), or the smith answers. Chief (10394, -781, 8487), gate (11000, 0, 12400).
 - Equipment in the box: from `D_089CC438` + 0x548, 12 bytes each {1, kind, u16 record, ..}; worn: +0x60 and again +0x4C0. **Writing the worn weapon is not enough**: the
-  village has loaded its model, and the quest keeps it. Two blades with the model of an axe stop the game. Change it in the house (closed while a quest is taken).
+  village has loaded its model, and the quest keeps it. Two blades with the model of an axe stop the game: the second blade has no bones (+0x1094 is 0), which `func_09A96638` reads, then
+  it jumps to a wrong address. Only a test can do that. Through the box and the equipment sets every type starts its quest, also after the axe and back: `mod/tests/item_box.py`.
 - Money: `D_089CC438` + 0x696F0. The quests of the training school lend their weapon (record 464), those of the chief do not.
 - The game save of the test profile (Continue) has a hunter with the Switch Axe.
 
