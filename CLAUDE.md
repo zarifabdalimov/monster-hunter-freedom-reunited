@@ -432,6 +432,13 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Cost: about 0.1-0.2 ms a tick in a discharge, 80 particles at once keep 30 pictures a second (33.4 ms). Test: `mod/tests/switch_axe_effects.py <port> moves` (`school`), `area` (`axe_quest`).
 - Not done: extra sparks of the element blasts, P3's smaller blast (0.8), other weapons.
 
+## The camera (`MOD_FREE_CAMERA` in `include/mod_camera.h`, `mod/src/camera.c`)
+
+- `D_089CBBE4` has six cameras of 0x1A0 bytes from +0xB0 (place +0, target +0x10); the one behind the hunter is `func_08886E50`, for bow and bowguns while they aim `func_088883C0`.
+  The view (0 highest .. 4 lowest) is the byte +0x14 of the object. Rows of 0x20 bytes {.., +4 height, +8 distance, +0x10 height of the target, +0x18 least distance to the ground}: `D_08933AE0`, or
+  the area's own at `*(+0xA90)` + 0x20 if its byte 2 is 0; view 0 is row 5. D-pad of this camera: +0x124 held, +0x126 pressed (0x10 up, 0x40 down, 0x20 and 0x80 sides); option up/down turned round: `*D_089CC438` + 0x6ADE1.
+- Ours fills rows 1-5 with a blend and lets the game do the rest (walls, ground, smoothing). The village never runs this camera.
+
 ## Icons (`mod/src/axe_icon.c`)
 
 - Sprites: `D_089391A8`, 0x20F of 12 bytes {u, v, w, h, texture (0x8000 | sheet), palette (11 white)}; 15 functions read it. Its sheets 0-3 are

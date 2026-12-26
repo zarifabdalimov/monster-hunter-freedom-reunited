@@ -85,6 +85,8 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   the sword goes up a level: white, yellow, red, with 5, 10 and 20 percent more attack for 300, 180 and 60 seconds; the line around the gauge
   shows it. Triangle + circle after an attack with the stick to the side: side fade slash, then circle for a thrust.
   Tests: `mod/tests/long_sword.py`, `long_sword_hits.py`.
+- `MOD_FREE_CAMERA` (on, `include/mod_camera.h`). Up and down on the D-pad tilt the camera for as long as they are held, and it stays where they are let go, instead of
+  five fixed views. From 66 degrees down to 28 degrees up (the game: 43 and 18). Not in the village, which has fixed cameras. Test: `mod/tests/camera.py`.
 - `MOD_HAMMER` (on). All moves are those of Portable 3rd. Triangle three times: two chops and the big upswing; circle, triangle, triangle: the same with
   a swing first. R during a combo (after the swing, the second chop, the upswing) starts a charge out of it. After the first charge: circle for a swing, triangle for
   a side blow, which goes on with both; after the second: a swing. While running, the third charge is a spin that the stick steers; triangle ends it with an upswing.
