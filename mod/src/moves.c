@@ -9,6 +9,9 @@ static const Weapon *weapons[13] = {
 #if MOD_HAMMER
     [2] = &hammer,
 #endif
+#if MOD_LANCE
+    [3] = &lance,
+#endif
 #if MOD_DUAL_BLADES
     [6] = &dual_blades,
 #endif

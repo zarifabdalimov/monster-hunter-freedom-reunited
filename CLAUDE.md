@@ -268,6 +268,17 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - R and circle pressed together for only 1-2 ticks give a plain shell, in P3, too. A test holds them 3 ticks or more.
 - Motion file too long: `THIN` in `new_moves.py` leaves out keys that change nothing one can see.
 - Hammer done (`MOD_HAMMER`), see "The hammer" below. Its charge is the game's own: levels, times, walking and stamina are the same in both games.
+- Lance done (`MOD_LANCE`, `mod/src/lance.c`; P3 `we03` file 1434, motions 1413; FU type 3, motions 3400): P3's motion 1:n lies in slot 0x20 + n, `M(n)`.
+  Its lists: 0x9E4C870.. (22 bytes), blends and frames 0x9E4B8D0 (0x20 each) and 0x9E4D71C.., the blow on the shield 0x9CF4F74 of its game_task, the pushed hunter 0x9D15A1C.
+  FU's functions: buttons in the guard `func_09AA8F10`, holding it `func_09A8DB90`, steps `func_09AA4170` (0x6B-0x6E), a guarded blow `func_09A6CA90`, pushed back
+  `func_09A8D1C0`, the charge `func_09BA71F8` (stays; we only change what buttons it sees). Whether a blow is guarded: `func_09A6C868`: flag 0x8000 (`set_flags`), 75 stamina, from the front.
+  P3's stamina numbers are twice those of FU. In P3 the shield accepts only the counter while it goes up (motion 1005), the rest from 1006.
+- **Make a blow on the shield without a monster**: stop the CPU, write type 1 to `+0x3CA`, damage `+0x3B8`, strength `+0x3CC` (below 40 light, 50 and more throws back), angle `+0x360` = own
+  angle + 0x8000, 1 to `+0x285`. P3: `+0x1FE`, `+0x1EC`, `+0x14F1`, angle `+0x14F2` = own angle (no turn), `+0x21D`. Stamina: FU `+0x55A`, maximum `+0x62E` (it sinks with
+  time: old states fail to guard); P3 `+0x510` float, maximum `+0xBBA`. A Popo attacks only after it was hurt.
+- **Trap: `play_motion` of the motion that plays already, with a blend, inside one action** puts the hunter back by what it had travelled. Use blend 0 there.
+- **Trap: to test a switch at 0, start from `school`**: `patch` writes only units that differ from the original, so hooks of a switch that is off now stay in an older state and jump into nothing.
+- Missing on the lance: effects (yellow glow of the strong counter, ring of the shield), P3's own sounds of shield and sweep (6, 10, 64, 66: the nearest of FU instead).
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,
@@ -275,7 +286,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   functions that set arguments and jump), a table of sounds by motion - 1002, rows of attacks (28 bytes: first frame, length, power,
   ..; the code counts them from 1), lists of what follows: 22 bytes {group, action, flags, code, 3 arguments, condition, from, to, early}, ends with 0xFF.
   Codes: 0x19 a button (numbers are set in the function near 0x9E47300), 0x16 a held button, 0x8000: with a condition (0x20-0x22: the gauge has enough).
-- P3 motions with no like in FU: great sword 13, sword and shield 8, hammer 14, lance 15, gunlance 13 (all done), bow 1, dual blades 18, horn 23, bowguns 28.
+- P3 motions with no like in FU: great sword 13, sword and shield 8, hammer 14, lance 15 (1:13 is used by nothing), gunlance 13 (all done), bow 1, dual blades 18, horn 23, bowguns 28.
 - FU: attack of the hunter `func_088D8ED4` (+0x420, every frame), not `func_088D8DF4` (points of skills). A weapon's actions: `func_09A8ADB8` by
   type, long sword `func_09BAAEF8`, what follows `func_09BAD8E8(p, from, button, only ask)`; a hit fills the gauge with `func_09BAE1F8`.
 - Tests: buttons in the stop of a blow are lost; tap L before a move that depends on the stick, the camera turns after a teleport.

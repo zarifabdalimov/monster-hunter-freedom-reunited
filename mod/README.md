@@ -97,6 +97,11 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   Hold R and press circle in a combo: a charged shell, stronger. Triangle after a quick reload, after two stabs or after a down slash in a combo
   (triangle and circle): the slam. After the slam: circle fires all shells at once (full burst), triangle and circle start wyvern fire, cross hops away.
   Guard and circle reload all shells, as before. Tests: `mod/tests/gunlance.py`, `gunlance_hits.py`.
+- `MOD_LANCE` (on). The buttons of Portable 3rd: triangle + circle is a sweep, alone or between the thrusts; the charge is SELECT, or both buttons
+  while R is held, and ends with triangle or circle (thrust) or cross (stop). R + circle: the counter stance. A blow on the shield becomes a thrust, with
+  the stick the middle one; let R go for a weak thrust, hold it two seconds for a strong one. In the guard: triangle pokes, with the stick the hunter runs
+  behind the shield, then triangle strikes with it and again triangle thrusts; cross steps. Attacks also start out of a step.
+  Tests: `mod/tests/lance.py <port> combos|guard|sounds` (`school`), `lance_hits.py <port> attacks|charge|guard|counter` (`popo`, a fresh start for each).
 
 ## Switch Axe of Portable 3rd
 

@@ -3,7 +3,7 @@
 /* Weapons whose moves are tables, as Portable 3rd has them: what an action shows, when it hits, what may follow. */
 #include "moves.h"
 
-enum { TRI = 1, CIR = 2, BOTH = 4, KEY_R = 8, ANY = 7, LEFT = 0x10, AHEAD = 0x20, HOLD_R = 0x40, HELD_R = 0x80 }; /* buttons; and: with the stick to
+enum { TRI = 1, CIR = 2, BOTH = 4, KEY_R = 8, ANY = 7, LEFT = 0x10, AHEAD = 0x20, HOLD_R = 0x40, HELD_R = 0x80, SEL = 0x100 }; /* buttons; and: with the stick to
     the left, far ahead, with R held. HELD_R: R held is enough, without a button */
 enum { NEVER = 0xFF };
 
@@ -16,7 +16,7 @@ enum { EARLY = 0x80 };
 /* What may follow: the first line that fits counts. The button must come between `from - early` and `to`, the action starts at
  * `from`. mode: bits of which the weapon must have one, 0: always. turn: how far it turns to the stick at once, in units of 256 (0x40 is
  * a quarter), NO_TURN: it does not turn at all; 0: as the attacks of this game do. */
-typedef struct Link { u8 list, key, mode, action, from, to, early, turn; } Link;
+typedef struct Link { u8 list; u16 key; u8 mode, action, from, to, early, turn; } Link;
 enum { NO_TURN = 1 };
 /* from when the hunter can roll out of a list, and dash if the weapon can (0: not); a cross so many frames before counts, too */
 typedef struct Exit { u8 roll, dash, early, to; } Exit;
@@ -43,6 +43,7 @@ typedef struct Combo {
 
 void combo_step(const Combo *c, Hunter *p);                  /* the action that runs, every frame */
 s32 combo_follow(const Combo *c, Hunter *p, s32 list);       /* what a button starts now, by a list; 1: something */
+void combo_begin(Hunter *p);                                 /* an action of the game begins that calls combo_follow() */
 s32 combo_stance(const Combo *c, Hunter *p, s32 list);       /* standing or running: what a button starts; 1: something */
 s32 combo_sounds(const Combo *c, Hunter *p);
 void combo_start(const Combo *c, Hunter *p, s32 n);

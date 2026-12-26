@@ -9,7 +9,8 @@
 #define MOD_DUAL_BLADES 1 /* all moves of Portable 3rd, the demon gauge, archdemon mode, the dash */
 #define MOD_GUNLANCE 1    /* quick reload, charged shells, the slam, full burst, wyvern fire after the slam */
 #define MOD_HAMMER 1      /* all moves of Portable 3rd; a charge out of a combo, side blow, attacks after the charged ones */
+#define MOD_LANCE 1       /* sweep, counter thrust, guard advance and shield attack, steps out of the guard, the buttons of Portable 3rd */
 
-#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD || MOD_DUAL_BLADES || MOD_GUNLANCE || MOD_HAMMER)
+#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD || MOD_DUAL_BLADES || MOD_GUNLANCE || MOD_HAMMER || MOD_LANCE)
 
 #endif

@@ -42,6 +42,12 @@ extern s32 func_088D6A1C(void *hunter, s32 skill);
 #define has_skill func_088D6A1C
 extern void func_09A6A1D0_game_task(void *hunter, s32);
 #define add_stamina func_09A6A1D0_game_task
+extern void func_09A6A270_game_task(void *hunter, s32); /* what running or the charge of the lance takes, negative */
+#define use_stamina func_09A6A270_game_task
+extern void func_08865A64(void *hunter, s32 flags); /* 0x8000: the hunter guards; the next action clears them */
+#define set_flags func_08865A64
+extern s32 func_09A8B190_game_task(void *hunter); /* a step of the lance to where the stick points; 1: it started */
+#define step_out func_09A8B190_game_task
 extern void func_09A6A498_game_task(void *hunter, s32); /* what a roll or a dash takes, negative */
 #define roll_stamina func_09A6A498_game_task
 extern void func_09A8B618_game_task(void *hunter, s32 ticks); /* skills change it */
@@ -52,6 +58,8 @@ extern void func_09B62E48_game_task(void *attacks, void *hunter, s32 row, s32); 
 #define make_attack func_09B62E48_game_task
 extern s32 func_09A8B550_game_task(void *hunter, s32 action); /* 1: the blade bounced off and that action starts */
 #define bounced func_09A8B550_game_task
+extern s32 func_09A8B4D0_game_task(void *hunter, s32 action); /* the same for the lance, which never sticks */
+#define lance_bounced func_09A8B4D0_game_task
 extern void func_09BADFF8_game_task(void *hunter, s32, s32, s32, s32); /* start an attack, turning with the stick */
 #define start_turning func_09BADFF8_game_task
 extern s32 func_09BAE130_game_task(void *hunter); /* long sword: the blade bounces off */
