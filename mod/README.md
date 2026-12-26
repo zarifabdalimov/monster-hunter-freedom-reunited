@@ -102,6 +102,11 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   the stick the middle one; let R go for a weak thrust, hold it two seconds for a strong one. In the guard: triangle pokes, with the stick the hunter runs
   behind the shield, then triangle strikes with it and again triangle thrusts; cross steps. Attacks also start out of a step.
   Tests: `mod/tests/lance.py <port> combos|guard|sounds` (`school`), `lance_hits.py <port> attacks|charge|guard|counter` (`popo`, a fresh start for each).
+- `MOD_SWORD_SHIELD` (on). All moves are those of Portable 3rd. Triangle: three slashes. Circle: side slash and back slash; with the stick: a blow
+  with the shield and one with its back, which stun. The spinning slash is on SELECT, and in a combo also on both buttons or on circle with the
+  stick back. Both buttons: the new jump slash; after it triangle or circle for a lunge, or R and square to use an item with the sword in
+  the hand. Triangle in the guard or late in a side hop: the lunge at once.
+  Tests: `mod/tests/sword_shield.py`, `sword_shield_hits.py`, `sword_shield_sound.py`.
 
 ## Switch Axe of Portable 3rd
 

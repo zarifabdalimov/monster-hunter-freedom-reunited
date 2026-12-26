@@ -12,6 +12,9 @@ static const Weapon *weapons[13] = {
 #if MOD_LANCE
     [3] = &lance,
 #endif
+#if MOD_SWORD_SHIELD
+    [4] = &sword_shield,
+#endif
 #if MOD_DUAL_BLADES
     [6] = &dual_blades,
 #endif
@@ -63,6 +66,16 @@ static void h_fill(Hunter *p, s16 add) {
     const Weapon *w = of(p);
     if (!w || !w->fill || !w->fill(p, add)) ORIG(func_09BAE1F8_game_task)(p, add);
 }
+
+/* a guarded blow of middle (0) or great strength (1) pushes the hunter back */
+extern void func_09A8D1C0_game_task(Hunter *, s32);
+static void h_pushed(Hunter *p, s32 strong);
+HOOK("game_task", func_09A8D1C0_game_task, h_pushed);
+static void h_pushed(Hunter *p, s32 strong) {
+    const Weapon *w = of(p);
+    if (!w || !w->pushed || !w->pushed(p, strong)) pushed_as_before(p, strong);
+}
+void pushed_as_before(Hunter *p, s32 strong) { ORIG(func_09A8D1C0_game_task)(p, strong); }
 
 /* sin by its series */
 f32 sine_of(s32 a) {

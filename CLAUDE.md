@@ -279,6 +279,17 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - **Trap: `play_motion` of the motion that plays already, with a blend, inside one action** puts the hunter back by what it had travelled. Use blend 0 there.
 - **Trap: to test a switch at 0, start from `school`**: `patch` writes only units that differ from the original, so hooks of a switch that is off now stay in an older state and jump into nothing.
 - Missing on the lance: effects (yellow glow of the strong counter, ring of the shield), P3's own sounds of shield and sweep (6, 10, 64, 66: the nearest of FU instead).
+- Sword and shield done (`MOD_SWORD_SHIELD`, with `combo.h`). `we01`: rows 0x9E49C80 (28 bytes), shapes 0x9E49F04 (those of FU), steps 0x9E49FAC (6 bytes), what follows
+  0x9E4A1B8-0x9E4A9AC. New motions lie in free slots 0x12-0x1E, the old ones stay: with the switch at 0 the weapon is the original without other files.
+  Traps, for the next weapons too:
+  - **The first frame of a row is a frame of the motion in P3, in FU it counts from when the attack is made.**
+  - An action of ours begins two ticks (4 frames) after it is asked for, in P3 at once: `from` and `early` of a link are 4 less than those of P3, `to` 2 less.
+  - P3 revised old motions a little (1, 2, 6): compare the travel before an old one is kept. `turn_with_stick` does not turn the hunter, `face_stick` does.
+  - The game's own actions 0-12 (`ours[]`) start from the sheath, the guard and a hop; the hop (group 0, 0x31, 0x32) keeps its triangle in `unk1D6`.
+  - Row of FU: byte 9 is the kind of blow (1 blunt, 2 cut), byte 10 the shape, byte 20 the stun. At a hit 0x09C44C48 adds stun * percent of the zone (its byte 9) / 100
+    to the monster's `+0x394`. A Popo has 0 percent. Bytes 21, 22: the late part of a swing is weaker.
+  - Item with the sword in the hand: `use_tool(p, 2)`, `use_item(p, 0)`, then bit 0 of `+0x674`. A guarded blow of middle strength: `func_09A8D1C0`.
+  - Tests: save state `quest` has a sword and shield and runs the unmodified code, too (`patch(g, False)`); `school` does not.
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,
@@ -289,6 +300,8 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - P3 motions with no like in FU: great sword 13, sword and shield 8, hammer 14, lance 15 (1:13 is used by nothing), gunlance 13 (all done), bow 1, dual blades 18, horn 23, bowguns 28.
 - FU: attack of the hunter `func_088D8ED4` (+0x420, every frame), not `func_088D8DF4` (points of skills). A weapon's actions: `func_09A8ADB8` by
   type, long sword `func_09BAAEF8`, what follows `func_09BAD8E8(p, from, button, only ask)`; a hit fills the gauge with `func_09BAE1F8`.
+- Tests with a Popo: it turns by 45 degrees within one attack and single blows then miss; `Popo.still()` holds place and direction in ONE write (two more requests in that loop made the buttons too late).
+- One function, one `HOOK`: a second weapon that needs the same one gets a member in `Weapon` (as `pushed`).
 - Tests: buttons in the stop of a blow are lost; tap L before a move that depends on the stick, the camera turns after a teleport.
 
 ## The hammer (`mod/src/hammer.c`, P3 `we02`, base 0x9E46F80)

@@ -3,7 +3,7 @@
 /* Weapons whose moves are tables, as Portable 3rd has them: what an action shows, when it hits, what may follow. */
 #include "moves.h"
 
-enum { TRI = 1, CIR = 2, BOTH = 4, KEY_R = 8, ANY = 7, LEFT = 0x10, AHEAD = 0x20, HOLD_R = 0x40, HELD_R = 0x80, SEL = 0x100 }; /* buttons; and: with the stick to
+enum { TRI = 1, CIR = 2, BOTH = 4, KEY_R = 8, ANY = 7, LEFT = 0x10, AHEAD = 0x20, HOLD_R = 0x40, HELD_R = 0x80, SELECT = 0x100 }; /* buttons; and: with the stick to
     the left, far ahead, with R held. HELD_R: R held is enough, without a button */
 enum { NEVER = 0xFF };
 
@@ -20,7 +20,7 @@ typedef struct Link { u8 list; u16 key; u8 mode, action, from, to, early, turn; 
 enum { NO_TURN = 1 };
 /* from when the hunter can roll out of a list, and dash if the weapon can (0: not); a cross so many frames before counts, too */
 typedef struct Exit { u8 roll, dash, early, to; } Exit;
-enum { SOUND, SWING, SLIDE, STEP, SHOUT };                                       /* SWING: one of two, id: chances n << 4 | m */
+enum { SOUND, SWING, SLIDE, STEP, SHOUT, VOICE };                                /* SWING: one of two, id: chances n << 4 | m; VOICE: number 0x23 + n, n << 4 | chance of 8 */
 typedef struct Noise { u8 slot, frame, kind, id; } Noise;
 
 typedef struct Combo {

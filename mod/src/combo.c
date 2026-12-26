@@ -17,7 +17,7 @@ static s32 key(Hunter *p) {
     s32 k = *(u32 *)((char *)p + 0x1120), held = *(u32 *)&p->unk480 >> 12 & 3, fresh = held & ~ST(p)->held;
     ST(p)->held = held;
     if (k == 0 && fresh && ((u8 *)p)[0x46A]) k = held == 3 ? 3 : fresh == 1 ? 2 : 1;
-    return (k == 1 ? CIR : k == 2 ? TRI : k == 3 ? BOTH : 0) | (p->unk484 & 0x200 ? KEY_R : 0) | (p->unk484 & 1 ? SEL : 0)
+    return (k == 1 ? CIR : k == 2 ? TRI : k == 3 ? BOTH : 0) | (p->unk484 & 0x200 ? KEY_R : 0) | (p->unk484 & 1 ? SELECT : 0)
         | (*(u32 *)&p->unk480 & 0x200 ? HELD_R : 0);
 }
 
@@ -32,7 +32,7 @@ static s32 held(Hunter *p) {
 }
 
 static s32 fits(const Link *l, s32 k, s32 with, s32 mode) {
-    return l->key & k & (ANY | KEY_R | HELD_R | SEL) && !(l->key & (LEFT | AHEAD | HOLD_R) & ~with) && (!l->mode || l->mode & mode);
+    return l->key & k & (ANY | KEY_R | HELD_R | SELECT) && !(l->key & (LEFT | AHEAD | HOLD_R) & ~with) && (!l->mode || l->mode & mode);
 }
 
 void combo_start(const Combo *c, Hunter *p, s32 n) {
@@ -157,6 +157,7 @@ s32 combo_sounds(const Combo *c, Hunter *p) {
         case SLIDE: slide_at(p, s->frame, s->id); break;
         case STEP: step_at(p, s->frame, s->id); break;
         case SHOUT: shout_at(p, s->frame, s->id); break;
+        case VOICE: if (PASSES(p, s->frame)) sound_at(p, s->frame, ANY_OF(0x23 + (s->id >> 4), s->id & 15, 0, 0), 0); break;
         }
     }
     return found;

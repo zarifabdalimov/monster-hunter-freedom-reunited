@@ -85,7 +85,7 @@ def main():
         spare = [k for k in range(0, len(sizes) - 1, 2) if sizes[k] < d.count and sizes[k + 1] == (d.toc[sizes[k] + 1] - d.toc[sizes[k]]) * SECTOR]
         tail, moved = toc[-1], {}
         switches = (build.parents[1] / "include/mod_moves.h").read_text()
-        off = [n for n, name in ((3397, "GREAT_SWORD"), (3399, "HAMMER"), (3400, "LANCE"), (3403, "DUAL_BLADES"), (3404, "LONG_SWORD"), (3406, "GUNLANCE")) if f"#define MOD_{name} 0" in switches]
+        off = [n for n, name in ((3397, "GREAT_SWORD"), (3399, "HAMMER"), (3400, "LANCE"), (3401, "SWORD_SHIELD"), (3403, "DUAL_BLADES"), (3404, "LONG_SWORD"), (3406, "GUNLANCE")) if f"#define MOD_{name} 0" in switches]
         for f in sorted(folder.glob("*.bin"), key=lambda f: int(f.stem)):
             i = int(f.stem)
             if i >= d.count or i in off: continue # a weapon as it was needs its old motions

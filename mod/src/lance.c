@@ -57,12 +57,12 @@ static const Blow hits[] = {
     { FINISH, 0, R_FINISH }, { STRONG, 0, R_STRONG }, { SHIELD, 0, R_SHIELD },
 };
 
-#define CHARGES(list, from, to, early) { list, BOTH | HOLD_R, 0, CHARGE, from, to, early }, { list, SEL, 0, CHARGE, from, to, early }
+#define CHARGES(list, from, to, early) { list, BOTH | HOLD_R, 0, CHARGE, from, to, early }, { list, SELECT, 0, CHARGE, from, to, early }
 #define COUNTERS(list, from, to) { list, CIR | HOLD_R, 0, COUNTER, from, to, 0 }
 #define THRUSTS(list, both, cir, tri, from, to, early) \
     { list, BOTH, 0, both, from, to, early }, { list, CIR, 0, cir, from, to, early }, { list, TRI, 0, tri, from, to, early }
 static const Link links[] = {
-    COUNTERS(L_STAND, 0, 0), { L_STAND, SEL, 0, CHARGE, 0, 0, 0 }, THRUSTS(L_STAND, SWEEP, HIGH, MID, 0, 0, 0),
+    COUNTERS(L_STAND, 0, 0), { L_STAND, SELECT, 0, CHARGE, 0, 0, 0 }, THRUSTS(L_STAND, SWEEP, HIGH, MID, 0, 0, 0),
     CHARGES(L_FIRST, 36, 62, 0), COUNTERS(L_FIRST, 36, 62), THRUSTS(L_FIRST, SWEEP2, HIGH2, MID2, 36, 62, 0),
     CHARGES(L_SECOND, 36, 62, 0), COUNTERS(L_SECOND, 36, 62), THRUSTS(L_SECOND, SWEEP3, HIGH3, MID3, 36, 62, 0),
     CHARGES(L_THIRD, 36, 62, 0),
@@ -70,7 +70,7 @@ static const Link links[] = {
     CHARGES(L_SWEEP, 60, 80, 0), COUNTERS(L_SWEEP, 60, 80), { L_SWEEP, CIR, 0, SWEEP_HIGH, 60, 80, 0 }, { L_SWEEP, TRI, 0, SWEEP_MID, 60, 80, 0 },
     CHARGES(L_SWEEP2, 60, 80, 0), COUNTERS(L_SWEEP2, 60, 80), { L_SWEEP2, CIR, 0, SWEEP_HIGH2, 60, 80, 0 }, { L_SWEEP2, TRI, 0, SWEEP_MID2, 60, 80, 0 },
     CHARGES(L_SWEEP3, 60, 80, 0), CHARGES(L_POKE, 18, 28, 10),
-    THRUSTS(L_FINISH, SWEEP_NEXT, HIGH, MID, 72, 102, 0), { L_FINISH, SEL, 0, CHARGE, 72, 102, 0 },
+    THRUSTS(L_FINISH, SWEEP_NEXT, HIGH, MID, 72, 102, 0), { L_FINISH, SELECT, 0, CHARGE, 72, 102, 0 },
     { L_REBOUND, ANY, 0, FINISH, 84, 86, 84 }, { L_BOUNCE, ANY, 0, BOUNCE_MID, 42, 46, 30 },
     CHARGES(L_GUARD, 0, 0, 0), COUNTERS(L_GUARD, 0, 0), { L_GUARD, TRI | HOLD_R, WITH_STICK, ADVANCE, 0, 0, 0 }, { L_GUARD, TRI | HOLD_R, 0, POKE, 0, 0, 0 },
     { L_ADVANCE, TRI, 0, SHIELD, 36, 46, 20 }, { L_SHIELD, TRI, 0, SHIELD_MID, 32, 52, 0 },
@@ -237,20 +237,16 @@ static void h_guarded(Hunter *p) {
 
 /* A strong blow pushes the hunter back: slower and longer than here, and out of the counter stance with a motion of its own.
  * all: the motion once, else it jumps to its end in two places (without a blend, or he would be put back by what the motion had travelled). */
-extern void func_09A8D1C0_game_task(Hunter *, s32);
-static void h_pushed(Hunter *p, s32 all);
-HOOK("game_task", func_09A8D1C0_game_task, h_pushed);
-static void h_pushed(Hunter *p, s32 all) {
+static s32 pushed(Hunter *p, s32 all) {
     enum { PUSHED = 0x587 };
     f32 f = p->unk80.unk10[0].unk0, z = 0;
-    if (!is_type(p, TYPE)) { ORIG(func_09A8D1C0_game_task)(p, all); return; }
     if (p->unk1D5 == 0) {
-        ORIG(func_09A8D1C0_game_task)(p, all);
+        pushed_as_before(p, all);
         p->unk1D6 = p->unk1D7 = 0;
         set_move(p, 0, 0, 0);
         play_motion(p, all && L(p)->hop ? M(0x19) : PUSHED, 0, 0);
         L(p)->hop = 0;
-        return;
+        return 1;
     }
     if (all && !AT(p, 90)) z = -10 * sine_of(0x4000 - (s32)(f / 104 * 0x4000));
     if (!all && !AT(p, 30)) z = -15 * sine_of(0x4000 - (s32)(f / 32 * 0x4000));
@@ -258,9 +254,10 @@ static void h_pushed(Hunter *p, s32 all) {
     if (!PLAYING(p)) start_action(p, 2, 0xC, 0);
     else if (!all && !p->unk1D6 && AT(p, 34)) { p->unk1D6 = 1; play_motion(p, PUSHED, 0, 0x32); }
     else if (!all && !p->unk1D7 && AT(p, 60)) { p->unk1D7 = 1; play_motion(p, PUSHED, 0, 0x54); }
+    return 1;
 }
 
 static s32 sounds(Hunter *p) { return combo_sounds(&combo, p); }
 
-const Weapon lance = { { rows, 0 }, sizeof rows / sizeof *rows, 0, sounds, 0, 0, action, drawn };
+const Weapon lance = { { rows, 0 }, sizeof rows / sizeof *rows, 0, sounds, 0, 0, action, drawn, .pushed = pushed };
 #endif

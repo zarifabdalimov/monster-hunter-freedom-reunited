@@ -24,7 +24,7 @@ extern s32 func_09A8AF58_game_task(void *hunter); /* the hunter may start someth
 #define may_act func_09A8AF58_game_task
 extern s32 func_09A8B000_game_task(void *hunter); /* roll out of an attack, if cross is pressed; 1: it did */
 #define roll_out func_09A8B000_game_task
-extern void func_09A8BB90_game_task(void *hunter);
+extern void func_09A8BB90_game_task(void *hunter); /* it only puts a flag and a speed back: an attack does not turn, face_stick does */
 #define turn_with_stick func_09A8BB90_game_task
 extern void func_09A8B478_game_task(void *hunter); /* look at once where the stick points */
 #define face_stick func_09A8B478_game_task
@@ -50,6 +50,10 @@ extern s32 func_09A8B190_game_task(void *hunter); /* a step of the lance to wher
 #define step_out func_09A8B190_game_task
 extern void func_09A6A498_game_task(void *hunter, s32); /* what a roll or a dash takes, negative */
 #define roll_stamina func_09A6A498_game_task
+extern void func_09AA6D70_game_task(void *hunter, s32); /* gather with the item, if it is a tool */
+#define use_tool func_09AA6D70_game_task
+extern void func_09AA7480_game_task(void *hunter, s32); /* use the item that is chosen */
+#define use_item func_09AA7480_game_task
 extern void func_09A8B618_game_task(void *hunter, s32 ticks); /* skills change it */
 #define cannot_be_hit func_09A8B618_game_task
 
