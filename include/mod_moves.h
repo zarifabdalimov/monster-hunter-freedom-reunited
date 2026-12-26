@@ -8,7 +8,8 @@
 #define MOD_LONG_SWORD 1  /* spirit roundslash, the three levels of the spirit gauge, side fade slash */
 #define MOD_DUAL_BLADES 1 /* all moves of Portable 3rd, the demon gauge, archdemon mode, the dash */
 #define MOD_GUNLANCE 1    /* quick reload, charged shells, the slam, full burst, wyvern fire after the slam */
+#define MOD_HAMMER 1      /* all moves of Portable 3rd; a charge out of a combo, side blow, attacks after the charged ones */
 
-#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD || MOD_DUAL_BLADES || MOD_GUNLANCE)
+#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD || MOD_DUAL_BLADES || MOD_GUNLANCE || MOD_HAMMER)
 
 #endif

@@ -85,6 +85,10 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   the sword goes up a level: white, yellow, red, with 5, 10 and 20 percent more attack for 300, 180 and 60 seconds; the line around the gauge
   shows it. Triangle + circle after an attack with the stick to the side: side fade slash, then circle for a thrust.
   Tests: `mod/tests/long_sword.py`, `long_sword_hits.py`.
+- `MOD_HAMMER` (on). All moves are those of Portable 3rd. Triangle three times: two chops and the big upswing; circle, triangle, triangle: the same with
+  a swing first. R during a combo (after the swing, the second chop, the upswing) starts a charge out of it. After the first charge: circle for a swing, triangle for
+  a side blow, which goes on with both; after the second: a swing. While running, the third charge is a spin that the stick steers; triangle ends it with an upswing.
+  Triangle while running with the hammer on the back is the side blow. Tests: `mod/tests/hammer.py`, `hammer_hits.py`.
 - `MOD_DUAL_BLADES` (on). All moves are those of Portable 3rd. R: demon mode, which uses up stamina; there triangle, circle and both buttons
   are the fast attacks, and hits fill the gauge. A full gauge starts archdemon mode (a line around the gauge): longer combos and with
   triangle + circle a short demon dance also without demon mode, each for a part of the gauge. In both modes cross during an attack is a dash.

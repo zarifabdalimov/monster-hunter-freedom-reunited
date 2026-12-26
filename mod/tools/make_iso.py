@@ -84,9 +84,11 @@ def main():
         # list names it: list the file and the one before it, in place of entries that say nothing new.
         spare = [k for k in range(0, len(sizes) - 1, 2) if sizes[k] < d.count and sizes[k + 1] == (d.toc[sizes[k] + 1] - d.toc[sizes[k]]) * SECTOR]
         tail, moved = toc[-1], {}
+        switches = (build.parents[1] / "include/mod_moves.h").read_text()
+        off = [n for n, name in ((3397, "GREAT_SWORD"), (3399, "HAMMER"), (3403, "DUAL_BLADES"), (3404, "LONG_SWORD"), (3406, "GUNLANCE")) if f"#define MOD_{name} 0" in switches]
         for f in sorted(folder.glob("*.bin"), key=lambda f: int(f.stem)):
             i = int(f.stem)
-            if i >= d.count: continue
+            if i >= d.count or i in off: continue # a weapon as it was needs its old motions
             b = f.read_bytes(); b += bytes(-len(b) % SECTOR); moved[i] = (tail, len(b))
             new.append(d.encrypt(b, tail)); tail += len(b) // SECTOR
         for i in sorted({j for i in moved for j in (i - 1, i)}):

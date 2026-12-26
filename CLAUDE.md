@@ -267,9 +267,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - `play_motion` works one tick late: in the tick of the call `AT` and `PASSES` still see the frame of the motion before. With a motion speed other than 1 `PASSES` can miss the first frames.
 - R and circle pressed together for only 1-2 ticks give a plain shell, in P3, too. A test holds them 3 ticks or more.
 - Motion file too long: `THIN` in `new_moves.py` leaves out keys that change nothing one can see.
-- Hammer started, only read so far (`we02`, no code yet): sounds by motion 0x9E4DB10, **actions 0x9E4DF04** (253 entries after the sounds, as in `we11`). Actions 1E, 4A-4C, 1F, 20, 53,
-  22, 31 use steps of 18 bytes at 0x9E4D9D4: s16 {motion before or -1, blend, from, turn, rest, main motion, blend, from, row}; what follows 0x9E4CB28, 0x9E4CAB8, 0x9E4C8BC.
-  The charge is separate code: 0x9E4AB0C (motions 0x46C, 0x46D), its level 0x9E47464, at most 3, the attack of each level 0x9E4D9C8 (4 bytes each).
+- Hammer done (`MOD_HAMMER`), see "The hammer" below. Its charge is the game's own: levels, times, walking and stamina are the same in both games.
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,
@@ -281,6 +279,22 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - FU: attack of the hunter `func_088D8ED4` (+0x420, every frame), not `func_088D8DF4` (points of skills). A weapon's actions: `func_09A8ADB8` by
   type, long sword `func_09BAAEF8`, what follows `func_09BAD8E8(p, from, button, only ask)`; a hit fills the gauge with `func_09BAE1F8`.
 - Tests: buttons in the stop of a blow are lost; tap L before a move that depends on the stick, the camera turns after a teleport.
+
+## The hammer (`mod/src/hammer.c`, P3 `we02`, base 0x9E46F80)
+
+- P3: sounds by motion 0x9E4DB10 (253), then a jump table of what a blow's result does (0x9E4DE80: actions 4, C, E, 10, 12-14 never bounce), then
+  **the actions at 0x9E4DF7C, index = `+0x18D`** (58; numbers counted from 0x9E4DF04 are 0x1E too high). Rows 0x9E4BEB0, counted from 1; the ground of the third charge has its own, 0x9E4CBAC.
+- What follows: 0x9E4CB28 (1:01), CAB8 (1:02), CA34 (1:02 after 1:09), CA08 / C984 (1:0c, then its end), C914 (1:0b), C838, C7B4 (1:22), C6D8 (1:05), C5D0 (1:23), C578 (1:06), C4F4 (bounce).
+  Third number of an entry: the greatest turn to the stick (0x1000 = 22 degrees, 0: none), `turn` in `combo.h`. FU's `turn_with_stick` only clears flags.
+- Charge: time `+0xC02`, level 0x9E47464 (30, 60 ticks), attack of each level 0x9E4D9C8: standing actions B, C, 10, moving D, E, 12. Attacks C, D, E add 18 (E 27) x cos(90 degrees x frame / 24)
+  to the way for 30 frames, with **the frame of the tick before** (else 22 too short). FU: actions 3, C-E charge, 4 running, `+0x672`, `+0x60E`.
+- Spin: level + 2 turns, at most 5, counted at frame 44; triangle works there: 1:24 in the first two, 1:0b later. Steering: with the option "relative to the hunter" (`unk6ADE4` = 1,
+  P3 `*0x8AACE80` + 0x5FBE0) a quarter around each side; FU's `stick_side` takes more.
+- FU motions: file 3399; 1:02, 04, 06, 0c, 0d, bounce and charge are the same in both games, 15 new ones lie in slots 0x20 + n. Seven old ones gave their place, so
+  **with the switch at 0 `make_iso.py` leaves the old file** (also for the other weapons with new moves).
+- **Effects hang on motion numbers**: `func_09C45100` (game_sub) makes dust for 0x57B and 0x583; a new motion gets none, `sounds()` calls it. The next weapons: look there first.
+- Damage to a Popo: 0.70, 0.35 or 0.22 for each point of power, by the part that is hit. Tests: `hammer.py <port> [1|2|3]` (`school`), `hammer_hits.py <port> [1|2]` (`popo`).
+- Not ported: P3's effects (glow and dust are FU's), its R with the weapon on the back (motion 66, no move of the hammer). Not tested: large monsters, multiplayer, the two charge skills.
 
 ## Effects of Portable 3rd (studied, not ported)
 

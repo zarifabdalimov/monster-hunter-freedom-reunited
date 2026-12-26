@@ -17,7 +17,7 @@ static s32 key(Hunter *p) {
     s32 k = *(u32 *)((char *)p + 0x1120), held = *(u32 *)&p->unk480 >> 12 & 3, fresh = held & ~ST(p)->held;
     ST(p)->held = held;
     if (k == 0 && fresh && ((u8 *)p)[0x46A]) k = held == 3 ? 3 : fresh == 1 ? 2 : 1;
-    return (k == 1 ? CIR : k == 2 ? TRI : k == 3 ? BOTH : 0) | (p->unk484 & 0x200 ? KEY_R : 0);
+    return (k == 1 ? CIR : k == 2 ? TRI : k == 3 ? BOTH : 0) | (p->unk484 & 0x200 ? KEY_R : 0) | (*(u32 *)&p->unk480 & 0x200 ? HELD_R : 0);
 }
 
 s32 combo_side(Hunter *p) {
@@ -31,13 +31,22 @@ static s32 held(Hunter *p) {
 }
 
 static s32 fits(const Link *l, s32 k, s32 with, s32 mode) {
-    return l->key & k & (ANY | KEY_R) && !(l->key & (LEFT | AHEAD | HOLD_R) & ~with) && (!l->mode || l->mode & mode);
+    return l->key & k & (ANY | KEY_R | HELD_R) && !(l->key & (LEFT | AHEAD | HOLD_R) & ~with) && (!l->mode || l->mode & mode);
 }
 
 void combo_start(const Combo *c, Hunter *p, s32 n) {
     p->unk111C &= ~0x800;
     turn_with_stick(p);
     ACTION(p, 1, c->base + n, 4);
+}
+
+/* as the attacks of Portable 3rd do: at once, and only so far */
+void combo_turn(Hunter *p, s32 most) {
+    s32 d;
+    if (most <= NO_TURN || (s32)stick_used(p) <= 0) return;
+    d = (s16)(p->unk49C + camera_angle(D_089CBBE4) - p->unk1F4);
+    most <<= 8;
+    p->unk320 = p->unk1F4 = (u16)(p->unk1F4 + (d > most ? most : d < -most ? -most : d));
 }
 
 static void blows(const Combo *c, Hunter *p, s32 id, s32 from, s32 starts) {
@@ -79,15 +88,20 @@ s32 combo_follow(const Combo *c, Hunter *p, s32 list) {
         const Link *l = &c->links[i];
         if (l->list != list) continue;
         if (f <= l->to && f >= l->from - l->early && fits(l, k, with, mode)) ST(p)->latch |= 1 << j;
-        if (f >= l->from && f <= l->to && ST(p)->latch & 1 << j) { combo_start(c, p, l->action); return 1; }
+        if (f >= l->from && f <= l->to && ST(p)->latch & 1 << j) {
+            if (l->turn) combo_turn(p, l->turn);
+            combo_start(c, p, l->action);
+            return 1;
+        }
         j++;
     }
     return leave(c, p, &c->exits[list], mode);
 }
 
-static s32 bounces(const Combo *c, Hunter *p) {
-    s32 n = c->base + c->bounce;
-    return (u8)(c->bounced ? c->bounced(p, n) : bounced(p, n)) == 1;
+static s32 bounces(const Combo *c, Hunter *p, s32 n) {
+    s32 to = c->base + c->bounce;
+    if (n < 32 && c->firm >> n & 1) return 0;
+    return (u8)(c->bounced ? c->bounced(p, to) : bounced(p, to)) == 1;
 }
 
 void combo_step(const Combo *c, Hunter *p) {
@@ -105,17 +119,17 @@ void combo_step(const Combo *c, Hunter *p) {
         if (!a->before) { main_motion(c, p, a, n); return; }
         p->unk1D5 = 1;
         ST(p)->latch = ST(p)->roll = 0;
-        play_motion(p, a->before, a->blend, 0);
+        play_motion(p, a->before, a->blend, a->at);
         set_turn(p, 0);
         blows(c, p, n | EARLY, 0, 1);
         return;
     case 1:
         if (a->cut ? AT(p, a->cut) : !PLAYING(p)) { p->unk1D7 = 0; HAS_HIT(p) = 0; main_motion(c, p, a, n); return; }
-        if (bounces(c, p)) return;
+        if (bounces(c, p, n)) return;
         blows(c, p, n | EARLY, 0, 0);
         return;
     }
-    if (n != c->bounce && bounces(c, p)) return;
+    if (n != c->bounce && bounces(c, p, n)) return;
     if (!PLAYING(p)) { if (!c->over || !c->over(p, n)) end_action(p, 0, 4, 0); return; }
     blows(c, p, n, a->from, 0);
     combo_follow(c, p, a->list);

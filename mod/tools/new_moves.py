@@ -15,11 +15,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 # weapon: (file here, file of P3, {slot here: motion of P3})
 WEAPONS = {"great sword": (3397, 1410, {0x9: "1:0b", 0x20: "1:20", 0x21: "1:21", 0x22: "1:22", 0x23: "1:23", 0x24: "1:24", 0x25: "1:25", 0x26: "1:26", 0x27: "1:27", 0x28: "1:28"}),
            "dual blades": (3403, 1420, {**{0x1F + k: f"1:{k:02x}" for k in range(1, 0x14)}, 0x33: "0:14", 0x34: "0:15", 0x35: "0:16"}),
+           "hammer": (3399, 1412, {0x20 + k: f"1:{k:02x}" for k in (1, 3, 5, 9, 0xA, 0xB, 0x1E, 0x22, 0x23, 0x24, 0x28, 0x29, 0x2A, 0x2B, 0x2C)}),
            "long sword": (3404, 1416, {0x9: "1:1b", 0xB: "1:1c", 0xC: "1:1d"}),
            "gunlance": (3406, 1418, {**{k: f"1:{k:02x}" for k in range(0x1B, 0x26)}, 0x26: "0:13", 0x27: "0:14", 0x28: "0:15"})}
 
 # the attacks of the game that nothing uses any more: new motions take their place in the file
-UNUSED = {"dual blades": [1, 2, 3, 4, 5, 6, 7, 9, 0xA, 0xB, 0xD]}
+UNUSED = {"hammer": [1, 3, 5, 7, 9, 0xA, 0xB], "dual blades": [1, 2, 3, 4, 5, 6, 7, 9, 0xA, 0xB, 0xD]}
 
 LIMIT = 347572 # the largest motion file that is known to work, the one of the Switch Axe
 THIN = {"gunlance": 4} # its motions are too long for that: keys that change the curve by no more than this are left out (4: 0.09 degrees)

@@ -36,6 +36,8 @@ extern s32 func_09A8B798_game_task(void *hunter, s32 way); /* the stick points a
 #define stick_ahead func_09A8B798_game_task
 extern s32 func_09A8B160_game_task(void *hunter); /* the hop of the lances out of an attack, if cross is pressed; 1: it did */
 #define hop_out func_09A8B160_game_task
+extern u16 func_088147C8(void *camera); /* where the camera looks; + unk49C: where the stick points */
+#define camera_angle func_088147C8
 extern s32 func_088D6A1C(void *hunter, s32 skill);
 #define has_skill func_088D6A1C
 extern void func_09A6A1D0_game_task(void *hunter, s32);
@@ -86,6 +88,10 @@ extern void func_09C557E8(void *hunter);
 #define roll_sound func_09C557E8
 extern s32 func_0888553C(void *, s32, s32, s32, s32); /* one of two sounds by chance; ANY_OF() */
 #define one_of func_0888553C
+extern void func_09C6F068(f32 size, void *hunter, s32 bone, s32, s32, s32); /* dust where the weapon hits the ground */
+#define ground_dust func_09C6F068
+extern void func_09C6EF18(void *hunter, s32 bone, s32); /* 0xD: dust of the feet */
+#define small_dust func_09C6EF18
 extern void func_09C5F6E0(void *hunter, s32, s32, s32); /* the trail of the blade */
 #define blade_trail func_09C5F6E0
 #define blade_dust func_09C571D0 /* dust where the blade hits the ground */
@@ -100,6 +106,8 @@ extern void func_09CA8098(void *hunter, s32); /* gunlance: reload, 3 */
 #define reload_effect func_09CA8098
 extern void func_09CA8190(void *hunter); /* gunlance: the flame before wyvern fire */
 #define wyvern_glow func_09CA8190
+extern void func_09C60CA0(void *hunter, s32, s32, s32, s32, f32); /* hammer: the glow of the charge, (p, 6, 0, 2, 0, 4.0f) */
+#define hammer_glow func_09C60CA0
 extern void func_09C6B460(void *hunter, s32);
 #define end_effect func_09C6B460
 extern void func_08812F90(void *camera, s32, void *hunter); /* camera: D_089CBBE4 */

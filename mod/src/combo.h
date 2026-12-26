@@ -3,19 +3,21 @@
 /* Weapons whose moves are tables, as Portable 3rd has them: what an action shows, when it hits, what may follow. */
 #include "moves.h"
 
-enum { TRI = 1, CIR = 2, BOTH = 4, KEY_R = 8, ANY = 7, LEFT = 0x10, AHEAD = 0x20, HOLD_R = 0x40 }; /* buttons; and: with the stick to
-    the left, far ahead, with R held */
+enum { TRI = 1, CIR = 2, BOTH = 4, KEY_R = 8, ANY = 7, LEFT = 0x10, AHEAD = 0x20, HOLD_R = 0x40, HELD_R = 0x80 }; /* buttons; and: with the stick to
+    the left, far ahead, with R held. HELD_R: R held is enough, without a button */
 enum { NEVER = 0xFF };
 
 /* An action: a short motion before (0: none) until it ends or until the frame `cut`, then the main one from a frame on; the list of
- * what may follow. rest: how long the stamina waits before it comes back. */
-typedef struct Act { s16 before; u8 blend, cut; s16 main; s8 blend2; u8 from, list, rest; } Act; /* blend2 < 0: the hunter stays in place while it blends */
+ * what may follow. rest: how long the stamina waits before it comes back. at: the first frame of the motion before. */
+typedef struct Act { s16 before; u8 blend, cut; s16 main; s8 blend2; u8 from, list, rest, at; } Act; /* blend2 < 0: the hunter stays in place while it blends */
 /* an attack at a frame of the main motion, or of the one before (action | EARLY) */
 typedef struct Blow { u8 action, frame, row; } Blow;
 enum { EARLY = 0x80 };
 /* What may follow: the first line that fits counts. The button must come between `from - early` and `to`, the action starts at
- * `from`. mode: bits of which the weapon must have one, 0: always. */
-typedef struct Link { u8 list, key, mode, action, from, to, early; } Link;
+ * `from`. mode: bits of which the weapon must have one, 0: always. turn: how far it turns to the stick at once, in units of 256 (0x40 is
+ * a quarter), NO_TURN: it does not turn at all; 0: as the attacks of this game do. */
+typedef struct Link { u8 list, key, mode, action, from, to, early, turn; } Link;
+enum { NO_TURN = 1 };
 /* from when the hunter can roll out of a list, and dash if the weapon can (0: not); a cross so many frames before counts, too */
 typedef struct Exit { u8 roll, dash, early, to; } Exit;
 enum { SOUND, SWING, SLIDE, STEP, SHOUT };                                       /* SWING: one of two, id: chances n << 4 | m */
@@ -36,6 +38,7 @@ typedef struct Combo {
     s32 (*hop)(Hunter *p);                 /* what cross does instead of the roll out of an attack */
     s32 (*bounced)(Hunter *p, s32 action); /* instead of bounced(), which also stops the motion for a moment */
     s32 (*over)(Hunter *p, s32 n);         /* the motion ended; 1: something else than standing started */
+    u32 firm;                              /* bit n: action n never bounces off */
 } Combo;
 
 void combo_step(const Combo *c, Hunter *p);                  /* the action that runs, every frame */
@@ -43,5 +46,6 @@ s32 combo_follow(const Combo *c, Hunter *p, s32 list);       /* what a button st
 s32 combo_stance(const Combo *c, Hunter *p, s32 list);       /* standing or running: what a button starts; 1: something */
 s32 combo_sounds(const Combo *c, Hunter *p);
 void combo_start(const Combo *c, Hunter *p, s32 n);
+void combo_turn(Hunter *p, s32 most);                        /* to the stick, as Link.turn */
 s32 combo_side(Hunter *p);                                   /* the stick points to the left 1, to the right 2 of the hunter, or 0 */
 #endif
