@@ -31,6 +31,17 @@ Weapons: `sword` (sword and shield), `dual`, `great`, `long`, `hammer`, `horn`, 
 - Docker is not needed for this, only for a build. The saves are game data and stay in `build/saves`, never in git.
 - The picture `build/saves/<weapon>.png` shows what a save looks like. Look at it if a weapon seems wrong.
 
+## Speed of the emulator
+
+PPSSPP can run the game faster or slower, which often saves more time than anything else.
+
+- In a script: `await g.ask('game.speed.set', percent=300)`, and `percent=100` again before anything is measured. The user holds Tab.
+- **Faster** for waiting: loading, the title, menus, lessons, walking, a gauge that fills, stamina that comes back, a quest that must end.
+- **Normal** for what depends on timing: combos, presses at a frame, damage. At high speed presses are lost and frames are missed between two looks.
+- **Slower** (20-50) for films next to Portable 3rd, and for many quick presses in a row (wild swings, discharge).
+- Waits in seconds (`asyncio.sleep`) do not follow the speed: at 50 the hunter needs twice as long to land. Wait for a state of the game
+  (a motion, a frame, an address) where possible, or change the speed only after the wait.
+
 ## Keys of the user's game
 
 I J K L stick, S triangle, X circle, Z cross, A square, W is R, Q is L, Tab fast forward, F2 save state, F4 load it.
