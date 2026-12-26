@@ -38,9 +38,16 @@ static const char *h_text(void *a, int list, u16 n);
 HOOK("BOOT.BIN", func_088514AC, h_text);
 static const char *h_text(void *a, int list, u16 n) {
     if (list == 3 && n >= MOD_AXE_FIRST && n <= MOD_AXE_FIRST + 71) return (const char *)axe_names + 24 * (n - MOD_AXE_FIRST);
+    if (list == 0 && n == 0xFFF1) return "Switch Axe";
     if (list == 4 && n == 0xFFF0) return "An axe that turns into a sword.";
     return ORIG(func_088514AC)(a, list, n);
 }
+
+/* the texts of the village have a file of their own */
+extern const char *func_09A7B720_lobby_task(void *, int, u16);
+static const char *h_lobby_text(void *a, int list, u16 n);
+HOOK("lobby_task", func_09A7B720_lobby_task, h_lobby_text);
+static const char *h_lobby_text(void *a, int list, u16 n) { return list == 0 && n == 0xFFF1 ? "Switch Axe" : ORIG(func_09A7B720_lobby_task)(a, list, n); }
 
 /* The file of a model. The game has room for 22528 bytes, its largest weapon; ours have up to 23456 and would lose the end, the
  * colours of the texture. All weapons go to the free memory between the heap and our code: the village swaps those of two slots by

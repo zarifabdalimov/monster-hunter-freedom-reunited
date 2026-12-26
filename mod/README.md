@@ -137,7 +137,7 @@ is done (`mod/src/school.c`, tests: `mod/tests/school.py`, `school_end.py`). Old
 
 Combos, their timing, the gauge, the areas that hit, the moving parts, the sounds and the effects are those of Portable 3rd: sparks
 when the parts lock, a glow in the color of the phial along the blade in cuts with the sword, the discharge with its glow and blast (`mod/src/effects.c`; `MOD_AXE_EFFECTS`
-in `include/mod_axe.h` turns them off; test: `mod/tests/switch_axe_effects.py`). Not yet: a category of its own in menus.
+in `include/mod_axe.h` turns them off; test: `mod/tests/switch_axe_effects.py`). The shop and the smith have a category "Switch Axe", the item box sorts the axes behind the gunlances.
 
 Each axe has the phial of Portable 3rd, which works in the sword mode and the discharge; the panel of the weapon names it. Power: blows 1.2 times as strong. Elemental: 1.25 times the
 element or status of the axe. Dragon, Paralysis, Poison: that element or status in place of the axe's own. Exhaust: stuns a little; it does not tire monsters, as no monster of this game gets tired.

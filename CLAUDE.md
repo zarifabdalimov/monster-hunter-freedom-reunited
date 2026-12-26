@@ -211,7 +211,8 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   `D_089AD520` right, `D_089AD628` back. The axe goes to the left hand to draw, to sheathe and for the discharge, and hangs on the waist (bone 9, others bone 10).
   P3: hand `0x9E4A884` of `we08`, drawing `0x9D11058`, result at +0xD86. **The number is a frame of the game (2 of the motion) ahead of the pose that is drawn** (in P3 it is not), and a blend
   is still half done: with the frames of P3 the axe sat in a hand that was not there yet. So the running draw attack has 4 and 32 for P3's 2 and 30. Standing draw and sheathing keep P3's frames (not filmed).
-- Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7. In menus it is listed with the long swords.
+- Where the game has no row for type 11, `AS_LONG_SWORD` calls it as type 7.
+  Menus that only want a type (`h_menu`) still get 7, but for the lists and names below.
 - Attack in menus: raw attack (+0xA of the record) times `D_0893ABBC[type]` / 100, read in five places and only for the eye: +0x420 and the damage stay the same with any number there. **P3 shows the
   bare raw attack for every weapon** (50 for the first axe and the first great sword). Ours is 540, the 5.4 of the series, so 270 for that axe.
 - Weapon record 24 bytes: u16 model, u8 rarity, u32 price at +4 (the shop shows it, crafting half), u8 sharpness (probably) at +9,
@@ -223,8 +224,16 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   What can be crafted without an upgrade: `D_0894932C`, 26 bytes {u8 0, u8 kind, u16 record, 4 x {item, count}, ..}.
 - Damage to a Popo (102 health): 18-33 a slash, discharge 25, then 9 for each tick, 72 at the end.
 - Constants of P3's game_task: read them from `build/p3rd/quest.elf`, `ram.bin` has zeros there.
-- Not done: multiplayer, recipe, a category in menus, the other 25 models (1730 has its parts in another
+- Not done: multiplayer, recipe, the other 25 models (1730 has its parts in another
   order: the wrong ones move).
+
+### The axes in menus (`axe.c`, "a sixth category")
+
+- Shop `func_09A9FC10` and smith `func_09AA1B70` have one object, `*0x09B23698` (`Unk09B23698`): +0x21 step (3 categories, 6 list), +0x26 category, +0x27 how many, +0xC ids of their texts, +0x48 lines, +0x6C the list (16 bytes, kind +0xA, record +0xC).
+- Categories: texts `D_09B04E28` (both menus), two weapon types each `D_09B078F0`; from 4 up the code takes all of kind 6. Lists are filled by `func_09AA03E0` (shop) and `func_09AA2558` (smith): for category 5 they see
+  category 0 with the type 11. The smith's list to improve weapons is the box, without categories.
+- The box has no categories: Sort (select, then yes) orders by `D_09B0B0F8[type]`. Name of a type (status): `D_089AC8AC[type]`. Texts of the village come from `func_09A7B720`, others from `func_088514AC`; 0xFFF1 is our "Switch Axe" in both.
+- Test: `mod/tests/menus.py <port>` (`axe_village`, 1.5 minutes): `+file` writes the lists, `=file` compares them with those of another build.
 
 ### Phials (`charge()` in `axe.c`, applied in `h_shape`; `axe_phial(p)` gives the number)
 

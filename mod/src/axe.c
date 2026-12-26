@@ -11,6 +11,7 @@
 #include "unk_files.h"
 #include "unk_player.h"
 #include "unk_ui.h"
+#include "unk_shop.h"
 #include "moves.h"
 #include "effects.h"
 
@@ -35,7 +36,7 @@ extern void func_08841100(Unk089CBBEC *);
 extern u8 func_0885CD18(void *, u8, u16);
 extern u8 func_0885CCE8(void *, s32);
 extern void func_0886477C(char **, char *, char *, s32);
-extern void func_09AA03E0_lobby_task(void *);
+extern void func_09AA03E0_lobby_task(Unk09B23698 *), func_09AA2558_lobby_task(Unk09B23698 *), func_09A80A48_lobby_task(Unk09B23698 *);
 extern void func_09A85510_lobby_task(void *);
 extern u8 func_0885CCD0(void *, s32);
 
@@ -838,14 +839,16 @@ static void h_gauge(Unk089CBBEC *ui) {
     moves_gauge(ui);
 }
 
-/* menus: names and numbers of a weapon type; they show the axe among the long swords */
+/* menus: names and numbers of a weapon type; most take the axe for a long sword, those of the lists and the names know it */
+static s32 in_smith;
 static u8 h_menu(void *a, u8 kind, u16 id);
 HOOK("BOOT.BIN", func_0885CD18, h_menu);
 static u8 h_menu(void *a, u8 kind, u16 id) {
     u32 from = (u32)__builtin_return_address(0);
     u8 t = ORIG(func_0885CD18)(a, kind, id);
 
-    if (t != MOD_AXE_TYPE || kind != 5) return t;
+    if (t != MOD_AXE_TYPE || kind != 5 || in_smith) return t;
+    if (from == 0x09AE8B18 || from == 0x0881B3B0) return t; /* the order of the item box, the name of the type */
     /* these five want the number that the attack is multiplied with, for the eye only: the item (two), the status in a quest, in the village (two) */
     return from == 0x0881EF78 || from == 0x0881EFA4 || from == 0x0881B08C || from == 0x09AEB408 || from == 0x09AEBAF0 ? t : 7;
 }
@@ -871,14 +874,39 @@ static u8 h_menu2(void *a, s32 item);
 HOOK("BOOT.BIN", func_0885CCE8, h_menu2);
 static u8 h_menu2(void *a, s32 item) { u8 t = ORIG(func_0885CCE8)(a, item); return t == MOD_AXE_TYPE ? 7 : t; }
 
-static s32 in_shop;
+/* The shop and the smith: a sixth category behind the five of the game. A category is a text (ids at 0x09B04E28, the sixth was empty) and two weapon
+ * types (0x09B078F0); from the fifth on the game takes it for the guns, so ours is shown to it as the first one with other types. */
+extern u16 D_09B04E28_lobby_task[];
+extern s8 D_09B078F0_lobby_task[];
+PATCH("lobby_task", category, 0x09B04E28 + 10, 2, 0xFFF1); /* "Switch Axe", h_text and h_lobby_text in axe_tables.c */
+PATCH("BOOT.BIN", type_name, 0x089AC8AC + 2 * MOD_AXE_TYPE, 2, 0xFFF1);
+PATCH("lobby_task", box_order, 0x09B0B0F8 + 4 * MOD_AXE_TYPE, 4, 0x0B000000); /* behind the gunlances */
+
+static void h_tabs(Unk09B23698 *o);
+HOOK("lobby_task", func_09A80A48_lobby_task, h_tabs);
+static void h_tabs(Unk09B23698 *o) {
+    if (o->unkC == D_09B04E28_lobby_task) o->unk27 = 6;
+    ORIG(func_09A80A48_lobby_task)(o);
+}
+
+static void category(Unk09B23698 *o, void (*fill)(Unk09B23698 *)) {
+    s8 *t = D_09B078F0_lobby_task, a = t[0], b = t[1], n = o->unk26;
+    if (n == 5 && o->unk25 == 0) { o->unk26 = 0; t[0] = t[1] = MOD_AXE_TYPE; }
+    fill(o);
+    o->unk26 = n; t[0] = a; t[1] = b;
+}
+static void h_shop(Unk09B23698 *o);
+HOOK("lobby_task", func_09AA03E0_lobby_task, h_shop);
+static void h_shop(Unk09B23698 *o) { category(o, ORIG(func_09AA03E0_lobby_task)); }
+
+static void h_smith(Unk09B23698 *o);
+HOOK("lobby_task", func_09AA2558_lobby_task, h_smith);
+static void h_smith(Unk09B23698 *o) { in_smith = 1; category(o, ORIG(func_09AA2558_lobby_task)); in_smith = 0; }
+
+static s32 in_shop; /* the hunter in the window that tries a weapon on */
 static u8 h_type(void *a, s32 model);
 HOOK("BOOT.BIN", func_0885CCD0, h_type);
 static u8 h_type(void *a, s32 model) { u8 t = ORIG(func_0885CCD0)(a, model); return in_shop && t == MOD_AXE_TYPE ? 7 : t; }
-
-static void h_shop(void *a);
-HOOK("lobby_task", func_09AA03E0_lobby_task, h_shop);
-static void h_shop(void *a) { in_shop = 1; ORIG(func_09AA03E0_lobby_task)(a); in_shop = 0; }
 
 static void h_preview(void *a);
 HOOK("lobby_task", func_09A85510_lobby_task, h_preview);
