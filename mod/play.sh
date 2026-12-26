@@ -15,21 +15,22 @@ esac
 [ -f "$iso" ] || { echo "no ISO: $iso"; exit 1; }
 mkdir -p "$dir"
 
+stop() { kill "$1"; ( sleep 3; kill -9 "$1" ) > /dev/null 2>&1 & } # an emulator that hangs ignores the first
 make_ours() { # one emulator for all of them: it loads the state of the school again for each
     set -- "$(mod/ppsspp-test.sh "$iso" "$PWD/build/ppsspp-test/states/$from.ppst")" "$@"; e=$1; shift; sleep 2
-    PYTHONUNBUFFERED=1 perl -e 'alarm shift; exec @ARGV' $((40 + 30 * $#)) uv run -q mod/tests/$maker "${e#* }" "$dir" "$@"; r=$?; kill "${e% *}"; return $r
+    PYTHONUNBUFFERED=1 perl -e 'alarm shift; exec @ARGV' $((40 + 30 * $#)) uv run -q mod/tests/$maker "${e#* }" "$dir" "$@"; r=$?; stop "${e% *}"; return $r
 }
 make_one() {
     set -- "$1" $(mod/ppsspp-test.sh "$iso" "$PWD/build/ppsspp-test/states/$from.ppst"); sleep 3
     PYTHONUNBUFFERED=1 perl -e 'alarm 70; exec @ARGV' uv run -q mod/tests/$maker "$3" "$1" "$dir/$1.new" "$dir/$1.png"; r=$?
-    kill "$2"; ( sleep 3; kill -9 "$2" ) 2>/dev/null &
+    stop "$2"
     [ $r = 0 ] && mv "$dir/$1.new" "$dir/$1.ppst"
 }
 make_some() { [ $maker = make_saves.py ] && { make_ours "$@"; return; }; r=0; for w in "$@"; do make_one "$w" || { echo "$w: again"; make_one "$w"; } || r=1; done; return $r; }
 
 if [ "$1" = states ]; then # from the start of the game, with a copy of the test profile: its game save stays as it is
     rm -rf build/ppsspp-states; set -- $(PROFILE=ppsspp-states mod/ppsspp-test.sh "$iso"); sleep 2
-    PYTHONUNBUFFERED=1 perl -e 'alarm 150; exec @ARGV' uv run -q mod/tests/make_states.py "$2" "$PWD/build/ppsspp-test/states"; r=$?; kill "$1"; exit $r
+    PYTHONUNBUFFERED=1 perl -e 'alarm 150; exec @ARGV' uv run -q mod/tests/make_states.py "$2" "$PWD/build/ppsspp-test/states"; r=$?; stop "$1"; exit $r
 fi
 if [ "$1" = saves ]; then
     shift; [ $# = 0 ] && set -- $all; a=; b=

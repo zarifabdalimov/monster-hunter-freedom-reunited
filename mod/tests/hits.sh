@@ -11,7 +11,7 @@ some() {
     for w in "$@"; do
         set -- $(mod/ppsspp-test.sh "$iso" "$state"); sleep 4
         if PYTHONUNBUFFERED=1 perl -e 'alarm 280; exec @ARGV' uv run -q "mod/tests/${w}_hits.py" "$2" > "build/hits/$w.txt" 2>&1; then echo "ok   $w"; else echo "FAIL $w: build/hits/$w.txt"; r=1; fi
-        kill "$1"
+        kill "$1"; ( sleep 3; kill -9 "$1" ) 2>/dev/null & # one that hangs ignores the first
     done
     return $r
 }
