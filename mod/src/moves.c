@@ -1,0 +1,48 @@
+/* The weapons with new moves of Portable 3rd, and what they share. */
+#include "moves.h"
+#if MOD_ANY_MOVES
+
+static const Weapon *weapons[13] = {
+#if MOD_GREAT_SWORD
+    [0] = &great_sword,
+#endif
+#if MOD_LONG_SWORD
+    [7] = &long_sword,
+#endif
+};
+
+s32 is_type(Hunter *p, s32 type) { return p->unk1E9 == 0 && p->unk1E8 == type && !IS_AXE_MODEL(p->unk534); }
+
+static const Weapon *of(Hunter *p) {
+    return p && p->unk1E9 == 0 && p->unk1E8 < 13 && !IS_AXE_MODEL(p->unk534) ? weapons[p->unk1E8] : 0;
+}
+
+s32 moves_row(Hunter *p, s32 row, void **table) {
+    const Weapon *w = row >= R_FIRST ? of(p) : 0;
+    if (!w || row >= R_FIRST + w->count) return row;
+    *table = (void *)w->rows;
+    return row - R_FIRST;
+}
+void moves_tick(Hunter *p) { const Weapon *w = of(p); if (w && w->tick) w->tick(p); }
+s32 moves_sounds(Hunter *p) { const Weapon *w = of(p); return w && w->sounds ? w->sounds(p) : 0; }
+s32 moves_hand(Hunter *p, s32 hand) { const Weapon *w = of(p); return w && w->hand ? w->hand(p, hand) : hand; }
+void moves_gauge(Unk089CBBEC *ui) {
+    Hunter *p = (Hunter *)ui->unk530; const Weapon *w = of(p);
+    if (w && w->gauge) w->gauge(ui, p);
+}
+
+/* sin by its series */
+f32 sine_of(s32 a) {
+    f32 x, y;
+    a = (s16)a;
+    if (a > 0x4000) a = 0x8000 - a; else if (a < -0x4000) a = -0x8000 - a;
+    x = a * 9.58738e-5f; y = x * x;
+    return x * (1 - y / 6 * (1 - y / 20 * (1 - y / 42)));
+}
+#else
+s32 moves_row(Hunter *p, s32 row, void **table) { return row; }
+void moves_tick(Hunter *p) {}
+s32 moves_sounds(Hunter *p) { return 0; }
+s32 moves_hand(Hunter *p, s32 hand) { return hand; }
+void moves_gauge(Unk089CBBEC *ui) {}
+#endif

@@ -84,7 +84,8 @@ async def school(g):
     a=await g.rd(x+0x90,4); await asyncio.sleep(.2); assert a!=await g.rd(x+0x90,4),'the quest does not run'
     return x
 async def moves(g,x,*buttons,look=None,home=None):
-    """press each (a+b together; up, down, left, right: the stick; a@60: at frame 60 of the motion); returns the attack motions seen,
+    """press each (a+b together; up, down, left, right: the stick; a@60: at frame 60 of the motion;
+    a~1.5: held so many seconds; -@60: nothing, only wait); returns the attack motions seen,
     how far and to which angle the hunter went. look(motion, frame) is awaited on every look."""
     if home: await g.wr(x+0x200,struct.pack('<3f',*home)); await asyncio.sleep(.2); await g.press('ltrigger'); await asyncio.sleep(.8) # far from the start the instructor talks; L: camera behind
     seen=[]; p=await g.pos(); now=asyncio.get_running_loop().time; way={'up':(0,1),'down':(0,-1),'left':(-1,0),'right':(1,0)}
@@ -100,11 +101,11 @@ async def moves(g,x,*buttons,look=None,home=None):
                 if m>1400: last=now() # a picture takes long
             await asyncio.sleep(.015)
     for b in buttons:
-        b,_,at=b.partition('@'); end=now()+4; keys=[k for k in b.split('+') if k not in way]
+        b,_,at=b.partition('@'); b,_,hold=b.partition('~'); end=now()+4; keys=[k for k in b.split('+') if k not in way and k!='-']
         while at and now()<end and not int(at)<=struct.unpack('<f',await g.rd(x+0x90,4))[0]<int(at)+16: await watch(.01)
         for k in b.split('+'):
             if k in way: await g.stick(*way[k]); await watch(.05)
-        for on in (True,False): await g.ask('input.buttons.send',buttons={k:on for k in keys}); await watch(.07 if on else .25)
+        for on in (True,False): await g.ask('input.buttons.send',buttons={k:on for k in keys}); await watch(float(hold or .07) if on else .25)
         await g.stick(0,0)
     await watch(8,.5); q=await g.pos(); return seen,math.dist(p,q),math.atan2(q[0]-p[0],q[2]-p[2])
 async def monsters(g,m):

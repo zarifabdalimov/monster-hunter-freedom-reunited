@@ -72,6 +72,9 @@ Each has a switch in `include/mod.h`.
 
 Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
 
+- `MOD_GREAT_SWORD` (on). Triangle after a charged slash or after the kick (SELECT): side blow with the flat of the blade, which stuns. After it:
+  hold triangle with the stick to any side for the strong charge, triangle alone for a usual charge, circle or both buttons for the old slashes.
+  Tests: `mod/tests/great_sword.py`, `great_sword_hits.py`.
 - `MOD_LONG_SWORD` (on). R after the third spirit slash (with a quarter of the gauge): spirit roundslash, which sheathes the sword. When it hits,
   the sword goes up a level: white, yellow, red, with 5, 10 and 20 percent more attack for 300, 180 and 60 seconds; the line around the gauge
   shows it. Triangle + circle after an attack with the stick to the side: side fade slash, then circle for a thrust.

@@ -46,11 +46,24 @@ extern void func_0882D6F0(Unk089CBBEC *, u16, u16, u16, u16, s32, s32, s32); /* 
 /* A row of an attack: first frame, length, power, ..; c[3]: what a hit adds to the spirit gauge */
 typedef struct Row { u8 from, length, power, kind, a[8]; u8 b[2]; u8 c[10]; } Row;
 
+/* What a weapon with new moves gives; moves.c has the table of them by type of weapon. Every part may be empty. */
+typedef struct Weapon {
+    void *rows[2]; s32 count;              /* its attacks: numbers R_FIRST.. of func_09B62E48 */
+    void (*tick)(Hunter *p);               /* every frame */
+    s32 (*sounds)(Hunter *p);              /* 1: the motion is one of ours */
+    s32 (*hand)(Hunter *p, s32 hand);      /* which hand holds the weapon: 0 left, 1 right, 2 the back */
+    void (*gauge)(Unk089CBBEC *ui, Hunter *p); /* after the game drew the gauge */
+} Weapon;
+enum { R_FIRST = 0xA0 };                   /* the rows of the game end at 0x6D, those of the axe before 0xA0 */
+extern const Weapon long_sword, great_sword;
+s32 is_type(Hunter *p, s32 type);          /* the weapon of the hunter; an axe is none of the old types */
+f32 sine_of(s32 angle);                       /* of an angle of 65536 */
+
 /* called by the hooks in axe.c, which own these functions of the game */
-s32 moves_row(Hunter *p, s32 row, void **table); /* our row number to a row of our table */
-void moves_tick(Hunter *p);                      /* every frame */
-s32 moves_sounds(Hunter *p);                     /* 1: the motion is one of ours */
-void moves_gauge(Unk089CBBEC *ui);               /* after the game drew the gauge */
-s32 moves_hand(Hunter *p, s32 hand);             /* which hand holds the weapon: 0 left, 1 right, 2 the back */
+s32 moves_row(Hunter *p, s32 row, void **table);
+void moves_tick(Hunter *p);
+s32 moves_sounds(Hunter *p);
+void moves_gauge(Unk089CBBEC *ui);
+s32 moves_hand(Hunter *p, s32 hand);
 
 #endif

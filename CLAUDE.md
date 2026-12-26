@@ -223,6 +223,10 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   code, `mod/src/moves.h` what they share. `axe.c` owns the hooks both need and calls `moves_row`, `_tick`, `_sounds`, `_gauge`, `_hand`.
 - **Film the original**: state `p3_gate_axe`; before the quest starts write the kind of weapon (5 great sword .. 17 horn) into the byte
   0x9B48A46 (record 1 of any kind). Then square, and start / cross until the hunter at 0x9541310 moves. Compare travel, angle, frames.
+- Great sword done (`MOD_GREAT_SWORD`): powers are those of P3 (equal for the old moves). The table of its actions starts at 0x9E4E5B4. Charge: time
+  `+0x672`, level `+0x60E` (`func_088D1BA8`: 30, 60, 80), speed of the motion `+0x69C`, glow `func_09CB4458` kind 8 ends when the motion is not a charge.
+  Buttons `+0x1120` pressed, `+0x1124` held: 1 circle, 2 triangle, 3 both. The kick is SELECT.
+- `mod/src/moves.c`: one table with the weapons; a new weapon adds a `Weapon` {rows, count, tick, sounds, hand, gauge}. The motion file may have 347572 bytes.
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,

@@ -13,7 +13,8 @@ import mhdata, motion as mo
 from switch_axe import converted
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # weapon: (file here, file of P3, {slot here: motion of P3})
-WEAPONS = {"long sword": (3404, 1416, {0x9: "1:1b", 0xB: "1:1c", 0xC: "1:1d"})}
+WEAPONS = {"great sword": (3397, 1410, {0x9: "1:0b", 0x20: "1:20", 0x21: "1:21", 0x22: "1:22", 0x23: "1:23", 0x24: "1:24", 0x25: "1:25", 0x26: "1:26", 0x27: "1:27", 0x28: "1:28"}),
+           "long sword": (3404, 1416, {0x9: "1:1b", 0xB: "1:1c", 0xC: "1:1d"})}
 
 def extend(old, p3, new):
     b = bytearray(old + bytes(-len(old) % 4)); T = mo.tables(old, False); L = dict(mo.whole(p3, True))
