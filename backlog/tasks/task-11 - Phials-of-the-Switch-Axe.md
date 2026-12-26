@@ -1,11 +1,11 @@
 ---
 id: TASK-11
 title: Phials of the Switch Axe
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-26 07:21'
-updated_date: '2026-12-26 10:34'
+updated_date: '2026-12-26 10:40'
 labels:
   - axe
 milestone: m-1
@@ -33,7 +33,7 @@ In Portable 3rd each axe has a phial (power, element, ..) that changes the sword
 - [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
 - [x] #2 The tests of what changed pass
 - [x] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Plan
