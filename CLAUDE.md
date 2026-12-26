@@ -399,6 +399,20 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Damage to a Popo: 0.70, 0.35 or 0.22 for each point of power, by the part that is hit. Tests: `hammer.py <port> [1|2|3]` (`school`), `hammer_hits.py <port> [1|2]` (`popo`).
 - Not ported: P3's effects (glow and dust are FU's), its R with the weapon on the back (motion 66, no move of the hammer). Not tested: large monsters, multiplayer, the two charge skills.
 
+## The bowguns (`mod/src/bowgun.c`, both types; P3 `we04` file 1438, base 0x9E46F80, motions 1414 heavy, 1415 light; FU types 1 and 5, files 3398, 3402)
+
+- New: roll 0:0b with the gun in the hand, never turning; cross to a side out of a shot or out of the blow (light steps, heavy rolls); circle in frames 48-68 of the blow for a quick shot (1:22);
+  the blow on SELECT. Light: step back 0:0e, once more out of a step, 1:23 first out of the blow. P3's 0:0b-0:0e are motions 0x3F3-0x3F6 in FU, too, and free in both files.
+- Stick from where the hunter looks. Light standing: 60 degrees ahead rolls, all else and no stick steps back; after a shot 45 / 135. Heavy standing: always a roll ahead; after a shot 60, beyond that a side roll.
+- Windows after a shot by recoil: P3 26 small (1105), 84 middle (1101), 110 large (1108). Our numbers are the same: FU's shots start 4 frames earlier, and an action of ours starts 4 later.
+- P3's actions 4:05 small, 06 middle, 07 large, 08-0A the quick ones, 0B-12 rapid fire. **To force one: write {4, action} into its standing list in memory** (0x9E526F8 heavy rows 4, 6; 0x9E528B0 light rows 3, 5; 22 bytes each).
+- FU's actions of group 1: 0 small, 4 middle, 5 large, 8 rapid (`unk1D7` rounds left), 1 reload, 2 click, 3 blow. Recoil of ammunition: `D_089786B4[2 * id]` minus byte 0x1B of the gun's record. Rapid fire of a gun: `D_08979488` {record, mask}.
+- **Dust of P3 is a table for each weapon**: {s16 motion, 0, float frame, s16 bone, s16 kind}, 0x9E53350 light, 0x9E53840 heavy. Bones 17, 20 are FU's 5, 8 (`MAP` in `motion.py`); kind 2 on bone 0 is `small_dust(p, 0xA, 0xB)`.
+- Load a gun in a test: bag slots, `+0x686` = slot, then L + triangle and triangle (`load` in `bowgun.py`). In P3 the slot is `+0xC1A`, rounds left `+0xC10`.
+- Tests: `bowgun.py <port> light|heavy`, `bowgun_sound.py` (saves `lightbow`, `heavybow`), `bowgun_hits.py` (`popo`). The light gun of the save fires Normal Lv2 rapidly: five hits for one press.
+- Choices: triangle and circle keep FU's blow; the skill for longer evasion keeps FU's numbers. P3's sounds 41, 11, 8 are FU's 0x3F, 0x41, 0x3E.
+- Not seen in P3: the way out of rapid fire (only from its last round, read in the code). Not done: the heavy gun's crouched fire, P3's revised aim after a large shot (1:09, 1:0a).
+
 ## Effects of Portable 3rd (`MOD_AXE_EFFECTS` in `include/mod_axe.h`)
 
 - `mod/src/effects.c` plays P3's format (it knows nothing of the axe), `mod/src/axe_effects.c` says when: P3's frames, and `phial_of()`, **the one place that chooses

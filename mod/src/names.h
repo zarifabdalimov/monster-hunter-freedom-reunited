@@ -134,6 +134,8 @@ extern s32 func_0888553C(void *, s32, s32, s32, s32); /* one of two sounds by ch
 #define one_of func_0888553C
 extern void func_09C6F068(f32 size, void *hunter, s32 bone, s32, s32, s32); /* dust where the weapon hits the ground */
 #define ground_dust func_09C6F068
+extern void func_088D2674(void *hunter, f32 frame, s32 bone, s32); /* 5 and 8 the feet, 1 a step: their dust at a frame of the motion */
+#define dust_at func_088D2674
 extern void func_09C6EF18(void *hunter, s32 bone, s32); /* 0xD: dust of the feet */
 #define small_dust func_09C6EF18
 extern void func_09C5F6E0(void *hunter, s32, s32, s32); /* the trail of the blade */
