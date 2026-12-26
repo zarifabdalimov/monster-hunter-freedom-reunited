@@ -70,7 +70,7 @@ async def f(g):
         old=popo.place
         for _ in range(5):
             await ready(); n=[]
-            await popo.attack('-',way=way); await r(True); await asyncio.sleep(.75) # up again behind the shield
+            await popo.attack(*(('ltrigger','-~.5') if stick else ('-',)),way=way); await r(True); await asyncio.sleep(.75) # up again behind the shield; L: the stick follows the camera
             if stick: await g.stick(*stick); await asyncio.sleep(.1)
             seen=[]; now=asyncio.get_running_loop().time; end=now()+(5 if 'hold' in name else 3.4); todo=list(b)
             while now()<end:
