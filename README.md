@@ -1,102 +1,126 @@
-Monster Hunter Freedom Unite (PSP)
-==================================
+# Freedom Reunited
 
-> [!IMPORTANT]
-> AI Disclosure:
-> AI was used for the following tasks:
-> - Writing commentary (primarily translating into English and formatting).
-> - Documenting and citing the various sources used in the project (see PROVENANCE.md, REFERENCE.md, and more generally the files contained within the "notes" directory).
-> - Writing code (C, C++, Python, etc.—I used it as a tool) and reviewing my own work (yes, some code was written by AI, but it was verified by a human; I didn't simply type "Claude, decompile this for me").
+**A gameplay mod for Monster Hunter Freedom Unite (MHFU, PSP), played in the PPSSPP emulator.**
 
-A work-in-progress matching decompilation of Monster Hunter Freedom Unite (Monster
-Hunter Portable 2nd G) for the PlayStation Portable, built with
-[splat](https://github.com/ethteck/splat) and the shared
-[psp-decomp-tools](https://github.com/YggdrasziI/psp-decomp-tools) and
-[decomp-tools](https://github.com/YggdrasziI/decomp-tools).
+Freedom Unite is still one of the best Monster Hunter games, but parts of it have aged: you stand still to drink a potion, you run out of
+pickaxes in front of the ore, and your weapon has fewer moves than in the games that came after.
+
+Freedom Reunited modernizes it without turning it into another game:
+
+- **Remove what annoys.** Less waiting, fewer chores.
+- **Add what later games did better.** New moves, and a new weapon.
+- **Keep the game itself.** The same monsters, maps, music and slow, weighty hunts. New features come from the Monster Hunter series or fit its style.
 
 > [!NOTE]
-> No port to PC or other platforms is planned for the time being, but should that change, the link will appear here
+> This is a work in progress and there is no ready-made download. You build it from your own copy of the game, see [Build it](#build-it).
 
-This repository does **not** contain any game assets or assembly whatsoever. An
-existing copy of the game is required.
+## What is new
 
-Supported versions (the ISO is the only input; `tools/extract.py` takes
-`PSP_GAME/SYSDIR/BOOT.BIN` out of it, and the build rebuilds that file):
+### Less annoying
 
-Version   | Release | ISO SHA1 | Built `BOOT.BIN` SHA1
---------- | ------- | -------- | ---------------------
-ULES01213 | Monster Hunter Freedom Unite (Europe), `DISC_VERSION 1.01` | `b67f57e2ea0d5a31d3c58eb0c7e54c4ef47ea838` | `439f0a3454c14225dcbaa457d3102f5be65f1690`
-ULUS10391 | Monster Hunter Freedom Unite (USA), `DISC_VERSION 1.01` | `f5cb0eaebbf5008bd8d486832229ae97a16bbee6` | `518673c61ef41b4906cedfbe93811d2a974be793`
-ULJM05500 | Monster Hunter Portable 2nd G (Japan) | `951d1a360eec83af294a7a51ec4bba08f8633a6e` | `de96bd007ef69b59af9188bee5e7de53987ea2b6`
+- **Walk while you drink or eat**, with no flexing pose afterwards.
+- **Gather without tools.** Ore, bug and fishing spots show a label, and circle starts. No pickaxes, nets or bait needed.
+- **Faster mining.** Press the button quickly to swing the pickaxe faster.
+- **Take everything at once.** One press empties a plant, honey or bone spot, and a list shows what you got.
+- **Free vertical camera.** Up and down on the D-pad tilt it smoothly instead of switching between five fixed heights.
 
-Progress
-========
+### New moves
 
-| Release | Disc ID | Progress |
-|---|---|---|
-| Monster Hunter Freedom Unite (Europe) | `ULES01213` | [![Whole game](progress/ULES01213/whole.svg)](notes/PROGRESS.md) |
-| Monster Hunter Freedom Unite (USA) | `ULUS10391` | not measured yet |
-| Monster Hunter Portable 2nd G (Japan) | `ULJM05500` | not measured yet |
+Every weapon type gets moves from Monster Hunter Portable 3rd, with its motions and timing.
 
-[![Progress map](progress/ULES01213/map.svg)](notes/PROGRESS.md)
+| Weapon | Some of what is new |
+|---|---|
+| Great sword | Side blow that stuns, strong charge after it |
+| Long sword | Spirit roundslash, three spirit levels, side fade slash |
+| Sword and shield | Shield bashes, new jump slash, items with the sword drawn |
+| Dual blades | Demon gauge, archdemon mode, dash |
+| Hammer | Charges out of combos, side blow, new follow-ups |
+| Hunting horn | Attacks play the notes, no recital mode, songs can be repeated |
+| Lance | Sweep, counter thrust, guard advance |
+| Gunlance | Quick reload, charged shells, slam, full burst |
+| Bowguns | Roll and sidestep with the gun drawn, quick shot, crouched fire for the heavy bowgun |
+| Bow | Arc shot, faster coatings |
 
-The badge and the map count the perfectly matched code of the whole game: `BOOT.BIN`
-and the 298 overlays, the ones not built yet counting as unmatched. On the map, each
-block is sized by its bytes of code: `BOOT.BIN` by region, the overlays by group, the
-smallest parts folded into one tile. The Data panel below them sizes each module
-by its initialised data, the stage overlays as one tile; data counts as matched when
-objdiff finds every symbol of the original, not only the same bytes. The card in
-[`notes/PROGRESS.md`](notes/PROGRESS.md) gives the same counts as bars, with data and
-functions. After `ninja report`, `python tools/common/progress_badges.py --record`
-redraws `progress/ULES01213/` and adds the current commit to
-`progress/ULES01213/history.csv`; `notes/PROGRESS.md` logs the milestones.
+### A new weapon: the Switch Axe
 
-Dependencies
-============
+All 71 Switch Axes of Portable 3rd, with both modes, phials, sounds and effects. You can buy, craft and upgrade them in the village, and there is
+a lesson for the weapon in the training school.
 
-- [Python](https://www.python.org/downloads/) 3.11+ in `%PATH%`, then
-  `pip install -r tools/requirements.txt`.
-- [ninja](https://github.com/ninja-build/ninja/releases) in `%PATH%`
-  (`pip install ninja` works too).
-- [7-Zip](https://www.7-zip.org/) to extract the ISO.
-- On Windows use native tooling, except for two compilers. Sony's GCC 3.3.3 (the
-  sources of `src/gcc3`, `src/gcc3_ins` and `src/gcc3_o2`) is a 32-bit Linux program, run through the default WSL
-  distribution. It needs the 32-bit C library there, as on Linux (Ubuntu, Debian:
-  `dpkg --add-architecture i386`, then `apt-get install libc6:i386`).
-  The GCC 4.0.4 of `src/gcc404` is a Linux program too, built from source once:
-  `sh tools/build_gcc404.sh`, in WSL on Windows (its header lists the packages it needs).
+### A livelier world
 
-The MIPS binutils, the compilers (from the decomp.me compiler archive), wibo (on Linux
-and macOS) and objdiff-cli are downloaded by the first `ninja` run.
+Grass, flowers and branches sway in the wind, in the village and in the hunting areas.
 
-Building
-========
+The buttons for all moves are in [`mod/README.md`](mod/README.md).
 
-1. Clone with the shared tools:
+## Good to know
 
-   ```
-   git clone --recursive https://github.com/YggdrasziI/mhfu-decomp.git
-   ```
+- **PPSSPP only.** It is not made for a real PSP or Vita.
+- **European version only**: ULES01213, v1.01.
+- **Multiplayer is not supported** and has never been tried.
+- **Do not use DATA INSTALL** in the game's menu: the mod does not work with installed data.
+- **Back up your save** before you play.
 
-2. Copy the ISO to `orig/<version>/` (any file name ending in `.iso`).
-3. Run:
+## Build it
 
-   ```
-   python tools/extract.py --version <version>
-   python tools/configure.py --version <version>
-   ninja
-   ```
+The build is only set up for a Mac with Apple silicon so far. The first one takes about half an hour, later ones seconds to minutes.
 
-   A build ends with `build/<version>/BOOT.BIN: OK`. The version defaults to
-   `ULES01213`.
-4. `ninja report` writes the objdiff report (`build/<version>/report.json`);
-   `objdiff.json` is there for the objdiff GUI.
+You need:
 
-Contributors: `python tools/common/check_traces.py --install-hooks` installs the
-pre-commit checks.
+- [Docker](https://www.docker.com/), [uv](https://docs.astral.sh/uv/), Python from [Homebrew](https://brew.sh/) and [PPSSPP](https://www.ppsspp.org/)
+- your own ISO of Monster Hunter Freedom Unite, ULES01213 (SHA-1 `b67f57e2ea0d5a31d3c58eb0c7e54c4ef47ea838`)
+- for the new moves and the Switch Axe: your own ISO of Monster Hunter Portable 3rd, ULJM05800
 
-Documentation
-=============
+Clone the repository with its submodules:
 
-- `SPEC.md`: target executable, toolchain, build pipeline, acceptance criteria, naming.
-- `notes/`: compiler evidence, overlays, references and provenance of reused code.
+```sh
+git clone --recursive https://github.com/zarifabdalimov/freedom-reunited.git
+cd freedom-reunited
+```
+
+Put the ISOs into this folder. For Portable 3rd, also run that game in PPSSPP and save its memory from `0x08800000` to `0x0A000000` as
+`build/p3rd/ram.bin`. Then:
+
+```sh
+docker build --platform linux/amd64 -t mhfu-build mod
+mod/build.sh setup                 # once: compiler and game files
+mod/build.sh                       # once: the original game, to compare with
+uv run mod/tools/switch_axe.py     # the Switch Axe, from Portable 3rd
+uv run mod/tools/new_moves.py      # the new moves, from Portable 3rd
+mod/build.sh iso                   # writes build/mhfu-mod.iso
+```
+
+Open `build/mhfu-mod.iso` in PPSSPP.
+
+Without Portable 3rd, skip the two `uv` commands and set `MOD_SWITCH_AXE` in [`include/mod_axe.h`](include/mod_axe.h) and all switches in
+[`include/mod_moves.h`](include/mod_moves.h) to 0.
+
+Each change has a switch like these, so you can turn off what you do not like. With all of them off, the build is the original game, byte by byte.
+
+## How it works
+
+Freedom Reunited is built on top of [**mhfu-decomp**](https://github.com/YggdrasziI/mhfu-decomp) by YggdrasziI, a decompilation that turns the game back into
+readable C code. That project aims to reproduce the original game exactly. This one starts from there and changes how the game plays. Without that work, this mod
+would not exist.
+
+| Folder | What it is |
+|---|---|
+| [`mod/`](mod) | our code, tools and tests |
+| [`include/`](include)`mod*.h` | the switches |
+| [`backlog/`](backlog) | what is planned, in progress and done |
+| the rest | the decompilation; its introduction is [in its own repository](https://github.com/YggdrasziI/mhfu-decomp#readme) |
+
+Mod-specific bugs and ideas belong in this repository's issues, not in those of mhfu-decomp.
+
+**Use of AI:** nearly all of the mod's code is written with Claude Code. Changes are tested in the running game, and the ported moves are compared with
+Portable 3rd. The notes in [`CLAUDE.md`](CLAUDE.md) are for the AI, but they are also the best technical reference for modders.
+
+## Credits and legal
+
+- [YggdrasziI/mhfu-decomp](https://github.com/YggdrasziI/mhfu-decomp), the base of this project
+- [pggkun](https://github.com/pggkun), whose [damage numbers](https://github.com/pggkun/mhfu_damage_numbers) and
+  [target camera](https://github.com/pggkun/mhfu_target_camera) mods served as examples
+
+This is an unofficial fan project, not affiliated with or endorsed by Capcom. Monster Hunter is a trademark of Capcom. The repository contains no ISOs, models,
+textures, music or sound recordings of the games: you need your own copies. Please do not ask for ISOs or share built ones here.
+
+Like mhfu-decomp, the repository is under [CC0 1.0](LICENSE). That does not cover the games themselves.
