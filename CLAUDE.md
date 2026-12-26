@@ -217,6 +217,32 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Ours: the recordings lie in our code, `func_0887FF74` makes one Head of all banks, and we change the places in it. Numbers of P3 + 0x30.
 - PPSSPP writes no WAV here (`DumpAudio`), and a second PPSSPP is silent. To check: a breakpoint that logs at `__sceSasSetVoice` 0x0890E1A8.
 
+## New moves of Portable 3rd for the other weapons (`include/mod_moves.h`, a switch for each weapon)
+
+- `uv run mod/tools/new_moves.py` puts the motions into the motion file of the weapon (free slots of tables 4, 5), `mod/src/<weapon>.c` has the
+  code, `mod/src/moves.h` what they share. `axe.c` owns the hooks both need and calls `moves_row`, `_tick`, `_sounds`, `_gauge`, `_hand`.
+- **Film the original**: state `p3_gate_axe`; before the quest starts write the kind of weapon (5 great sword .. 17 horn) into the byte
+  0x9B48A46 (record 1 of any kind). Then square, and start / cross until the hunter at 0x9541310 moves. Compare travel, angle, frames.
+- Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
+  1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
+- Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,
+  1438 bowguns, 1442 `we07` long sword, 1446 `we08`, 1450 gunlance, 1454 bow, 1458 dual blades, 1462 horn. In each: a table of actions (small
+  functions that set arguments and jump), a table of sounds by motion - 1002, rows of attacks (28 bytes: first frame, length, power,
+  ..; the code counts them from 1), lists of what follows: 22 bytes {group, action, flags, code, 3 arguments, condition, from, to, early}, ends with 0xFF.
+  Codes: 0x19 a button (numbers are set in the function near 0x9E47300), 0x16 a held button, 0x8000: with a condition (0x20-0x22: the gauge has enough).
+- P3 motions with no like in FU: great sword 13, sword and shield 8, hammer 14, lance 15, gunlance 13, bow 1, dual blades 18, horn 23, bowguns 28.
+- FU: attack of the hunter `func_088D8ED4` (+0x420, every frame), not `func_088D8DF4` (points of skills). A weapon's actions: `func_09A8ADB8` by
+  type, long sword `func_09BAAEF8`, what follows `func_09BAD8E8(p, from, button, only ask)`; a hit fills the gauge with `func_09BAE1F8`.
+- Tests: buttons in the stop of a blow are lost; tap L before a move that depends on the stick, the camera turns after a teleport.
+
+## Effects of Portable 3rd (studied, not ported)
+
+- Table of loaded sets at `*0x8A31E84`, 12 bytes each {u16 flags, u16 file, pointer}. The axes: set 0x2F + phial, files 5128, 5130, 5132... ; 0x2C (file 5110)
+  common of the hunters. A set: {number of effects, size, offsets}. An effect: {n, offset of the emitters, n - 1 offsets of particles}; emitters:
+  {float, count, 0x50 bytes each: start frame +6, interval +8, times +10, scale +0x10, place +0x30}; a particle: 0x120 bytes, then 7 tables of
+  curves with the sizes at +0x14; byte +0x42 chooses the bank of models and textures. Code: 0x9C09D20 (reads), 0x9C0CAC0 (starts a particle), 0x9C046D8.
+- FU: `func_09CAEEE8`, `func_09CAE3D0`.. in game_sub (set, models, textures, group, mode, place, turn, scale, curves), models in `D_09D19760->unk19040[0]`.
+
 ## Icons (`mod/src/axe_icon.c`)
 
 - Sprites: `D_089391A8`, 0x20F of 12 bytes {u, v, w, h, texture (0x8000 | sheet), palette (11 white)}; 15 functions read it. Its sheets 0-3 are

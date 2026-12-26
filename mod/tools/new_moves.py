@@ -1,0 +1,35 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy", "pillow"]
+# ///
+"""Put the new motions of Portable 3rd into the motion files of this game's weapons.      Then: mod/build.sh iso
+
+  uv run mod/tools/new_moves.py
+
+Writes build/new_files/<motion file>.bin. The old motions keep their places; the new ones lie behind them, in slots of
+tables 4 and 5 (motion 0x578 + slot) which the game leaves empty, or behind the last slot. The code is mod/src/<weapon>.c."""
+import pathlib, struct
+import mhdata, motion as mo
+from switch_axe import converted
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+# weapon: (file here, file of P3, {slot here: motion of P3})
+WEAPONS = {"long sword": (3404, 1416, {0x9: "1:1b", 0xB: "1:1c", 0xC: "1:1d"})}
+
+def extend(old, p3, new):
+    b = bytearray(old + bytes(-len(old) % 4)); T = mo.tables(old, False); L = dict(mo.whole(p3, True))
+    flag, = struct.unpack_from("<I", old, T[0][2] + 12) # the word that says: no loop, from the motion of drawing
+    for k in (4, 5):
+        t = T[k] + [mo.NONE] * (max(new) + 1 - len(T[k])); at, = struct.unpack_from("<I", b, 8 * k + 4)
+        for slot, name in new.items():
+            assert t[slot] == mo.NONE, f"slot {slot:x} of table {k} is in use"
+            m = converted(L[name]); t[slot] = len(b); b += mo.write_fu(m[9:] if k == 5 else m[:9], flag); b += bytes(-len(b) % 4)
+        if len(t) > len(T[k]): at = len(b); b += bytes(4 * len(t))
+        struct.pack_into("<2I", b, 8 * k, len(t), at); struct.pack_into(f"<{len(t)}I", b, at, *t)
+    return bytes(b)
+
+if __name__ == "__main__":
+    find = lambda s: mhdata.Data(next(p for p in ROOT.glob("*.iso") if s in p.name)); fu, p3 = find("Unite"), find("3rd")
+    out = ROOT / "build/new_files"; out.mkdir(parents=True, exist_ok=True)
+    for name, (here, there, new) in WEAPONS.items():
+        old = fu.read(here); b = extend(old, p3.read(there), new); (out / f"{here}.bin").write_bytes(b)
+        got = dict(mo.whole(b, False)); print(f"{name}: file {here}, {len(old)} -> {len(b)} bytes,", ", ".join(f"{0x578 + s:x} = {n} ({mo.length(got[f'4:{s:02x}'])} frames)" for s, n in new.items()))

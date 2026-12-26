@@ -1,0 +1,9 @@
+#ifndef MOD_MOVES_H
+#define MOD_MOVES_H
+
+/* The new attacks that Portable 3rd gave to the weapons this game already has. The motions come from mod/tools/new_moves.py
+ * (build/new_files/<motion file>.bin), the code is mod/src/<weapon>.c. Needs MOD_NEW_FILES and MOD_SWITCH_AXE (mod_axe.h), whose
+ * hooks call ours. */
+#define MOD_LONG_SWORD 1 /* spirit roundslash, the three levels of the spirit gauge, side fade slash */
+
+#endif

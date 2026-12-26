@@ -6,14 +6,6 @@
     uv run mod/tests/switch_axe_hits.py <port> [folder for pictures]
 Start from the save state `popo`: a quest of the village chief, area 99, the axe of the save game on the back."""
 import sys,asyncio; from drive import *
-async def monsters(g,m):
-    """objects like the hunter that have some health: position at 0x200 and again at 0x210, health at 0x2E4"""
-    import numpy as np; r=b''.join([await g.rd(0x9000000+i,0x100000) for i in range(0,0x1000000,0x100000)]); w=np.frombuffer(r,'<f4'); u=np.frombuffer(r,'<u4')
-    o=np.arange(0,len(w)-0x100,4); i=o+0x80; h=np.frombuffer(r,'<i2')[(o+0xB9)*2]
-    with np.errstate(all='ignore'):
-        P=np.stack([w[i],w[i+1],w[i+2]]); Q=np.stack([w[i+4],w[i+5],w[i+6]])
-        ok=(abs(P-Q)<60).all(0)&(abs(P)<40000).all(0)&((abs(P)>50).sum(0)>=2)&(u[o]>0x8800000)&(u[o]<0xA000000)&(h>0)&(h<=102)
-    return [a for a in (0x9000000+4*int(k) for k in o[ok]) if a!=m]
 async def f(g):
     bad=0; now=asyncio.get_running_loop().time
     def check(ok,text):

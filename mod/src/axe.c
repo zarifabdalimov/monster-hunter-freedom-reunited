@@ -11,11 +11,7 @@
 #include "unk_files.h"
 #include "unk_player.h"
 #include "unk_ui.h"
-#include "mod_axe.h"
-#include "hook.h"
-
-typedef int s32; typedef unsigned int u32; typedef unsigned char u8; typedef signed char s8; typedef short s16; typedef unsigned short u16; typedef float f32;
-typedef Unk09A652A0 Hunter;
+#include "moves.h"
 
 extern Unk089CC438 *D_089CC438;
 extern Unk09A4F0C4 *D_09A4F0C4;
@@ -70,13 +66,8 @@ static State state[4];
 #define ST(p) (&state[(p)->unk1E6 & 3])
 #define GAUGE(p) ((p)->unk1140)               /* the spirit gauge of the long sword, 0 to 100 */
 #define NEEDED 42                             /* the gauge must have this much for the sword */
-#define ID(n) (0x578 + (n))                   /* motion n of the attacks */
 #define DRAWN(p) (((p)->unk410 & 8) != 0)
-#define PLAYING(p) ((p)->unk80.unk10[0].unk2C & 1)
-#define AT(p, f) func_08864408(f, &(p)->unk80, 0)
-#define PASSES(p, f) func_08864348(f, &(p)->unk80, 0)
 #define FRAME(p) ((p)->unk80.unk10[0].unk0)
-#define ACTION(p, group, n, flags) ((*(void (***)(void *, s32, s32, s32))(p))[0x6C / 4])(p, group, n, flags)
 
 /* The game itself starts number 3 when the blade bounces off. Names say how a move begins: CHOP_SLASH is the slash after a chop. */
 enum { DRAW, CHOP, SLASH, BOUNCE, RISE, FORWARD, WILD, WILD_ON, WILD_END, WILD_STOP, SLASH_RISE, CHOP_SLASH, FORWARD_SLASH, FORWARD_CHOP, RISE_CHOP,
@@ -86,7 +77,6 @@ enum { DRAW, CHOP, SLASH, BOUNCE, RISE, FORWARD, WILD, WILD_ON, WILD_END, WILD_S
 
 /* The attacks: rows like those of D_09BFBEF8. First frame and length, power, 1 cut or 2 impact; the rest is that of the long sword. */
 #define FIRST 0x70 /* number of our first row; the game has 0x6E */
-typedef struct Row { u8 from, length, power, kind, a[8]; u8 b[2]; u8 c[10]; } Row;
 enum { H_CHOP, H_SLASH, H_RISE, H_FORWARD, H_WILD1, H_WILD2, H_CUT, H_DOUBLE, H_RISING, H_STAB, H_SHAKE, H_BLAST, H_BLAST_NOW, HITS };
 #define HIT(from, length, power, kind, a) { from, length, power, kind, { 0, 0, 0, 0, a, 2, 0, 0 }, { 0, 0 }, { 0, 1, 1, 0x1C, 0, 0, 0, 2, 6, 0 } }
 static Row rows[HITS] = {
@@ -719,13 +709,14 @@ static void h_timers(Hunter *p);
 HOOK("game_task", func_09A68EC8_game_task, h_timers);
 static void h_timers(Hunter *p) {
     ORIG(func_09A68EC8_game_task)(p);
-    if (is_axe(p)) tick(p);
+    if (is_axe(p)) tick(p); else moves_tick(p);
 }
 
 static void h_attack(void *o, UnkObj_A *p, s32 row, void *table);
 HOOK("game_task", func_09B674C0_game_task, h_attack);
 static void h_attack(void *o, UnkObj_A *p, s32 row, void *table) {
     if (row >= FIRST && row < FIRST + HITS && is_axe(p)) { row -= FIRST; table = row_table; }
+    else row = moves_row((Hunter *)p, row, &table);
     ORIG(func_09B674C0_game_task)(o, p, row, table);
 }
 
@@ -750,6 +741,7 @@ static void h_sounds(Hunter *p);
 HOOK("game_sub", func_09C4D750, h_sounds);
 static void h_sounds(Hunter *p) {
     if (is_axe(p) && (p->unk324 >= ID(0) || p->unk324 == 1002 || SHEATHES(p))) sounds(p);
+    else if (moves_sounds(p)) func_09C56560(p);
     else AS_LONG_SWORD(p, ORIG(func_09C4D750)(p));
 }
 
@@ -760,7 +752,7 @@ HOOK("game_task", func_09A92128_game_task, h_hand);
 static s16 h_hand(Hunter *p, s32 part) {
     s32 over = p->unk80.unk10[0].unk2E == 1;
 
-    if (!is_axe(p)) return ORIG(func_09A92128_game_task)(p, part);
+    if (!is_axe(p)) return moves_hand(p, ORIG(func_09A92128_game_task)(p, part));
     switch (p->unk324) {
     case 1002: return over ? BACK : AT(p, 56) ? RIGHT : AT(p, 4) ? LEFT : BACK;
     case 1003: case 1005: return AT(p, 90) ? BACK : AT(p, 32) ? LEFT : RIGHT;
@@ -807,7 +799,7 @@ static void h_weapon_village(char *p) { hold(p, ORIG(func_088D3F68), 1); }
 
 static void h_gauge(Unk089CBBEC *ui);
 HOOK("BOOT.BIN", func_08841100, h_gauge);
-static void h_gauge(Unk089CBBEC *ui) { AS_LONG_SWORD(ui->unk530, ORIG(func_08841100)(ui)); }
+static void h_gauge(Unk089CBBEC *ui) { AS_LONG_SWORD(ui->unk530, ORIG(func_08841100)(ui)); moves_gauge(ui); }
 
 /* menus: names and numbers of a weapon type; they show the axe among the long swords */
 static u8 h_menu(void *a, u8 kind, u16 id);

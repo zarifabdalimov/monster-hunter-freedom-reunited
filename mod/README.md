@@ -68,6 +68,15 @@ Each has a switch in `include/mod.h`.
 - https://github.com/YggdrasziI/mhfu-decomp (CC0, same game version)
 - https://github.com/pggkun/mhfu_damage_numbers and https://github.com/pggkun/mhfu_target_camera (example mods, US/JP addresses)
 
+## New moves of Portable 3rd
+
+Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
+
+- `MOD_LONG_SWORD` (on). R after the third spirit slash (with a quarter of the gauge): spirit roundslash, which sheathes the sword. When it hits,
+  the sword goes up a level: white, yellow, red, with 5, 10 and 20 percent more attack for 300, 180 and 60 seconds; the line around the gauge
+  shows it. Triangle + circle after an attack with the stick to the side: side fade slash, then circle for a thrust.
+  Tests: `mod/tests/long_sword.py`, `long_sword_hits.py`.
+
 ## Switch Axe of Portable 3rd
 
 `MOD_SWITCH_AXE` in `include/mod_axe.h` (on): a new weapon type, number 11, with the model, the moves and both modes of Portable 3rd.
@@ -88,6 +97,7 @@ It needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin
 from PPSSPP (its program is encrypted on the disc). Then:
 
     uv run mod/tools/switch_axe.py      # writes build/new_files: name, model, moves, sounds
+    uv run mod/tools/new_moves.py       # the new motions of Portable 3rd for the other weapons
     mod/build.sh iso
 
 Without them set the switch to 0. Nothing of either game is in the repository. Do not use DATA INSTALL in the game's menu.

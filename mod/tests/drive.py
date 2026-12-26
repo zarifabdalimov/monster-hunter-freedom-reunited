@@ -74,5 +74,75 @@ LENT=464 # record of the sword that the training quest lends
 async def lend(g,axe=1):
     """the training quest lends Switch Axe 1-71 of Portable 3rd instead of its sword; returns the model"""
     t=ours("axe_records"); r=await g.rd(t+24*(1150+axe),24); await g.wr(t+24*LENT,r); return struct.unpack_from("<H",r)[0]-553 # its model
+async def lend_record(g,record):
+    """the training quest lends this weapon of the game"""
+    t=ours("axe_records"); await g.wr(t+24*LENT,await g.rd(t+24*record,24))
+async def school(g):
+    """from the save state `school` into the training quest, up to the moment the hunter can move; returns the hunter"""
+    for b in ('cross','cross','left','cross'): await g.press(b); await asyncio.sleep(1.1)
+    await asyncio.sleep(10); await g.press('circle'); await asyncio.sleep(1.5); x=await g.me()
+    a=await g.rd(x+0x90,4); await asyncio.sleep(.2); assert a!=await g.rd(x+0x90,4),'the quest does not run'
+    return x
+async def moves(g,x,*buttons,look=None,home=None):
+    """press each (a+b together; up, down, left, right: the stick; a@60: at frame 60 of the motion); returns the attack motions seen,
+    how far and to which angle the hunter went. look(motion, frame) is awaited on every look."""
+    if home: await g.wr(x+0x200,struct.pack('<3f',*home)); await asyncio.sleep(.2); await g.press('ltrigger'); await asyncio.sleep(.8) # far from the start the instructor talks; L: camera behind
+    seen=[]; p=await g.pos(); now=asyncio.get_running_loop().time; way={'up':(0,1),'down':(0,-1),'left':(-1,0),'right':(1,0)}
+    async def watch(s,rest=9):
+        t=now()+s; last=now()
+        while now()<t and now()-last<rest:
+            r=await g.rd(x+0x90,0x296); m=struct.unpack_from('<H',r,0x294)[0]; t0=struct.unpack_from('<f',r)[0]
+            if m>1400:
+                last=now()
+                if m not in seen[-1:]: seen.append(m)
+            if look:
+                await look(m,t0)
+                if m>1400: last=now() # a picture takes long
+            await asyncio.sleep(.015)
+    for b in buttons:
+        b,_,at=b.partition('@'); end=now()+4; keys=[k for k in b.split('+') if k not in way]
+        while at and now()<end and not int(at)<=struct.unpack('<f',await g.rd(x+0x90,4))[0]<int(at)+16: await watch(.01)
+        for k in b.split('+'):
+            if k in way: await g.stick(*way[k]); await watch(.05)
+        for on in (True,False): await g.ask('input.buttons.send',buttons={k:on for k in keys}); await watch(.07 if on else .25)
+        await g.stick(0,0)
+    await watch(8,.5); q=await g.pos(); return seen,math.dist(p,q),math.atan2(q[0]-p[0],q[2]-p[2])
+async def monsters(g,m):
+    """objects like the hunter that have some health: position at 0x200 and again at 0x210, health at 0x2E4"""
+    import numpy as np; r=b''.join([await g.rd(0x9000000+i,0x100000) for i in range(0,0x1000000,0x100000)]); w=np.frombuffer(r,'<f4'); u=np.frombuffer(r,'<u4')
+    o=np.arange(0,len(w)-0x100,4); i=o+0x80; h=np.frombuffer(r,'<i2')[(o+0xB9)*2]
+    with np.errstate(all='ignore'):
+        P=np.stack([w[i],w[i+1],w[i+2]]); Q=np.stack([w[i+4],w[i+5],w[i+6]])
+        ok=(abs(P-Q)<60).all(0)&(abs(P)<40000).all(0)&((abs(P)>50).sum(0)>=2)&(u[o]>0x8800000)&(u[o]<0xA000000)&(h>0)&(h<=102)
+    return [a for a in (0x9000000+4*int(k) for k in o[ok]) if a!=m]
+async def other_weapon(g,x,kind,model,file):
+    """in a quest with the Switch Axe: the hunter gets the type, model number and motions of another weapon, whose file is shorter"""
+    new=(ROOT/f'build/new_files/{file}.bin').read_bytes(); at=None
+    for a in range(0x8A00000,0x9DB0000,0x100000): # a motion file: 7 tables {count, offset}; the attacks of the axe need more than 0x28 slots
+        b=await g.rd(a,0x100040)
+        for k in range(0,0x100000,16):
+            t=struct.unpack_from('<14I',b,k)
+            if t[1]==56 and t[3]==56+4*t[0] and t[5]==t[3]+4*t[2] and 0x28<t[8]<0x60 and t[9]==t[7]+4*t[6]: at=a+k
+    assert at and len(new)<=(ROOT/'build/new_files/6657.bin').stat().st_size; await g.ws.send('{"event":"cpu.stepping"}'); await asyncio.sleep(.2)
+    for k in range(0,len(new),0x10000): await g.wr(at+k,new[k:k+0x10000])
+    await g.wr(x+0x1E8,bytes([kind])); await g.wr(x+0x534,struct.pack('<H',model)); await g.wr(x+0x7C4,bytes(4)); await g.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.5)
+class Popo:
+    """from the save state `popo`: one Popo that is held in its place, the others far away"""
+    async def start(s,g,x):
+        s.g,s.x=g,x; s.all=await monsters(g,x); here=await g.pos()
+        s.o=min([(math.dist(struct.unpack('<3f',await g.rd(k+0x200,12)),here),k) for k in s.all])[1]; s.p=struct.unpack('<3f',await g.rd(s.o+0x200,12)); return s
+    async def place(s,e,q): await s.g.wr(e+0x200,struct.pack('<3ff3f',*q,1,*q))
+    async def attack(s,*buttons,way=170,look=None):
+        """the hunter stands before it and presses the buttons as in moves(); returns (motions, [(motion, damage)])"""
+        g,x,o,p=s.g,s.x,s.o,s.p; a=struct.unpack('<H',await g.rd(o+0x1F4,2))[0]/65536*math.tau+math.pi/2; lost=[]
+        q=(p[0]+math.sin(a)*way,p[1]+20,p[2]+math.cos(a)*way); h=int(math.atan2(p[0]-q[0],p[2]-q[2])/math.tau*65536)&0xFFFF
+        for j,e in enumerate(s.all): await s.place(e,p if e==o else (p[0]+2500+400*j,p[1],p[2])) # they knock the hunter down
+        await s.place(x,q); await g.wr(x+0x1F4,struct.pack('<I',h)); await g.wr(x+0x320,struct.pack('<H',h)); await g.wr(x+0x2E4,struct.pack('<h',100))
+        await g.wr(o+0x2E4,struct.pack('<h',101)); await asyncio.sleep(.7) # the hunter lands
+        async def each(m,t):
+            await s.place(o,p); v=struct.unpack('<h',await g.rd(o+0x2E4,2))[0]
+            if v<101: lost.append((m,101-v)); await g.wr(o+0x2E4,struct.pack('<h',101))
+            if look: await look(m,t)
+        m,_,_=await moves(g,x,*buttons,look=each); return m,lost
 async def run(f,port):
     async with websockets.connect(f"ws://127.0.0.1:{port}/debugger",subprotocols=["debugger.ppsspp.org"],max_size=None) as ws: return await f(G(ws))

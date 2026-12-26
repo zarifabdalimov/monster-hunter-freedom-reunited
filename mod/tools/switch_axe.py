@@ -58,17 +58,21 @@ def make(poses, times):
         out.append(ch)
     return out
 
+def converted(m):
+    """A motion of P3 for our bones: its keys as they are, except the hips (2) and the waist (9), which to_fu calculates for
+    every second frame"""
+    m = [dict(c) for c in mo.to_fu(m)]; t = np.arange(0, mo.length(m) + 1, 2); few = make(sample(m, t), t)
+    for b in range(2, 21):
+        for c in (8, 16, 32): m[b].setdefault(c, [(0, 0, 0, 0)])
+    for b in (2, 9): m[b] = few[b]
+    return m
+
 def moves():
     fu = mhdata.Data(next(p for p in ROOT.glob("*.iso") if "Unite" in p.name)); p3 = mhdata.Data(next(p for p in ROOT.glob("*.iso") if "3rd" in p.name))
     old = fu.read(LONG_SWORD); T = [list(t) for t in mo.tables(old, False)]; new = {}
-    L = {k: mo.to_fu(m) for k, m in mo.whole(p3.read(SWITCH_AXE), True)}
+    L = dict(mo.whole(p3.read(SWITCH_AXE), True))
     def add(table, n, name, loop):
-        # the keys of P3 as they are, except the hips (2) and the waist (9), which to_fu calculated for every second frame
-        m = [dict(c) for c in L[name]]; t = np.arange(0, mo.length(m) + 1, 2); few = make(sample(m, t), t)
-        for b in range(2, 21):
-            for c in (8, 16, 32): m[b].setdefault(c, [(0, 0, 0, 0)])
-        for b in (2, 9): m[b] = few[b]
-        new[table, n] = m, loop
+        new[table, n] = converted(L[name]), loop
         for k in (table, table + 1): T[k] += [mo.NONE] * (n + 1 - len(T[k])); T[k][n] = 0
     for k in (4, 5): T[k] = [mo.NONE] * len(T[k]) # none of the long sword's attacks
     for n, name in BASIC.items(): add(0, n, name, n in LOOPS)
