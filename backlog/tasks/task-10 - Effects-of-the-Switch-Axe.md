@@ -1,11 +1,11 @@
 ---
 id: TASK-10
 title: Effects of the Switch Axe
-status: In Progress
+status: Done
 assignee:
   - '@effects'
 created_date: '2026-12-26 07:21'
-updated_date: '2026-12-26 09:51'
+updated_date: '2026-12-26 10:24'
 labels:
   - axe
   - effects
@@ -34,7 +34,7 @@ The blast, the glow of the sword and the sparks of the discharge are missing, so
 - [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
 - [x] #2 The tests of what changed pass
 - [x] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Plan
