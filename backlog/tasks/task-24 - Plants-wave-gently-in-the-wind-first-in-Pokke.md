@@ -1,11 +1,11 @@
 ---
 id: TASK-24
 title: 'Plants wave gently in the wind, first in Pokke'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-26 13:48'
-updated_date: '2026-12-26 16:11'
+updated_date: '2026-12-26 16:14'
 labels:
   - graphics
 milestone: m-4
@@ -56,3 +56,9 @@ The user: looks amazing, wants the farm and hunting areas. Plan: milestone Wind 
 
 Village: the longest tick is 33.4 ms with and without wind; the farm tree and the village have no gaps in pictures one second apart.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The plants are described in mod/wind, wind.c moves them in both models of an area. Verified in the game by mod/tests/wind.py: they move, all have room, the longest tick stays 33.4 ms; the list of areas is mod/wind/README.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

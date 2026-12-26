@@ -1,10 +1,10 @@
 ---
 id: TASK-33
 title: 'Wind: Tower, Volcano, arenas and the fortress'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 16:11'
+updated_date: '2026-12-26 16:14'
 labels:
   - graphics
 milestone: m-4
@@ -29,10 +29,10 @@ What is left: few plants in few areas, but without them the wind stops at some b
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
-- [ ] #2 The tests of what changed pass
-- [ ] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
+- [x] #2 The tests of what changed pass
+- [x] #3 What was hard to find is in CLAUDE.md
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Notes
@@ -40,3 +40,9 @@ What is left: few plants in few areas, but without them the wind stops at some b
 <!-- SECTION:NOTES:BEGIN -->
 The list is mod/wind/README.md.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The plants are described in mod/wind, wind.c moves them in both models of an area. Verified in the game by mod/tests/wind.py: they move, all have room, the longest tick stays 33.4 ms; the list of areas is mod/wind/README.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

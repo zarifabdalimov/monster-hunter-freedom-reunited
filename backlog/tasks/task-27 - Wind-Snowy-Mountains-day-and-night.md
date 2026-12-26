@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 16:11'
+updated_date: '2026-12-26 16:14'
 labels:
   - graphics
 milestone: m-4
@@ -32,10 +32,10 @@ The first hunting area: only 4 of its 10 areas have plants (day 98, 95, 99, 6), 
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
-- [ ] #2 The tests of what changed pass
-- [ ] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
+- [x] #2 The tests of what changed pass
+- [x] #3 What was hard to find is in CLAUDE.md
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Notes

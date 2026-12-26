@@ -1,11 +1,11 @@
 ---
 id: TASK-26
 title: 'Wind: Pokke Farm, the other Pokke and the Town'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 16:11'
+updated_date: '2026-12-26 16:14'
 labels:
   - graphics
 milestone: m-4
@@ -31,10 +31,10 @@ The farm is the user's own wish and small: 316 triangles of grass and flowers in
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
-- [ ] #2 The tests of what changed pass
-- [ ] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
+- [x] #2 The tests of what changed pass
+- [x] #3 What was hard to find is in CLAUDE.md
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -52,3 +52,9 @@ Open: the big tree of the farm (second model, 9ad22fa0 and d3c95015) stays still
 
 All 16 states of the farm: 471 of 942 corners of the landscape, 425 of 595 of the things (tree, bush, grass). 66 is the village again, seen from the house: its conifers sway. Town 176-179 sway.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The plants are described in mod/wind, wind.c moves them in both models of an area. Verified in the game by mod/tests/wind.py: they move, all have room, the longest tick stays 33.4 ms; the list of areas is mod/wind/README.md.
+<!-- SECTION:FINAL_SUMMARY:END -->
