@@ -64,6 +64,7 @@ Each has a switch in `include/mod.h`.
   Needs `MOD_FAST_MINING`. Test: `mod/tests/free_tools.py`.
 - `MOD_GATHER_ALL` (on, `include/mod_gather.h`): at plants, honey, bones and the like `Gather` stands above the hunter; circle takes everything the spot has left at once, and
   a list shows it (Honey x4). A spot without end, as the honey nests of the training quests, fills the stack. Ore, bugs, fish and carving stay as they are. Test: `mod/tests/gather.py`.
+- `MOD_WIND` (on, `include/mod_wind.h`): grass, flowers and branches in Pokke sway a little in the wind. The hunting areas stay still so far. Test: `mod/tests/wind.py`.
 - `MOD_CYAN_TEXT` (off): cyan text, the first test of the build.
 
 Tests of the whole: `mod/tests/hits.sh` (every weapon against a monster), `mod/tests/item_box.py` (weapons from the item box into a quest), both from save states

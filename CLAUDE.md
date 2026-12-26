@@ -449,6 +449,14 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Messages: `func_08830728(ui, 1, 0, item)` got it, `(1, 3, item)` the stack is full, `(0, 0, 0)` nothing. Full bag: `+0x52F` of `D_089CBBEC` is not 0 while the game asks (cross is yes in this version). `+0x1D7` of the hunter: it is carried in both hands.
 - `func_08849478(ui)` is the last thing that the screen of a quest draws: a place for more. `game.state.load {"path"}` gives a test a fresh start in the same emulator.
 
+## Plants in the wind (`MOD_WIND` in `include/mod_wind.h`, `mod/src/wind.c`), and how an area is drawn
+
+- The area: `D_09A4F060->unk0`, model (pmo) at +0x50, **its lists and corners as they are drawn at +0x54: a copy in the memory of the graphics chip** (0x0414E000 in Pokke; a change of the model in RAM does nothing), textures +0x70 (TMH), second model +0x1D0.
+  `func_088C7914` draws the first model, once a frame, in the village and in quests. A group of the model has one material: byte map group -> material at the third of the 8 offsets of the header, materials at the fifth, 16 bytes each, +8 the picture.
+- Pokke is area 139, all its plants are group 8 (mesh 3, 1176 corners, 330 strips), picture 14 of 42: grass, flowers (lying), branches, bark, conifers. What a strip shows is known by the middle of its u, v, not by a corner: the pictures touch.
+- Steps of a corner are 1.8 units in a model as large as an area, too rough for slow movement: ours are floats (type 0x119A for 0x111A). Addresses in a list: `14` counts from the list, then 24 bits do not reach from there to our code; so absolute ones, with `10` for the upper byte.
+- Another area: a row in `stages[]` and its kinds. What the plants of the hunting areas look like is not known yet.
+
 ## The camera (`MOD_FREE_CAMERA` in `include/mod_camera.h`, `mod/src/camera.c`)
 
 - `D_089CBBE4` has six cameras of 0x1A0 bytes from +0xB0 (place +0, target +0x10); the one behind the hunter is `func_08886E50`, for bow and bowguns while they aim `func_088883C0`.
