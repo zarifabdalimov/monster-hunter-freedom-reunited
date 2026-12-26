@@ -1,0 +1,20 @@
+project_name: "MHFU mod"
+default_status: "To Do"
+statuses: ["To Do", "In Progress", "Done"]
+labels: []
+date_format: yyyy-mm-dd
+max_column_width: 20
+auto_open_browser: true
+default_port: 6420
+remote_operations: false
+auto_commit: false
+filesystem_only: false
+bypass_git_hooks: false
+check_active_branches: false
+active_branch_days: 30
+task_prefix: "task"
+definition_of_done:
+  - "Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there"
+  - "The tests of what changed pass"
+  - "What was hard to find is in CLAUDE.md"
+  - "Committed and pushed, no game data in git"
