@@ -227,6 +227,14 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   `+0x672`, level `+0x60E` (`func_088D1BA8`: 30, 60, 80), speed of the motion `+0x69C`, glow `func_09CB4458` kind 8 ends when the motion is not a charge.
   Buttons `+0x1120` pressed, `+0x1124` held: 1 circle, 2 triangle, 3 both. The kick is SELECT.
 - `mod/src/moves.c`: one table with the weapons; a new weapon adds a `Weapon` {rows, count, tick, sounds, hand, gauge}. The motion file may have 347572 bytes.
+- Dual blades done (`MOD_DUAL_BLADES`): all moves are those of P3, as tables (`mod/src/combo.h`: what an action shows, when it hits, what may follow).
+  **The next weapons should use this engine.** Demon mode is bit 0x10 of `+0x410`, the gauge `+0x1140`, archdemon mode a byte at `+0x7C4`. The line around the
+  gauge is our own sign for archdemon mode; P3 shows it with effects, which are missing, like the red glow of the blades. Hands: P3 shape 0 = FU 9 (bone 14), 1 = 0xA (bone 18).
+  Tests: `dual_blades.py` (`school`), `dual_blades_hits.py` (`popo`). Motions of FU that nothing uses any more give their place to new ones (`UNUSED` in `new_moves.py`).
+- **Trap: `+0x33D` "the blade hit something" stays set until the next blow is made.** An attack whose first blow is not in step 0 must clear it, or it takes the old hit
+  as its own (`func_09A8B550`), starts again and never hits: only the first attack of a fight worked. The school shows nothing of this, only a test with a monster.
+- `+0x5F2` is the level of sharpness. Two blades need bones at `+0x1094`; without them the game stops (tests that only change the weapon type).
+- Films: set `game.speed.set {"percent": 20}` in both games, or a picture costs so many frames that the two have hardly one frame in common, and presses get lost.
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,

@@ -128,7 +128,9 @@ async def other_weapon(g,x,kind,model,file):
             if t[1]==56 and t[3]==56+4*t[0] and t[5]==t[3]+4*t[2] and 0x28<t[8]<0x60 and t[9]==t[7]+4*t[6]: at=a+k
     assert at and len(new)<=(ROOT/'build/new_files/6657.bin').stat().st_size; await g.ws.send('{"event":"cpu.stepping"}'); await asyncio.sleep(.2)
     for k in range(0,len(new),0x10000): await g.wr(at+k,new[k:k+0x10000])
-    await g.wr(x+0x1E8,bytes([kind])); await g.wr(x+0x534,struct.pack('<H',model)); await g.wr(x+0x7C4,bytes(4)); await g.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.5)
+    await g.wr(x+0x1E8,bytes([kind])); await g.wr(x+0x534,struct.pack('<H',model)); await g.wr(x+0x7C4,bytes(4))
+    if not await g.u32(x+0x1094): await g.wr(x+0x1094,await g.rd(x+0x1090,4)) # bones of a second blade, which an axe does not load: without them the game stops
+    await g.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.5)
 class Popo:
     """from the save state `popo`: one Popo that is held in its place, the others far away"""
     async def start(s,g,x):

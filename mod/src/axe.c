@@ -669,14 +669,14 @@ static void h_action(UnkObj_A *p);
 HOOK("game_task", func_09A8ADB8_game_task, h_action);
 static void h_action(UnkObj_A *p) {
     if (is_axe(p) && p->unk299 != 0x63) action((Hunter *)p);
-    else ORIG(func_09A8ADB8_game_task)(p);
+    else if (!moves_action((Hunter *)p)) ORIG(func_09A8ADB8_game_task)(p);
 }
 
 static void h_drawn(Hunter *p, s32 a);
 HOOK("game_task", func_09AA8750_game_task, h_drawn);
 static void h_drawn(Hunter *p, s32 a) {
     if (is_axe(p)) drawn(p, a);
-    else ORIG(func_09AA8750_game_task)(p, a);
+    else if (!moves_drawn(p)) ORIG(func_09AA8750_game_task)(p, a);
 }
 
 /* with the weapon on the back; an attack that draws it goes on in the next two */
@@ -799,7 +799,13 @@ static void h_weapon_village(char *p) { hold(p, ORIG(func_088D3F68), 1); }
 
 static void h_gauge(Unk089CBBEC *ui);
 HOOK("BOOT.BIN", func_08841100, h_gauge);
-static void h_gauge(Unk089CBBEC *ui) { AS_LONG_SWORD(ui->unk530, ORIG(func_08841100)(ui)); moves_gauge(ui); }
+static void h_gauge(Unk089CBBEC *ui) {
+    u8 *t = &((UnkObj_A *)ui->unk530)->unk1E8, old = *t;
+    if (old == MOD_AXE_TYPE || moves_bar((Hunter *)ui->unk530)) *t = 7;
+    ORIG(func_08841100)(ui);
+    *t = old;
+    moves_gauge(ui);
+}
 
 /* menus: names and numbers of a weapon type; they show the axe among the long swords */
 static u8 h_menu(void *a, u8 kind, u16 id);

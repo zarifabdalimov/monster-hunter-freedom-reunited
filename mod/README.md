@@ -79,6 +79,10 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   the sword goes up a level: white, yellow, red, with 5, 10 and 20 percent more attack for 300, 180 and 60 seconds; the line around the gauge
   shows it. Triangle + circle after an attack with the stick to the side: side fade slash, then circle for a thrust.
   Tests: `mod/tests/long_sword.py`, `long_sword_hits.py`.
+- `MOD_DUAL_BLADES` (on). All moves are those of Portable 3rd. R: demon mode, which uses up stamina; there triangle, circle and both buttons
+  are the fast attacks, and hits fill the gauge. A full gauge starts archdemon mode (a line around the gauge): longer combos and with
+  triangle + circle a short demon dance also without demon mode, each for a part of the gauge. In both modes cross during an attack is a dash.
+  Tests: `mod/tests/dual_blades.py`, `dual_blades_hits.py`.
 
 ## Switch Axe of Portable 3rd
 

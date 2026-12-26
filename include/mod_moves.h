@@ -6,7 +6,8 @@
  * hooks call ours. */
 #define MOD_GREAT_SWORD 1 /* side blow after a charged slash, strong charge after it, the kick of Portable 3rd */
 #define MOD_LONG_SWORD 1  /* spirit roundslash, the three levels of the spirit gauge, side fade slash */
+#define MOD_DUAL_BLADES 1 /* all moves of Portable 3rd, the demon gauge, archdemon mode, the dash */
 
-#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD)
+#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD || MOD_DUAL_BLADES)
 
 #endif

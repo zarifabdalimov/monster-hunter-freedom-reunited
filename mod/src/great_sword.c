@@ -31,7 +31,6 @@ extern void func_09C571D0(void *, s32, Vec *, s32);          /* dust where the b
 extern s32 func_09BA31E8_game_task(void *, s32);             /* after a hit; 1: the blade sticks */
 extern s32 func_09A8AF58_game_task(void *);                  /* the hunter may start something */
 extern void func_09A8BB90_game_task(void *);
-extern s32 func_088D6A1C(void *, s32);                       /* has a skill */
 extern u8 func_088D1BA8(void *);                             /* level of the charge */
 extern void func_09A67778_game_task(void *, s32, s32, s32);
 

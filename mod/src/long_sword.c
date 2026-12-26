@@ -33,25 +33,13 @@ static void tick(Hunter *p) {
     if (LEVEL(p)->level && --LEVEL(p)->left <= 0) raise(p, -1);
 }
 
-/* the start of a quest and the return to the camp empty the gauge */
-extern void func_09A6CF28_game_task(Hunter *);
-static void h_reset(Hunter *p);
-HOOK("game_task", func_09A6CF28_game_task, h_reset);
-static void h_reset(Hunter *p) {
-    ORIG(func_09A6CF28_game_task)(p);
-    if (is_long_sword(p)) *(u32 *)LEVEL(p) = 0;
-}
+static void reset(Hunter *p) { *(u32 *)LEVEL(p) = 0; }
 
 /* what a hit adds to the gauge: the roundslash adds a level instead */
-extern void func_09BAE1F8_game_task(Hunter *, s16);
-static void h_fill(Hunter *p, s16 add);
-HOOK("game_task", func_09BAE1F8_game_task, h_fill);
-static void h_fill(Hunter *p, s16 add) {
-    if (add >= 0 && is_long_sword(p) && p->unk298 == 1 && p->unk299 == ROUND) {
-        if (!LEVEL(p)->raised) { LEVEL(p)->raised = 1; raise(p, 1); }
-        return;
-    }
-    ORIG(func_09BAE1F8_game_task)(p, add);
+static s32 fill(Hunter *p, s32 add) {
+    if (add < 0 || p->unk298 != 1 || p->unk299 != ROUND) return 0;
+    if (!LEVEL(p)->raised) { LEVEL(p)->raised = 1; raise(p, 1); }
+    return 1;
 }
 
 /* the attack of the hunter with everything that changes it */
@@ -184,5 +172,5 @@ static void gauge(Unk089CBBEC *ui, Hunter *p) {
     func_0882D6F0(ui, 0x42, 0x30, w, 1, color[l->level][0], color[l->level][1], color[l->level][2]);
 }
 
-const Weapon long_sword = { { rows, 0 }, ROWS, tick, sounds, hand, gauge };
+const Weapon long_sword = { { rows, 0 }, ROWS, tick, sounds, hand, gauge, 0, 0, fill, reset };
 #endif

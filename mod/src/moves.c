@@ -6,6 +6,9 @@ static const Weapon *weapons[13] = {
 #if MOD_GREAT_SWORD
     [0] = &great_sword,
 #endif
+#if MOD_DUAL_BLADES
+    [6] = &dual_blades,
+#endif
 #if MOD_LONG_SWORD
     [7] = &long_sword,
 #endif
@@ -30,6 +33,27 @@ void moves_gauge(Unk089CBBEC *ui) {
     Hunter *p = (Hunter *)ui->unk530; const Weapon *w = of(p);
     if (w && w->gauge) w->gauge(ui, p);
 }
+s32 moves_action(Hunter *p) { const Weapon *w = of(p); return w && w->action ? w->action(p) : 0; }
+s32 moves_drawn(Hunter *p) { const Weapon *w = of(p); return w && w->drawn ? w->drawn(p) : 0; }
+s32 moves_bar(Hunter *p) { const Weapon *w = of(p); return w && w->bar; }
+
+/* the start of a quest and the return to the camp empty the gauge */
+extern void func_09A6CF28_game_task(Hunter *);
+static void h_reset(Hunter *p);
+HOOK("game_task", func_09A6CF28_game_task, h_reset);
+static void h_reset(Hunter *p) {
+    const Weapon *w = of(p);
+    ORIG(func_09A6CF28_game_task)(p);
+    if (w && w->reset) w->reset(p);
+}
+
+/* what a hit adds to the gauge, or a move takes */
+static void h_fill(Hunter *p, s16 add);
+HOOK("game_task", func_09BAE1F8_game_task, h_fill);
+static void h_fill(Hunter *p, s16 add) {
+    const Weapon *w = of(p);
+    if (!w || !w->fill || !w->fill(p, add)) ORIG(func_09BAE1F8_game_task)(p, add);
+}
 
 /* sin by its series */
 f32 sine_of(s32 a) {
@@ -45,4 +69,7 @@ void moves_tick(Hunter *p) {}
 s32 moves_sounds(Hunter *p) { return 0; }
 s32 moves_hand(Hunter *p, s32 hand) { return hand; }
 void moves_gauge(Unk089CBBEC *ui) {}
+s32 moves_action(Hunter *p) { return 0; }
+s32 moves_drawn(Hunter *p) { return 0; }
+s32 moves_bar(Hunter *p) { return 0; }
 #endif
