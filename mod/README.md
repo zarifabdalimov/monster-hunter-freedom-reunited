@@ -129,13 +129,14 @@ is done (`mod/src/school.c`, tests: `mod/tests/school.py`, `school_end.py`). Old
 | triangle + circle | rising slash, then circle quickly: wild swings | elemental discharge: stab, then triangle quickly, then the blast |
 | R | change to the sword; with a low gauge: refill | change to the axe |
 
-Combos, their timing, the gauge, the areas that hit, the moving parts and the sounds are those of Portable 3rd. Not yet: its
-effects (sparks, glow, the blast), phials, a category of its own in menus.
+Combos, their timing, the gauge, the areas that hit, the moving parts, the sounds and the effects are those of Portable 3rd: sparks
+when the parts lock, a red glow along the blade in cuts with the sword, the discharge with its glow and blast (`mod/src/effects.c`; `MOD_AXE_EFFECTS`
+in `include/mod_axe.h` turns them off; test: `mod/tests/switch_axe_effects.py`). Not yet: phials (all axes show the red of the power phial), a category of its own in menus.
 
 It needs your own ISO of ULJM05800 in the project folder and `build/p3rd/ram.bin`, the memory 0x08800000-0x0A000000 of that game
 from PPSSPP (its program is encrypted on the disc). Then:
 
-    uv run mod/tools/switch_axe.py      # writes build/new_files: name, model, moves, sounds
+    uv run mod/tools/switch_axe.py      # writes build/new_files: name, model, moves, sounds, effects
     uv run mod/tools/new_moves.py       # the new motions of Portable 3rd for the other weapons
     mod/build.sh iso
 

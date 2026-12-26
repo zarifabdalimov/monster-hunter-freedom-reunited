@@ -8,7 +8,7 @@ A hook replaces the first two instructions of a function by a jump. They move in
 jump to the third one: that is what ORIG() calls."""
 import pathlib, re, struct, subprocess
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-BASE, ROOM, BOOT_BASE, BOOT_LOAD, BOOT_OFFSET = 0x09E00000, 0x80000, 0x8801A4C, 0x8804000, 0x25B4
+BASE, ROOM, BOOT_BASE, BOOT_LOAD, BOOT_OFFSET = 0x09E00000, 0x100000, 0x8801A4C, 0x8804000, 0x25B4
 GCC = "~/lbp-gcc4/psp-gcc-4.0.4a-mhfu2/bin/psp-gcc -O2 -G0 -fshort-wchar -fno-builtin -Wall -Werror-implicit-function-declaration -Iinclude -Imod/src"
 JUMPS = {1, 2, 3, 4, 5, 6, 7, 20, 21, 22, 23} # first six bits of instructions that jump
 

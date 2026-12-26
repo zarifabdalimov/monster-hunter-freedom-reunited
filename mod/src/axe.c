@@ -12,6 +12,7 @@
 #include "unk_player.h"
 #include "unk_ui.h"
 #include "moves.h"
+#include "effects.h"
 
 extern Unk09A4F0C4 *D_09A4F0C4;
 extern Unk09A4F0D0 *D_09A4F0D0;
@@ -702,7 +703,8 @@ static void h_timers(Hunter *p);
 HOOK("game_task", func_09A68EC8_game_task, h_timers);
 static void h_timers(Hunter *p) {
     ORIG(func_09A68EC8_game_task)(p);
-    if (is_axe(p)) tick(p); else moves_tick(p);
+    if (is_axe(p)) { tick(p); axe_effects(p); } else moves_tick(p);
+    effects_tick(p);
 }
 
 static void h_attack(void *o, UnkObj_A *p, s32 row, void *table);

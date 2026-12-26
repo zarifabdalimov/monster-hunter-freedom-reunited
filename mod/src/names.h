@@ -126,6 +126,12 @@ extern void func_08812F90(void *camera, s32, void *hunter); /* camera: D_089CBBE
 #define shake_camera func_08812F90
 extern void func_0882D6F0(Unk089CBBEC *ui, u16 x, u16 y, u16 w, u16 h, s32 r, s32 g, s32 b);
 #define fill_rect func_0882D6F0
+extern f32 *func_08865F68(void *hunter, s32);
+#define bone_matrix func_08865F68 /* (hunter, bone): 4 rows of 4 floats, in the world */
+extern s32 func_0884CBD8(void *layers, s32, void *element, const f32 *place, s32);
+#define draw_in_layer func_0884CBD8 /* (D_089CBFFC, layer, element, place, 1): for this frame; the layer calls the element's virtual function 0xC */
+extern void func_0884CDE4(void *layers, const void *matrix);
+#define set_world func_0884CDE4 /* (D_089CBFFC, matrix): the place of what is drawn next */
 
 extern Unk089CC438 *D_089CC438;
 extern Unk09C18FD0 *D_09C18FD0_game_task;

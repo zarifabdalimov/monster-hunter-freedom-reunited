@@ -49,7 +49,7 @@ async def patch(g,new):
     for _ in range(40): # never while the game runs the code, nor while one of our functions is on the stack
         await g.ws.send('{"event":"cpu.stepping"}'); await asyncio.sleep(.3); r=(await g.ask("cpu.getAllRegs"))["categories"][0]; r=dict(zip(r["registerNames"],r["uintValues"]))
         stack=await g.rd(r["sp"],min(0x3000,0x9FFFF00-r["sp"])) if 0x9FE0000<r["sp"]<0x9FFFF00 else b""; sp=len(stack)//4*4
-        if not any(0x9E00000<=a<0x9E80000 for a in (r["pc"],r["ra"],*struct.unpack(f"<{sp//4}I",stack[:sp]))): break
+        if not any(0x9E00000<=a<0x9F00000 for a in (r["pc"],r["ra"],*struct.unpack(f"<{sp//4}I",stack[:sp]))): break
         await g.ws.send('{"event":"cpu.resume"}'); await asyncio.sleep(.05)
     else: raise SystemExit("patch: our code is always running")
     ok=True; names=[(await g.rd(a+32,32)).split(b"\0")[0].decode("latin1") for a in (0x9A5F200,0x9C19000)] # a module that is not there comes from the disc later

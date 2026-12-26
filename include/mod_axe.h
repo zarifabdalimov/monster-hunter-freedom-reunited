@@ -5,6 +5,7 @@
  * Its actions, attacks and modes are in mod/src/axe.c; model, motions and name come from mod/tools/switch_axe.py.
  * Needs MOD_NEW_FILES. This switch is not in mod.h: that file is part of units which take minutes to link. */
 #define MOD_SWITCH_AXE 1
+#define MOD_AXE_EFFECTS 1 /* its sparks, glow and blast: mod/src/effects.c, axe_effects.c; 0: none */
 #define MOD_AXE_TYPE 11
 #define MOD_AXE_MODEL 507
 #define MOD_AXE_MOTIONS 6657

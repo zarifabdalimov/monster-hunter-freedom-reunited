@@ -14,7 +14,7 @@ the P3 file 1417 is slot n of tables 4 and 5 here, motion 0x578 + n. File 1421, 
 Slots 0x30-0x33 of tables 0 and 1: stance and run of the axe, stance and run of the sword; the code copies them to 1 and 4."""
 import pathlib, struct, sys
 import numpy as np
-import mhdata, model, motion as mo, sound
+import axe_effects, mhdata, model, motion as mo, sound
 from axe_recipes import translate
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ICONS, P3_ICONS = 5355, 0x9297C40 # FU: a file; P3: an address in ram.bin
@@ -186,4 +186,5 @@ def main():
     (out / "axe_files.raw").write_bytes(struct.pack(f"<{len(at)}I", *at))
     for n, x in tables(fu).items(): (out / f"axe_{n}.raw").write_bytes(x)
     print(f"{len(files)} files of models and sounds, {2 * at[-1]} KB; {len(recordings)} bytes of recordings in our code; moves {len(b)} bytes")
+    axe_effects.main()
 if __name__ == "__main__": main()

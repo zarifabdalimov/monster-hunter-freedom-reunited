@@ -141,7 +141,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   Data installed on the memory stick has its own table: do not use the game's DATA INSTALL with the mod.
 - Weapon types: 0 great sword, 1 heavy bowgun, 2 hammer, 3 lance, 4 sword and shield, 5 light bowgun, 6 dual blades, 7 long sword, 8 horn,
   9 gunlance, 10 bow, **11 ours**, 12 the cat. Many tables have an empty row 11.
-- Free memory: 0x09DBB000-0x09FE0000 (the heap ends before, the stacks start behind). 0x08400000 is locked by the game in quests.
+- Our code: 0x09E00000, at most 1 MB (`ROOM` in extra.py), 505 KB used. Free memory: 0x09DBB000-0x09FE0000 (the heap ends before, the stacks start behind). 0x08400000 is locked by the game in quests.
 
 ## Done
 
@@ -223,7 +223,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   What can be crafted without an upgrade: `D_0894932C`, 26 bytes {u8 0, u8 kind, u16 record, 4 x {item, count}, ..}.
 - Damage to a Popo (102 health): 18-33 a slash, discharge 25, then 9 for each tick, 72 at the end.
 - Constants of P3's game_task: read them from `build/p3rd/quest.elf`, `ram.bin` has zeros there.
-- Not done: multiplayer, effects (P3: 0x9C07648, 0x9C06CB0, 0x9C08F78, 0x9C08DD0), recipe, a category in menus, the other 25 models (1730 has its parts in another
+- Not done: multiplayer, recipe, a category in menus, the other 25 models (1730 has its parts in another
   order: the wrong ones move), phials of P3.
 
 ## The Switch Axe against large monsters
@@ -353,13 +353,24 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Damage to a Popo: 0.70, 0.35 or 0.22 for each point of power, by the part that is hit. Tests: `hammer.py <port> [1|2|3]` (`school`), `hammer_hits.py <port> [1|2]` (`popo`).
 - Not ported: P3's effects (glow and dust are FU's), its R with the weapon on the back (motion 66, no move of the hammer). Not tested: large monsters, multiplayer, the two charge skills.
 
-## Effects of Portable 3rd (studied, not ported)
+## Effects of Portable 3rd (`MOD_AXE_EFFECTS` in `include/mod_axe.h`)
 
-- Table of loaded sets at `*0x8A31E84`, 12 bytes each {u16 flags, u16 file, pointer}. The axes: set 0x2F + phial, files 5128, 5130, 5132... ; 0x2C (file 5110)
-  common of the hunters. A set: {number of effects, size, offsets}. An effect: {n, offset of the emitters, n - 1 offsets of particles}; emitters:
-  {float, count, 0x50 bytes each: start frame +6, interval +8, times +10, scale +0x10, place +0x30}; a particle: 0x120 bytes, then 7 tables of
-  curves with the sizes at +0x14; byte +0x42 chooses the bank of models and textures. Code: 0x9C09D20 (reads), 0x9C0CAC0 (starts a particle), 0x9C046D8.
-- FU: `func_09CAEEE8`, `func_09CAE3D0`.. in game_sub (set, models, textures, group, mode, place, turn, scale, curves), models in `D_09D19760->unk19040[0]`.
+- `mod/src/effects.c` plays P3's format (it knows nothing of the axe), `mod/src/axe_effects.c` says when: P3's frames, and `phial_of()`, **the one place that chooses
+  colors and effects by phial** (0 power for all until the phials exist; the rows 1-5 are P3's, all seen in our game, not compared yet). `uv run mod/tools/axe_effects.py` makes the data, 220 KB in our code.
+- Sets in memory: table `*0x8A31E84`, 12 bytes each {u16 flags, u16 file, pointer}. Set 0x2F + number of the PLAYER is the weapon's: file **5128 for the axe, all phials**; 0x2C (file 5110) common. Banks of models and pictures {-, pmo, TMH}: 0, 1, 3, 5 = files 5103, 5104, 5106, 5108; 6 = 5127 (for the axe).
+- A set {count, size, offsets}; an effect {n, offset of the emitters, n - 1 offsets of particles}, structs `Emitter`, `Kind` in effects.c. A particle is one group of a pmo with curves for alpha,
+  color, group, place, turn, scale, u, v (time -1 ends, -2 loops). A color given at the start replaces that of all particles. The float before the emitters (0.3) is not used by us.
+  P3's code: 0x9C0CF1C an effect's tick, 0x9C0CAC0 and 0x9C046D8 a particle starts, 0x9C024C4 its tick, 0x9C02CC4 draws it; `we08`: 0x9E4A1DC the glow.
+- P3 has no glow while the hunter stands with the sword: it runs along the blade in cuts (7 ticks) and stays from the stab to the blast. Bones: P3 0, 7, 11 = FU 1, 14, 18; the hands match.
+- **For the red glow of the dual blades or the long sword**: their set through axe_effects.py (`SET`; `effect_data` is one blob: give `effect_start` the set as an argument), then calls of `effect_start`.
+- FU's own effects (`func_09CAEEE8`..) are functions with fixed numbers and read no sets. Drawing in FU: `draw_in_layer` (names.h), layer 7 is what is transparent, sorted by depth; the element's virtual function 0xC
+  writes commands to `*D_089CC000++`. `func_0884BB58` draws the layers: elements must be in before. Leave E7, 4A, 4B at 0; the game does not set C6, C7, C9, DB, DE again. View: `D_089CBBE4->unkB80`.
+- `func_09C2BF00` clears FU's effects, but NOT when only the area changes: ours compare +0x29A (area) of the hunter.
+- Trap: a pmo without vertex numbers has several strips one behind the other; the address goes on by itself (`display_list` in model.py). Trap: `cond ? u32 : float` is a float, a color loses its low byte.
+  Trap: psp-gcc makes `lwl` for `a = b` of a struct of floats, which the assembler refuses: copy the words.
+- Compare: stop both games at each write of the frame counter (+0x90 FU, +0xF74 P3: a memory breakpoint) and take a picture: the same frame of the same motion, exact to the tick. `gpu.record.dump` gives the drawing commands.
+- Cost: about 0.1-0.2 ms a tick in a discharge, 80 particles at once keep 30 pictures a second (33.4 ms). Test: `mod/tests/switch_axe_effects.py <port> moves` (`school`), `area` (`axe_quest`).
+- Not done: extra sparks of the element blasts, P3's smaller blast (0.8), other weapons.
 
 ## Icons (`mod/src/axe_icon.c`)
 

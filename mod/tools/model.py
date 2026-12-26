@@ -34,6 +34,7 @@ def display_list(m, base):
             n, z = a & 0xFFFF, (vt >> 11) & 3
             idx = list(struct.unpack_from(f"<{n}{' BHI'[z]}", m, ia)) if z else list(range(n)); ia += n * z
             out.append((vt, (a >> 16) & 7, va, idx, face))
+            if not z: va += n * layout(vt)[0] # without numbers the next strip goes on in memory
         elif c == 0x0B: return out
         elif c not in (0, 0x10, 0x13, 0x14): raise ValueError(f"command {c:02x}")
 
