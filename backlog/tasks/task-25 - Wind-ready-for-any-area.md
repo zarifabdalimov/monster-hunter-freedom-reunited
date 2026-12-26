@@ -1,0 +1,38 @@
+---
+id: TASK-25
+title: 'Wind: ready for any area'
+status: To Do
+assignee: []
+created_date: '2026-12-26 14:02'
+labels:
+  - graphics
+milestone: Wind in all areas
+dependencies:
+  - TASK-24
+priority: high
+type: feature
+ordinal: 25000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Pokke has all its plants in one group with one picture; other areas have up to dozens of groups and pictures, with two kinds of corners, and up to 7 times as many plants. Without a common base each area would need its own code. The time it costs was not measured in Pokke either.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 An area is described by data only: which pictures are plants, where their roots are, how far they move
+- [ ] #2 A picture described once works in every area that shows it, day and night
+- [ ] #3 Several groups and both corner types of an area move; Pokke looks as before
+- [ ] #4 The time for a frame is measured with and without wind in the area with the most plants, Old Swamp, and 30 pictures a second stay
+- [ ] #5 Changing areas in a quest, a save state and the way back to the village leave no broken plants
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
+- [ ] #2 The tests of what changed pass
+- [ ] #3 What was hard to find is in CLAUDE.md
+- [ ] #4 Committed and pushed, no game data in git
+<!-- DOD:END -->

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-26 13:48'
-updated_date: '2026-12-26 13:58'
+updated_date: '2026-12-26 14:02'
 labels:
   - graphics
 dependencies: []
@@ -25,7 +25,7 @@ The user looked at the trees, small flowers and grass of Pokke Village and finds
 - [x] #1 In Pokke grass, flowers and small plants sway gently at the top while their roots stay in place, not all in step
 - [x] #2 Trees move only where it looks right; trunks, houses, ground and people do not move
 - [ ] #3 No gaps, flicker or lost pictures per second, measured with and without
-- [ ] #4 The user has seen it in Pokke and says whether the hunting areas follow
+- [x] #4 The user has seen it in Pokke and says whether the hunting areas follow
 - [x] #5 The switch at 0 gives the original game
 <!-- AC:END -->
 
@@ -50,4 +50,6 @@ The user looked at the trees, small flowers and grass of Pokke Village and finds
 
 <!-- SECTION:NOTES:BEGIN -->
 Works in Pokke: 637 of 1176 corners move, at most 19 units, at most 7.4 in a fifth of a second; 539 (roots, trunks) stay; not in step. wind.py: village, house and back, quest and back. build.sh original equal. 30 pictures a second in PPSSPP as before; the time it costs was not measured with and without. Open: the user looks at it and decides about the hunting areas.
+
+The user: looks amazing, wants the farm and hunting areas. Plan: milestone Wind in all areas. Open here: the time with and without, measured in the task for any area.
 <!-- SECTION:NOTES:END -->

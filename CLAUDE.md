@@ -455,7 +455,10 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   `func_088C7914` draws the first model, once a frame, in the village and in quests. A group of the model has one material: byte map group -> material at the third of the 8 offsets of the header, materials at the fifth, 16 bytes each, +8 the picture.
 - Pokke is area 139, all its plants are group 8 (mesh 3, 1176 corners, 330 strips), picture 14 of 42: grass, flowers (lying), branches, bark, conifers. What a strip shows is known by the middle of its u, v, not by a corner: the pictures touch.
 - Steps of a corner are 1.8 units in a model as large as an area, too rough for slow movement: ours are floats (type 0x119A for 0x111A). Addresses in a list: `14` counts from the list, then 24 bits do not reach from there to our code; so absolute ones, with `10` for the upper byte.
-- Another area: a row in `stages[]` and its kinds. What the plants of the hunting areas look like is not known yet.
+- Another area: a row in `stages[]` and its kinds. **Area n is file 5808 + n** of DATA.BIN. `uv run mod/tools/plants.py <iso> <folder> [area ..]` draws every picture with holes and says which group shows it.
+- Maps: number at `*D_089CC438` + 0x6AF10, areas at `0x9CE4708` + 8 * map {count, pointer to u16} (game_task). 0 village (139, 66 another version of it, 46 the farm, files 6075-6090 are probably its upgrades), 1 fortress, 2 Forest and Hills, 3 Desert, 4 Swamp, 5 Volcano, 6 Jungle,
+  7 Schrade, 8 battleground, 9, 10 arenas, 11 Snowy Mountains, 12 Town, 13-15 Tower, 16-21 the night of 2-6 and 11, 22 moat arena, 23 peak, 26-29 Old Jungle, Desert, Swamp, Volcano, 30, 31 Great Forest day, night.
+- Plants in triangles, the most in one area: farm 442, Snowy Mountains 4193, Forest and Hills 4604, Swamp 3612, Old Swamp 4916, Jungle 3381, Desert 3404, Great Forest 4345 (Pokke 633). Day and night share most pictures. Many groups have the corner type 0x91A (numbers of 8 bits), not 0x111A.
 
 ## The camera (`MOD_FREE_CAMERA` in `include/mod_camera.h`, `mod/src/camera.c`)
 
