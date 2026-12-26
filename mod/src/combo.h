@@ -2,6 +2,7 @@
 #define COMBO_H
 /* Weapons whose moves are tables, as Portable 3rd has them: what an action shows, when it hits, what may follow. */
 #include "moves.h"
+#include "more_sounds.h"
 
 enum { TRI = 1, CIR = 2, BOTH = 4, KEY_R = 8, ANY = 7, LEFT = 0x10, AHEAD = 0x20, HOLD_R = 0x40, HELD_R = 0x80, SELECT = 0x100, TILT = 0x200 }; /* buttons; and: with
     the stick to the left, far ahead, to any side (TILT), with R held. HELD_R: R held is enough, without a button */

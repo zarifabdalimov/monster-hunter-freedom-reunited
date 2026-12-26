@@ -81,17 +81,18 @@ static const Exit exits[LISTS] = {
     [L_STRONG] = { 54, 0, 0, 74 }, [L_SWEEP] = { 60, 0, 0, 80 }, [L_SWEEP2] = { 60, 0, 0, 80 }, [L_SWEEP3] = { 60, 0, 0, 80 },
     [L_POKE] = { 18, 0, 10, 28 }, [L_FINISH] = { 72, 0, 0, 102 }, [L_REBOUND] = { 84, 0, 84, 86 }, [L_STEP] = { 34, 0, 12, 254 },
 };
-/* The recordings are those of the lance here: 1, 3 to 6 are the same sounds as in P3 under other numbers, its own for the shield are missing. */
+/* Frames of P3, whose sounds 1, 2, 3, 4, 6, 10, 61 and 65 are 6, 3, 1, 5, 6, 6, 2 and 7 here: the same recordings in the banks of the
+ * lances that both games have. The others come from P3 (more_sounds.h). */
 static const Noise noises[] = {
     { 0x27, 30, SWING, 0x32 }, { 0x27, 2, SOUND, 2 }, { 0x27, 28, SOUND, 6 }, { 0x27, 88, SOUND, 2 }, { 0x27, 126, SOUND, 5 }, { 0x27, 48, STEP, 0 },
     { 0x27, 130, STEP, 3 }, { 0x27, 38, SLIDE, 3 }, { 0x27, 120, SLIDE, 1 }, { 0x27, 128, SLIDE, 1 }, { 0x28, 4, STEP, 0 }, { 0x28, 8, SOUND, 5 },
     { 0x29, 6, SOUND, 5 }, { 0x29, 12, STEP, 0 }, { 0x31, 14, SLIDE, 3 }, { 0x31, 28, SLIDE, 3 }, { 0x31, 56, SLIDE, 3 }, { 0x31, 6, SOUND, 7 },
-    { 0x31, 32, SHOUT, 0x44 }, { 0x31, 60, SOUND, 5 }, { 0x31, 16, STEP, 0 }, { 0x31, 50, STEP, 3 }, { 0x32, 8, SWING, 0x44 }, { 0x32, 6, SOUND, 6 },
+    { 0x31, 32, SOUND, LANCE_HUNTER_8 }, { 0x31, 60, SOUND, 5 }, { 0x31, 16, STEP, 0 }, { 0x31, 50, STEP, 3 }, { 0x32, 8, SWING, 0x44 }, { 0x32, 6, SOUND, 6 },
     { 0x32, 60, SOUND, 5 }, { 0x32, 26, STEP, 0 }, { 0x32, 76, STEP, 3 }, { 0x32, 74, SLIDE, 1 }, { 0x34, 4, SOUND, 2 }, { 0x34, 16, SOUND, 3 },
     { 0x34, 32, SOUND, 5 }, { 0x34, 24, STEP, 3 }, { 0x34, 22, SLIDE, 3 }, { 0x35, 22, SWING, 0x44 }, { 0x35, 4, SOUND, 2 }, { 0x35, 10, SOUND, 6 },
-    { 0x35, 22, SOUND, 0x25 }, { 0x35, 108, SOUND, 5 }, { 0x35, 116, SLIDE, 0 }, { 0x35, 120, STEP, 3 }, { 0x36, 10, SOUND, 2 },
-    { 0x37, 14, SOUND, 7 }, { 0x37, 6, STEP, 0 }, { 0x3A, 14, SOUND, 7 }, { 0x3A, 6, STEP, 0 }, { 0x38, 14, SOUND, 7 }, { 0x38, 6, SLIDE, 0 },
-    { 0x38, 4, STEP, 0 }, { 0x38, 48, STEP, 0 }, { 0x3B, 14, SOUND, 7 }, { 0x3B, 6, SLIDE, 0 }, { 0x3B, 4, STEP, 0 }, { 0x3B, 48, STEP, 0 },
+    { 0x35, 22, SOUND, LANCE_64 }, { 0x35, 108, SOUND, 5 }, { 0x35, 116, SLIDE, 0 }, { 0x35, 120, STEP, 3 }, { 0x36, 10, SOUND, 2 },
+    { 0x37, 14, SOUND, LANCE_66 }, { 0x37, 6, STEP, 0 }, { 0x3A, 14, SOUND, LANCE_66 }, { 0x3A, 6, STEP, 0 }, { 0x38, 14, SOUND, LANCE_66 }, { 0x38, 6, SLIDE, 0 },
+    { 0x38, 4, STEP, 0 }, { 0x38, 48, STEP, 0 }, { 0x3B, 14, SOUND, LANCE_66 }, { 0x3B, 6, SLIDE, 0 }, { 0x3B, 4, STEP, 0 }, { 0x3B, 48, STEP, 0 },
     { 0x39, 4, SWING, 0x22 }, { 0x39, 10, SLIDE, 0 }, { 0x39, 82, SLIDE, 1 }, { 0x39, 18, SOUND, 5 }, { 0x39, 6, STEP, 0 }, { 0x39, 72, STEP, 0 },
 };
 

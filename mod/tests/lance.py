@@ -6,7 +6,7 @@
     uv run mod/tests/lance.py <port> combos|guard|sounds     a minute each
 Start from the save state `school`, with the ISO that has the files of mod/tools/new_moves.py.
 A blow on the shield is made by writing it into the hunter, as a monster would (a real one: lance_hits.py counter)."""
-import sys,asyncio,re; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *
+import sys,asyncio,re; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *; from more_sounds import more_sounds
 RECORD=103
 N=lambda k:1432+k # motion 1:k of P3
 MID,HIGH,POKE,CHARGE,RUN,STOP,END=1405,1406,1416,1401,1402,1403,1412
@@ -29,7 +29,7 @@ async def f(g):
     def check(ok,text):
         nonlocal bad; bad+=not ok; print('ok  ' if ok else 'FAIL',text,flush=True)
     assert await patch(g,True); await files(g); await lend_record(g,RECORD); x=await school(g); home=await g.pos()
-    check((await g.rd(x+0x1E8,1))[0]==3,'the hunter has a lance'); heard={}
+    check((await g.rd(x+0x1E8,1))[0]==3,'the hunter has a lance'); heard={}; ours=await more_sounds(g,3,check)
     async def play(text):
         """words: a button or several (tri+cir), @f: at frame f of the motion, @m/f: of motion m; +r, -r: hold, let go, also the stick; =s: wait; !n: a blow of strength n from the front"""
         await g.stick(0,0); await g.wr(x+0x200,struct.pack('<3f',*home)); await asyncio.sleep(.25); await g.press('ltrigger'); await asyncio.sleep(.6)
@@ -102,5 +102,7 @@ async def f(g):
             '+r =.7 cir =.2 !60 =1.5 -r','+r =.7 +up cir =.2 !20 =.3 -r -up','+r =.7 +up cir =.2 !45 =.3 -r -up'): await play(c)
         await g.ask('cpu.breakpoint.remove',address=0x0890E1A8)
         for k,n in {7:4,8:1,9:1,0x11:3,0x12:3,0x14:3,0x15:4,0x16:1,0x17:1,0x18:2,0x19:2,0x1A:1,0x1B:2}.items(): check(len(heard.get(N(k),()))>=n,f"{NAMES[N(k)]}: {len(heard.get(N(k),()))} different recordings, at least {n}")
+        for name,ks in {'LANCE_64':(0x15,),'LANCE_66':(0x17,0x18,0x1A,0x1B),'LANCE_HUNTER_8':(0x11,)}.items():
+            for k in ks: got=sorted(ours[a] for a in heard.get(N(k),()) if a in ours); check(got==[name],f"{NAMES[N(k)]}: of Portable 3rd's own it plays {got}")
     return bad
 if __name__=='__main__': sys.exit(asyncio.run(run(f,sys.argv[1])))

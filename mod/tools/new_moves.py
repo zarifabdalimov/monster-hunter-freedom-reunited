@@ -7,9 +7,10 @@
   uv run mod/tools/new_moves.py
 
 Writes build/new_files/<motion file>.bin. The old motions keep their places; the new ones lie behind them, in slots of
-tables 4 and 5 (motion 0x578 + slot) which the game leaves empty, or behind the last slot. The code is mod/src/<weapon>.c."""
+tables 4 and 5 (motion 0x578 + slot) which the game leaves empty, or behind the last slot. The code is mod/src/<weapon>.c.
+Writes more_sounds.raw, too: the sounds of mod/src/more_sounds.h, for mod/src/sounds.c."""
 import pathlib, struct
-import mhdata, motion as mo
+import mhdata, motion as mo, sound
 from switch_axe import converted
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # weapon: (file here, file of P3, {slot here: motion of P3})
@@ -69,3 +70,4 @@ if __name__ == "__main__":
     for name, (here, there, new) in WEAPONS.items():
         old = fu.read(here); b = extend(old, p3.read(there), new, UNUSED.get(name, ()), THIN.get(name, 0)); assert len(b) <= LIMIT; (out / f"{here}.bin").write_bytes(b)
         got = dict(mo.whole(b, False)); print(f"{name}: file {here}, {len(old)} -> {len(b)} bytes,", ", ".join(f"{(0x578 if s < 0x100 else 0x2E8) + s:x} = {n} ({mo.length(got['%d:%02x' % places(s)[0]])} frames)" for s, n in new.items()))
+    b = sound.more(p3, (ROOT / "mod/src/more_sounds.h").read_text()); (out / "more_sounds.raw").write_bytes(b); print(f"sounds that this game does not have (mod/src/more_sounds.h): {len(b)} bytes")

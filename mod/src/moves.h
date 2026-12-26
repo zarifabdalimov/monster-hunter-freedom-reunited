@@ -43,6 +43,7 @@ typedef struct Weapon {
 } Weapon;
 enum { R_FIRST = 0xA0 };                   /* the rows of the game end at 0x6D, those of the axe before 0xA0 */
 extern const Weapon long_sword, great_sword, dual_blades, gunlance, horn, hammer, lance, sword_shield;
+s32 moves_of(s32 type);                    /* a type of weapon has new moves */
 void pushed_as_before(Hunter *p, s32 strong); /* the push of the game */
 s32 is_type(Hunter *p, s32 type);          /* the weapon of the hunter; an axe is none of the old types */
 f32 sine_of(s32 angle);                       /* of an angle of 65536 */

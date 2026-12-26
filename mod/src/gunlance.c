@@ -101,16 +101,17 @@ static const Exit exits[LISTS] = {
     [L_SLASH2] = { 54, 0, 10, 74 }, [L_SLASH3] = { 54, 0, 10, 74 }, [L_SHOT] = { 36, 0, 0, 70 }, [L_SHOT_HIGH] = { 40, 0, 0, 70 },
     [L_SHOT_LOW] = { 40, 0, 0, 70 }, [L_SLAM] = { 100, 0, 20, 126 },
 };
-/* Frames of P3, whose sounds 3, 5, 6, 61, 62 and 65 are 5, 0xB, 0xD, 3, 7 and 0xA here: the same recordings in the banks of the weapons. */
+/* Frames of P3, whose sounds 3, 5, 6, 61, 62 and 65 are 5, 0xB, 0xD, 3, 7 and 0xA here: the same recordings in the banks of the weapons.
+ * The others come from P3 (more_sounds.h). */
 static const Noise noises[] = {
     { 0x1B, 14, SOUND, 5 }, { 0x1B, 14, SLIDE, 2 }, { 0x1B, 16, STEP, 0 }, { 0x1B, 36, SOUND, 7 }, { 0x1B, 36, STEP, 0 }, { 0x1B, 74, SOUND, 5 },
-    { 0x1C, 12, SOUND, 3 }, { 0x1C, 18, STEP, 3 }, { 0x1C, 44, SLIDE, 3 }, { 0x1C, 58, SWING, 0x11 }, { 0x1C, 60, SHOUT, 0x42 },
+    { 0x1C, 12, SOUND, 3 }, { 0x1C, 18, STEP, 3 }, { 0x1C, 44, SLIDE, 3 }, { 0x1C, 58, SWING, 0x11 }, { 0x1C, 60, SOUND, GUNLANCE_HUNTER_15 }, { 0x1C, 62, SOUND, GUNLANCE_HUNTER_98 },
     { 0x1C, 118, SOUND, 0xB }, { 0x1C, 134, SLIDE, 3 }, { 0x1C, 166, SOUND, 5 }, { 0x1C, 170, STEP, 3 }, { 0x1C, 172, SLIDE, 3 },
     { 0x1D, 4, SOUND, 0x23 }, { 0x1D, 34, SHOUT, 0x45 }, { 0x1D, 54, STEP, 0 }, { 0x1D, 96, SLIDE, 3 }, { 0x1D, 110, SOUND, 5 },
     { 0x1E, 12, SOUND, 3 }, { 0x1F, 12, SOUND, 3 }, { 0x20, 6, SOUND, 5 }, { 0x20, 10, STEP, 0 }, { 0x20, 30, SOUND, 0x1C },
     { 0x21, 6, SOUND, 5 }, { 0x21, 10, STEP, 0 }, { 0x21, 30, SOUND, 0x1C }, { 0x22, 16, SOUND, 5 }, { 0x22, 10, STEP, 0 },
     { 0x22, 30, SOUND, 0x1C }, { 0x23, 14, SLIDE, 3 }, { 0x23, 28, SLIDE, 3 }, { 0x23, 56, SLIDE, 4 }, { 0x23, 6, SOUND, 0xA },
-    { 0x23, 32, SHOUT, 0x3B }, { 0x23, 42, SOUND, 5 }, { 0x23, 42, SOUND, 0x1C }, { 0x23, 16, STEP, 1 }, { 0x23, 50, STEP, 0 },
+    { 0x23, 32, SOUND, GUNLANCE_HUNTER_8 }, { 0x23, 42, SOUND, 5 }, { 0x23, 42, SOUND, 0x1C }, { 0x23, 16, STEP, 1 }, { 0x23, 50, STEP, 0 },
     { 0x24, 14, SLIDE, 3 }, { 0x24, 28, SLIDE, 3 }, { 0x24, 6, SOUND, 0xA }, { 0x24, 16, STEP, 1 },
     { 0x26, 4, SLIDE, 3 }, { 0x26, 12, SHOUT, 0x43 }, { 0x26, 4, STEP, 0 }, { 0x26, 22, SLIDE, 3 }, { 0x26, 22, STEP, 0 }, { 0x26, 30, SLIDE, 0 },
     { 0x26, 30, STEP, 0 }, { 0x27, 4, SLIDE, 3 }, { 0x27, 12, SHOUT, 0x43 }, { 0x27, 4, STEP, 0 }, { 0x27, 22, SLIDE, 3 }, { 0x27, 22, STEP, 0 },
@@ -266,10 +267,11 @@ static s32 sounds(Hunter *p) {
     if (p->unk324 == ID(0x1D)) { /* one blast for each shell, four at most */
         s32 n = SHOTS(p)->all;
         sound_at(p, 8, 0xD, 0);
-        if (n >= 2) sound_at(p, 12, 0xD, 0);
+        if (n >= 5) sound_at(p, 12, GUNLANCE_68, 1); else if (n >= 2) sound_at(p, 12, 0xD, 0);
         if (n >= 5) sound_at(p, 14, 0xD, 0);
         if (n >= 3) sound_at(p, 16, 0xD, 0);
     }
+    if (p->unk324 == ID(8)) sound_at(p, 10, GUNLANCE_71, 1); /* wyvern fire: one more than in this game, which plays its own, too */
     return combo_sounds(&combo, p);
 }
 

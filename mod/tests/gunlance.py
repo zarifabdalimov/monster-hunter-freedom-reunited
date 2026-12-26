@@ -7,6 +7,7 @@
 Start from the save state `school`, with the ISO that has the files of mod/tools/new_moves.py. The distances and frames are those of the original."""
 import sys,asyncio,re; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *; import sound,mhdata
 from switch_axe_sound import Log,SET_VOICE
+from more_sounds import more_sounds
 RECORD=114
 async def f(g):
     g=Log(g.ws); bad=0; part=sys.argv[2] if len(sys.argv)>2 else ''
@@ -47,16 +48,19 @@ async def f(g):
             for s in P[e[6]][1] if e[6] in P else ():
                 if s[2]<=e[7]<=s[3]: o=rec[struct.unpack_from('<H',smp[struct.unpack_from('<H',s,12)[0]],10)[0]]; play.setdefault(raw[o[0]:o[0]+64],set()).add(i)
         r=await g.ask('cpu.breakpoint.add',address=SET_VOICE,enabled=False,log=True,logFormat='VOICE {a2:x} {a3:x}'); assert r['event']!='error',r
+        new=await more_sounds(g,9,check); own={'slam':['HUNTER_15','HUNTER_98'],'full burst':['HUNTER_15','HUNTER_98','68'],'stabs, slam':['HUNTER_15','HUNTER_98'],'wyvern fire':['HUNTER_15','HUNTER_98','HUNTER_8','71'],'no shell':['HUNTER_15','HUNTER_98']}
         for name,b,want in (('quick reload',Q,(5,7,5)),('charge',('triangle','rtrigger+circle~.2@40'),(5,0x1C,0xD)),('slam',S,(3,0xB,5)),('full burst',(*S,'circle@96'),(3,0xD,0xD,5)),
-                            ('stabs, slam',('triangle','triangle@40','-@8','triangle@44'),(3,0xB,5)),('wyvern fire',(*S,'triangle+circle@84'),(0xA,5,0x1C)),('no shell',('triangle','triangle@40','-@8','triangle@44','circle@96'),(3,0xA))):
-            g.lines.clear(); await go(*b,n=0 if name=='no shell' else 5); got=[]; other=0
+                            ('stabs, slam',('triangle','triangle@40','-@8','triangle@44'),(3,0xB,5)),('wyvern fire',(*S,'triangle+circle@84'),(0xA,0x1C)),('no shell',('triangle','triangle@40','-@8','triangle@44','circle@96'),(3,0xA))):
+            g.lines.clear(); await go(*b,n=0 if name=='no shell' else 5); got=[]; other=0; mine=[]
             for _,l in g.lines:
                 a=int(re.findall(r'VOICE\W+(?:0x)?([0-9a-fA-F]+)',l)[0],16); k=play.get(await g.rd(a,64)) if 0x8800000<=a<0xA000000 else None
-                if k: got.append(k)
+                if a in new: mine.append(new[a][9:])
+                elif k: got.append(k)
                 else: other+=1
             i=0
             for w in want: i=next((j+1 for j in range(i,len(got)) if w in got[j]),99)
             check(i<=len(got),f"{name}: sounds {' '.join('/'.join(f'{v:x}' for v in sorted(k)) for k in got)} and {other} of the voice and the steps; wanted {[f'{w:x}' for w in want]}")
+            check(mine==own.get(name,[]),f'{name}: of Portable 3rd its own {mine}'+('' if mine==own.get(name,[]) else f', wanted {own.get(name,[])}'))
         await g.ask('cpu.breakpoint.remove',address=SET_VOICE)
     return bad
 if __name__=='__main__': sys.exit(asyncio.run(run(f,sys.argv[1])))

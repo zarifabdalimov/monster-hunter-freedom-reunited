@@ -113,11 +113,14 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   notes), and the song sounds once more, which makes it stronger. The songs and their list are those of this game.
   Tests: `mod/tests/horn.py` (parts 1-4), `horn_hits.py` (1-3), `horn_sound.py`.
 
+Sounds which Portable 3rd has and this game does not (lance, gunlance, sword and shield) come from its ISO, too: `mod/src/more_sounds.h` lists them,
+`uv run mod/tools/new_moves.py` takes them out, `uv run mod/tools/compare_sounds.py <weapon>` shows what is missing. Test: `mod/tests/more_sounds.py`.
+
 ## Switch Axe of Portable 3rd
 
 `MOD_SWITCH_AXE` in `include/mod_axe.h` (on): a new weapon type, number 11, with the model, the moves and both modes of Portable 3rd.
 The cat at the smithy sells it for 1000z, under Great Swd/Long Swd. Needs `MOD_NEW_FILES`. Code: `mod/src/axe.c`,
-`mod/src/axe_sound.c`. Tests: `mod/tests/switch_axe.py` (`axe` or `sword` for one half), `switch_axe_hits.py`, `switch_axe_sound.py`, `wild_swing.py`;
+`mod/src/sounds.c`. Tests: `mod/tests/switch_axe.py` (`axe` or `sword` for one half), `switch_axe_hits.py`, `switch_axe_sound.py`, `wild_swing.py`;
 against large monsters `hunt.py`, `axe_hunt.py`, `axe_damage.py`. As in Portable 3rd the sword is not stopped by a hard hide while its sharpness is yellow or better.
 The training school has a quest for it, page 12 of "Weapon Usage", with lessons of the instructor and "CLEAR!!" when it
 is done (`mod/src/school.c`, tests: `mod/tests/school.py`, `school_end.py`). Old saves stay as they are.

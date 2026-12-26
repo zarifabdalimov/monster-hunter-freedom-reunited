@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["websockets", "numpy"]
 # ///
-"""The sounds of the Switch Axe (mod/src/axe_sound.c), half a minute: is its bank loaded, and which recordings of Portable 3rd
+"""The sounds of the Switch Axe (mod/src/sounds.c), half a minute: is its bank loaded, and which recordings of Portable 3rd
 does the game give to the sound chip in each move.     uv run mod/tests/switch_axe_sound.py <port>
 Start from the save state `school`. A breakpoint that only writes a line, at __sceSasSetVoice, tells address and time."""
 import sys,asyncio,re; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *; import sound

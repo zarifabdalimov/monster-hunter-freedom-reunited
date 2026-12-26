@@ -258,7 +258,16 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - FU: `D_089A989C[model]` {Head, recordings} a bank for each weapon MODEL, `D_089AA140` voices; loaded by `func_088DBF3C` with `func_08880A70`,
   table 0x1257 for all. Room for each hunter: 0x1CA00 recordings, two Heads of 0x800, a table of 0x1000.
 - P3: tables at 0x89E4130 (weapon type: `dbsT`, then {Head, recordings}; type 8: 2327, 2329, 2328), then the models (axes: 2331-2379 odd, data before it).
-- Ours: the recordings lie in our code, `func_0887FF74` makes one Head of all banks, and we change the places in it. Numbers of P3 + 0x30.
+- Ours: the recordings lie in our code, `func_0887FF74` makes one Head of all banks, and we change the places in it. The axe: numbers of P3 + 0x30.
+- Other weapons (`mod/src/sounds.c`, `more_sounds.h`: a list of P3's numbers for each weapon, `new_moves.py` takes them from the ISO): they keep their bank of FU
+  and get a third Head with program 2 (FU: 0 weapon, 1 voice) and up to 15 numbers from 0x30 on, when the bank is loaded, for each of the 4 hunters. All together 74 KB; our code is 299 KB of 512.
+- **Most sounds of P3 are in FU already**, recorded at another rate: `uv run mod/tools/compare_sounds.py <weapon>|hunter` finds the number by correlation (0.9: the same).
+  Bytes never agree. Program 0 of P3 is different for each model; compare the models that both games have.
+- "Shouts" (`func_09C55830`, P3 `0x9C28A74`) are blows and swishes that all hunters share, slot 1, table 5435 (P3: 2697, Head 2696, recordings 2698).
+- Traps in a bank: byte 5 of a sample is the note at which it sounds as recorded, so a split cannot move to another note without it. The same sounds are 1.35
+  times louder in the banks of FU. **Which recording is played says nothing about pitch and volume**: read them at 0x088A4424 (`s1`: +0x14 pitch, 4096 = 44100 Hz,
+  +0x24 recording, +0x10 volume; only when +0xC has 0x4000). The registers a0, a1 are wrong in the log of a breakpoint at the start of a function, and numbers there are hex.
+- To call a function of the game from a test: `call()` in `mod/tests/more_sounds.py`. The game must stand still when a breakpoint is set.
 - PPSSPP writes no WAV here (`DumpAudio`), and a second PPSSPP is silent. To check: a breakpoint that logs at `__sceSasSetVoice` 0x0890E1A8.
 
 ## New moves of Portable 3rd for the other weapons (`include/mod_moves.h`, a switch for each weapon)
@@ -300,7 +309,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   time: old states fail to guard); P3 `+0x510` float, maximum `+0xBBA`. A Popo attacks only after it was hurt.
 - **Trap: `play_motion` of the motion that plays already, with a blend, inside one action** puts the hunter back by what it had travelled. Use blend 0 there.
 - **Trap: to test a switch at 0, start from `school`**: `patch` writes only units that differ from the original, so hooks of a switch that is off now stay in an older state and jump into nothing.
-- Missing on the lance: effects (yellow glow of the strong counter, ring of the shield), P3's own sounds of shield and sweep (6, 10, 64, 66: the nearest of FU instead).
+- Missing on the lance: effects (yellow glow of the strong counter, ring of the shield).
 - Sword and shield done (`MOD_SWORD_SHIELD`, with `combo.h`). `we01`: rows 0x9E49C80 (28 bytes), shapes 0x9E49F04 (those of FU), steps 0x9E49FAC (6 bytes), what follows
   0x9E4A1B8-0x9E4A9AC. New motions lie in free slots 0x12-0x1E, the old ones stay: with the switch at 0 the weapon is the original without other files.
   Traps, for the next weapons too:

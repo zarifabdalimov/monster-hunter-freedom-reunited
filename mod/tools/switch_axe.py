@@ -18,7 +18,7 @@ import axe_effects, mhdata, model, motion as mo, sound
 from axe_recipes import translate
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ICONS, P3_ICONS = 5355, 0x9297C40 # FU: a file; P3: an address in ram.bin
-SOUND = 6658 # the table; the recordings of the weapon type go into our code: axe_sound.raw, see mod/src/axe_sound.c
+SOUND = 6658 # the table; the recordings of the weapon type go into our code: axe_sound.raw, see mod/src/sounds.c
 WEAPON, MOVES, LONG_SWORD, SKELETON = 3915, 6657, 3404, 3423 # numbers of files; the last is a long sword for its bones
 TEXTS, NAMES, RECORD = 19, 0x23D4B, 733 # the English texts, its list of melee weapons, our record (MOD_AXE_RECORD)
 SWITCH_AXE = 1417 # the moves in P3

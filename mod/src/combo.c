@@ -176,7 +176,7 @@ s32 combo_sounds(const Combo *c, Hunter *p) {
         if (s->slot != slot) continue;
         found = 1;
         switch (s->kind) {
-        case SOUND: sound_at(p, s->frame, s->id, 0); break;
+        case SOUND: sound_at(p, s->frame, s->id, s->id >= MORE_SOUNDS); break; /* 0: the game takes 20 for these numbers, as for a voice */
         case SWING: if (PASSES(p, s->frame)) sound_at(p, s->frame, ANY_OF(c->swing[0], s->id >> 4, c->swing[1], s->id & 15), 0); break;
         case MAYBE: if (PASSES(p, s->frame)) sound_at(p, s->frame, ANY_OF(c->maybe, s->id, c->maybe, 0), 0); break;
         case SLIDE: slide_at(p, s->frame, s->id); break;

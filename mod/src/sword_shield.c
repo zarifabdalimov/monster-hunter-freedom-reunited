@@ -62,20 +62,21 @@ static const Exit exits[LISTS] = {
     [L_CUT1] = ROLL(24, 46, 10), [L_CUT2] = ROLL(20, 36, 10), [L_CUT3] = ROLL(64, 90, 14), [L_BASH] = ROLL(26, 40, 10), [L_BACKFIST] = ROLL(40, 60, 10),
     [L_SIDE1] = ROLL(28, 46, 10), [L_SIDE2] = ROLL(26, 38, 10), [L_JUMP] = ROLL(38, 66, 14), [L_LUNGE] = ROLL(26, 46, 10), [L_SPIN] = ROLL(40, 70, 4),
 };
-/* of the new motions; the old ones keep the sounds of the game */
+/* Of the new motions; the old ones keep the sounds of the game. Sounds 0, 1, 2 and 5 of P3 are 4 or 6, 5, 1 and 6 here: the same recordings
+ * in the banks of the weapons that both games have. The others come from P3 (more_sounds.h). */
 static const Noise noises[] = {
-    { 0x12, 10, SOUND, 6 }, { 0x12, 12, SLIDE, 3 }, { 0x12, 64, SLIDE, 0 }, { 0x12, 30, STEP, 3 },
-    { 0x13, 16, VOICE, 0x38 }, { 0x13, 10, SOUND, 3 }, { 0x13, 10, SOUND, 6 }, { 0x13, 8, SHOUT, 64 }, { 0x13, 12, SLIDE, 3 }, { 0x13, 66, SLIDE, 0 },
+    { 0x12, 10, SOUND, SWORD_4 }, { 0x12, 12, SLIDE, 3 }, { 0x12, 64, SLIDE, 0 }, { 0x12, 30, STEP, 3 },
+    { 0x13, 16, VOICE, 0x38 }, { 0x13, 10, SOUND, SWORD_61 }, { 0x13, 10, SOUND, SWORD_4 }, { 0x13, 8, SOUND, SWORD_HUNTER_8 }, { 0x13, 12, SLIDE, 3 }, { 0x13, 66, SLIDE, 0 },
     { 0x13, 20, STEP, 0 }, { 0x13, 34, STEP, 3 },
     { 0x14, 18, VOICE, 4 }, { 0x14, 12, SOUND, 6 }, { 0x14, 8, SLIDE, 0 }, { 0x14, 58, SLIDE, 0 }, { 0x14, 34, STEP, 3 },
     { 0x15, 4, VOICE, 0x28 }, { 0x15, 6, SOUND, 5 }, { 0x15, 54, SLIDE, 0 }, { 0x15, 24, STEP, 2 },
     { 0x18, 12, VOICE, 0x14 }, { 0x18, 10, SOUND, 5 }, { 0x18, 12, SLIDE, 3 }, { 0x18, 6, STEP, 2 },
-    { 0x19, 26, VOICE, 8 }, { 0x19, 8, SOUND, 6 }, { 0x19, 24, SOUND, 5 }, { 0x19, 6, SLIDE, 3 }, { 0x19, 10, SLIDE, 3 }, { 0x19, 28, SLIDE, 3 },
+    { 0x19, 26, VOICE, 8 }, { 0x19, 8, SOUND, 6 }, { 0x19, 24, SOUND, 5 }, { 0x19, 36, SOUND, SWORD_HUNTER_13 }, { 0x19, 6, SLIDE, 3 }, { 0x19, 10, SLIDE, 3 }, { 0x19, 28, SLIDE, 3 },
     { 0x19, 34, SLIDE, 3 }, { 0x19, 84, SLIDE, 0 }, { 0x19, 28, STEP, 0 }, { 0x19, 60, STEP, 3 },
     { 0x1A, 16, VOICE, 4 }, { 0x1A, 14, SOUND, 4 }, { 0x1A, 12, SLIDE, 3 }, { 0x1A, 56, SLIDE, 0 }, { 0x1A, 12, STEP, 3 },
     { 0x1B, 4, VOICE, 0x13 }, { 0x1B, 6, SOUND, 4 }, { 0x1B, 12, SLIDE, 0 }, { 0x1B, 50, SLIDE, 0 }, { 0x1B, 54, STEP, 0 },
     { 0x1C, 16, VOICE, 0x14 }, { 0x1C, 10, SOUND, 5 }, { 0x1C, 4, SLIDE, 3 }, { 0x1C, 18, SLIDE, 3 }, { 0x1C, 66, SLIDE, 0 }, { 0x1C, 24, STEP, 3 },
-    { 0x1D, 24, SLIDE, 3 }, { 0x1D, 36, SLIDE, 0 }, { 0x1D, 88, SLIDE, 0 }, { 0x1D, 42, STEP, 0 }, { 0x1D, 38, SHOUT, 64 },
+    { 0x1D, 24, SLIDE, 3 }, { 0x1D, 36, SLIDE, 0 }, { 0x1D, 88, SLIDE, 0 }, { 0x1D, 42, STEP, 0 }, { 0x1D, 38, SOUND, SWORD_HUNTER_8 },
     { 0x1E, 4, SOUND, 1 }, { 0x1E, 6, SLIDE, 3 },
 };
 
