@@ -6,7 +6,8 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
 
 - `main` follows upstream without changes of ours. Our work is on `mod`; update with `git merge upstream/main`.
 - `mod/`: our tools, container and `mod/README.md` (setup, commands, memory layout). Read it first.
-- `include/mod.h`: one switch per change, `#define MOD_<NAME> 0|1`. All at 0 must give the original game.
+- `include/mod.h`, `mod_axe.h`, `mod_moves.h`: one switch per change, `#define MOD_<NAME> 0|1`. All at 0 must give the original game: `mod/build.sh original`
+  checks it in a clone (`build/original`), finds new switches by itself and compares modules and ISO (equal, SHA-1 b67f57e2…). Run it after a change in `src/`.
 - `src/`, `include/`, `config/`, `notes/`: upstream. Change them only for a mod, inside `#if MOD_<NAME>`.
 
 Work is planned in `backlog/` (Backlog.md, section at the end of this file). The board: `backlog browser`. What is open or unverified becomes a task there,
@@ -16,6 +17,7 @@ not only a line in this file; this file keeps what was found out.
 
     mod/build.sh iso                     # compile, link what changed, write build/mhfu-mod.iso
     mod/build.sh ninja <object>          # compile one file: build/ULES01213/src/<unit>.c.o
+    mod/build.sh original                # all switches at 0: is it still the original game, byte by byte? (13 s, 2-4 min if a module links)
     uv run mod/tools/ppsspp.py <port> …  # live memory, buttons, screenshots
 
 - Docker Desktop must be running. `build/ULES01213` is the verified unmodified build: do not relink it with our

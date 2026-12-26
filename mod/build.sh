@@ -16,5 +16,6 @@ case "${1:-build}" in
       chmod +x tools/wibo.tmp && mv tools/wibo.tmp tools/wibo' ;;
   build) shift || true; run ninja -j "${JOBS:-10}" "$@" ;;
   iso) exec /opt/homebrew/bin/python3 mod/tools/build_mod.py ;;
+  original) exec /opt/homebrew/bin/python3 mod/tools/check_original.py ;; # all switches at 0: is it the original game?
   *) run "$@" ;;
 esac

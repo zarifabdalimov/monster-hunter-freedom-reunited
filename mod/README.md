@@ -24,6 +24,7 @@ Overlays live in the encrypted `DATA.BIN`. Their 0x40-byte `MWo3` header is load
     mod/build.sh setup     # once: GCC 4.0.4, game files from the ISO, configure
     mod/build.sh           # build and compare with the original game (all switches of include/mod.h at 0)
     mod/build.sh iso       # build with our changes: build/mhfu-mod.iso
+    mod/build.sh original  # the same with every switch at 0, in a clone: it must be the original ISO, byte by byte
 
 The first full build takes about 25 minutes. `iso` needs it once, then compiles and links only what changed
 (2-3 minutes for BOOT.BIN or game_task).
