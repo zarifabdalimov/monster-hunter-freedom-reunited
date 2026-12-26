@@ -88,7 +88,7 @@ not only a line in this file; this file keeps what was found out.
 | Item bag: 25 of {u16 id, s16 count} | `D_089CC438` + 0x6AEA6 |
 | Actions of group 0 | 0x58 drink, 0x75 end of drinking (applies the effect), 0x5A eat, 0x71 end of eating |
 | Food: eating animation, food in the hand | 0x1A0; drawn by `func_09A97138` only while `unk324` is 0x1A0 |
-| Skills (probably) | `func_088D6A1C(o, id)`: 0xAD eat faster, 0xAE eat longer |
+| Skills | `func_088D6A1C(o, id)`: 0xAD eat and drink faster, 0xAE eat longer; the active ones are 6 bytes at +0x676. Most stamina +0x62E, stamina +0x55A |
 | Buttons of the hunter, just pressed | `unk484`: 0x8000 square, 0x2000 circle, 0x4000 cross |
 | Animation speed | `unk80.unk10[track].unk4` (+0x94, +0xD4), 2.0 normal; `func_088D5C7C` resets it for ids not in its list |
 | Gathering with a tool or by hand | `func_09AA0D08(o, mode)`: 4 pickaxe (action 0x51), 5 bug net (0x52); `unk414` = frames until the item |
@@ -147,7 +147,10 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 
 - `MOD_DRINK_WALK`: walk while drinking and eating, no pose afterwards (the bad reaction 0x198 stays), food uses the
   animation of drinking. `unit_09AA2F78.c` has 128 free bytes (its `PAD`s). Test: `mod/tests/drink_walk.py`, about a minute.
-  Not tested: multiplayer, the two skills.
+  The two skills (`drink_skills.py`, from the save `sword`): 0xAD 22 instead of 37 frames, 0xAE goes back 4 times, 28 frames more as in the original; same effect.
+  **Multiplayer: not supported, never played.** From the source: message 1 of `func_09A70930` (vtable +0x54) sends every action with the place, `func_09A719B0` receives it; places also go out every
+  5-30 frames in any action (`func_09A664F0`). So others should see the hunter glide while he drinks: the legs walk only on his own console (`unk1E6 == unk28`), whichever version they have.
+  Tried by changing the own number (`D_089CC438` + 0x28): a foreign hunter drinks, eats, stands again, uses nothing of ours. Not tried: real messages, 0x75 and the next action so close together.
 - `MOD_FAST_MINING`: each press of square or circle makes the swing 1.5 times faster, at most three times. Only the
   pickaxe. Test: `mod/tests/fast_mining.py` (moves an ore spot to the hunter).
 - `MOD_FREE_TOOLS`: at an ore, bug or fishing spot a label (icon of the tool, circle, `Mine` / `Catch Bugs` / `Fish`) is

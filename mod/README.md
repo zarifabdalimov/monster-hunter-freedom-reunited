@@ -57,7 +57,8 @@ Close the project in the Ghidra window before using it headless:
 Each has a switch in `include/mod.h`.
 
 - `MOD_DRINK_WALK` (on): the hunter can walk while drinking or eating, there is no pose afterwards, and food uses the
-  animation of drinking. Test: `mod/tests/drink_walk.py`.
+  animation of drinking. Works with the skills for faster and longer eating. Not supported in multiplayer: never tried there; others would
+  probably see the hunter glide without walking. Tests: `mod/tests/drink_walk.py`, `drink_skills.py`.
 - `MOD_FAST_MINING` (on): quick presses of circle or square speed up the pickaxe. Test: `mod/tests/fast_mining.py`.
 - `MOD_FREE_TOOLS` (on): gathering ore, bugs and fish needs no tools or bait: a label above the hunter shows it, circle starts it.
   Needs `MOD_FAST_MINING`. Test: `mod/tests/free_tools.py`.
