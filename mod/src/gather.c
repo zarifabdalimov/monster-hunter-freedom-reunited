@@ -38,7 +38,7 @@ extern s32 func_08890E48(void *, const char *);          /* characters */
 extern void func_08890DE8(void *, s32, s32), func_08890E38(void *, s32); /* size, color */
 extern char *func_08851528(void *, u16);                 /* name of an item */
 
-enum { ENDLESS = 0xFF, DRAWS = 64, LINES = 8, SHOWN = 150, FADE = 2, GOT = 0, NO_ROOM = 3 };
+enum { ENDLESS = 0xFF, DRAWS = 99, LINES = 8, SHOWN = 150, FADE = 2, GOT = 0, NO_ROOM = 3 };
 enum { WHITE = 0, FULL = 2 };                            /* colors of the text */
 static struct { u16 item; u8 got, full; } gather_list[LINES];
 static s16 gather_lines, gather_shown;          /* frames that the list stays */
@@ -81,16 +81,18 @@ static s32 h_take(UnkObj_A *p, u16 how);
 HOOK("game_task", func_09AAA720_game_task, h_take);
 static s32 h_take(UnkObj_A *p, u16 how) {
     Spot *s = how == 0 && p->unk1E6 == D_089CC438->unk28 ? spot_of(p) : 0;
-    s32 result = -1, best = -1, n, before;
+    s32 result = -1, best = -1, n, i, before, enough = 0;
 
-    if (!s || s->kind != 0 || s->left == 0 || s->left == ENDLESS) return ORIG(func_09AAA720_game_task)(p, how);
+    if (!s || s->kind != 0 || s->left == 0) return ORIG(func_09AAA720_game_task)(p, how);
     taking = 1; sounded = 0; gather_lines = 0; gather_shown = SHOWN;
-    for (n = 0; n < DRAWS && s->left != 0; n++) {
+    for (n = 0; n < DRAWS && s->left != 0 && !enough; n++) {
         before = messages;
         result = ORIG(func_09AAA720_game_task)(p, how);
         if (result == 0 || result == 1) best = result;   /* something new: the pad and the sound of the caller */
         /* it is carried in both hands, the bag is full and the game asks what to throw away, or the game takes nothing now */
         if (p->unk1D7 != 0 || D_089CBBEC->unk52F != 0 || before == messages) break;
+        /* a honey nest and the like never end: until the bag has as much of it as it can hold */
+        if (s->left == ENDLESS) for (i = 0; i < gather_lines; i++) enough |= gather_list[i].full;
     }
     taking = 0;
     if (gather_lines == 0) { gather_shown = 0; if (D_089CBBEC->unk52F == 0 && p->unk1D7 == 0) func_08830728(D_089CBBEC, 0, 0, 0); }

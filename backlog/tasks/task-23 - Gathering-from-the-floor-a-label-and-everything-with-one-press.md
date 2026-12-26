@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-26 13:15'
-updated_date: '2026-12-26 13:27'
+updated_date: '2026-12-26 13:37'
 labels:
   - gathering
 dependencies: []
@@ -49,6 +49,8 @@ Plants, honey, mushrooms and so on give one item for each press, without a sign 
 
 <!-- SECTION:NOTES:BEGIN -->
 gather.py: 5 draws of two kinds, full stack, draws of nothing, endless spot (one for each press), ore as before, something carried in both hands (only one), full bag (the game asks, the rest stays), label on and off. Two real spots of area 92: Honey x4, Insect Husk, Mountain Herbs; Ice Crystal x2, Stone. free_tools.py passes; build.sh original equal. A full stack: what does not fit is lost, as in the game when one presses on. Not tried: multiplayer, the gathering skills, gathering out of a crouch.
+
+The user found it: endless spots (honey nests of the bow's training quest, 0xFF) still gave one item for each press. Now one press fills the stack there; gather.py has two checks for it (3 + 7 = 10 of 10; already full).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
