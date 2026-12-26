@@ -19,6 +19,7 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
   changes (plain `mod/build.sh` does, and takes over 10 minutes per large module). Use `iso`.
 - For a test: `mod/ppsspp-test.sh [iso] [state]` starts a second PPSSPP with its own profile, `build/ppsspp-test`, and
   prints its pid and port. Never touch the user's own PPSSPP process, settings or saves.
+- **To let the user try something: `mod/play.sh <weapon>`** (skill `try-weapon`): a fresh save state for each weapon, in its training quest.
 - Test faster: save states in `build/ppsspp-test/states` (`quest`: in a quest; `popo`: with the axe near three Popo, menu open; `school`, `village`, `start`;
   made on the build with sounds and icons: `axe_village`, `axe_quest`: the axe on the back, a Popo next to the hunter, 10 potions). A state
   holds the code of that moment: use one from before the module is loaded, or write the new code into memory
