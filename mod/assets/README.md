@@ -8,6 +8,9 @@ A texture without a picture stays as it is in the game. The ISO does not change.
 | `mod/assets/textures` | yes | pictures that we drew from nothing, or whose license allows it |
 | `mod/assets/local/textures` | no (`.gitignore`) | all others: pictures of the game, also when enlarged, redrawn or changed by an AI |
 
+The local folder is a repository of its own, private: `git clone https://github.com/zarifabdalimov/mhfu-mod-assets.git mod/assets/local`. It holds only what no command can make again;
+what our tools take out of the ISOs belongs in neither. Commit new pictures there, not here. Without it the build works, with the pictures of the game.
+
 Both hold `<name>.png`, with the names of `textures/list.txt`. If both have one, the local one is taken.
 
 - A picture has the shape of the part in the list, larger by any factor: 480x272 may be 1920x1088. The build stops at another shape.

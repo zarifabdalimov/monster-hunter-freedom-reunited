@@ -472,6 +472,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 
 - `mod/build.sh iso` packs `<name>.png` of two folders: `mod/assets/textures` (in git: only what we drew ourselves, and `list.txt`, the names, textures and shapes) and `mod/assets/local/textures`
   (ignored by git, wins: all that comes from pictures of the game, also through an AI). `mod/tools/assets.py [profile ..]` alone does it, too; always into `ppsspp-test` and `ppsspp-axe`.
+- `mod/assets/local` is a repository of its own, `mhfu-mod-assets` (private): commit and push there after a change of its pictures; `git status` here does not show them.
 - `mod/tools/textures.py` makes the local ones: `take <folder>` finds which screen each enlarged picture is, `draw` makes the sheets of letters anew. The game's own are in `build/textures/original`. PPSSPP reads the pack only when the game starts.
 - The first screens are 480 x 272 in the upper left of a texture of 512 x 512, below lies old memory: `hashranges` cuts it off, or the name changes each time; the replacement then is the picture alone, 1920 x 1088.
   **Trap: the loading screen has the letters of NOW LOADING in 24 rows below its picture** (range 480 x 296); without them they are black boxes.
