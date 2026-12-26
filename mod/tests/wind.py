@@ -7,15 +7,17 @@
     uv run mod/tests/wind.py <port> areas <folder> <area> ..      state axe_quest: goes through these areas, 10 seconds each, any map: what moves, what it costs,
                                                                   two pictures of the place with the most plants. It takes the texts in mod/wind as they are, without a new build
     uv run mod/tests/wind.py <port> farm <folder> [0-15 ..]       state axe_village: the farm in each state of its upgrades, 15 seconds each: the door of the house leads there
+    uv run mod/tests/wind.py <port> here <folder> <state> ..      any state: loads these one after the other while the wind blows, looks and measures where the hunter is, 15 seconds each
 The hunter goes through an exit that is pointed at the wanted area; an area nobody goes to on foot has no arrival and is left out."""
 import sys,asyncio; from village import *; import numpy as np
 sys.path.insert(0,str(ROOT/'mod/tools')); import wind
 class Wind:
-    async def read(s,g):
-        s.g=g; m,s.size,_,lists,rest,s.movers,s.corners,s.left=struct.unpack('<8I',await g.rd(ours('now'),32)); s.rest=rest; s.on=lists!=0 and s.movers>0
-        s.scale=np.frombuffer(await g.rd(m+16,12),'<f4'); s.first=(ours('end')+0x4000+15)&~15
+    """what moves in one of the two models of an area: the ground, or the things on it"""
+    async def read(s,g,part=0):
+        s.g=g; m,s.size,_,lists,rest,s.movers,s.corners,s.left,s.first=struct.unpack('<9I',await g.rd(ours('now')+36*part,36)); s.on=m!=0 and lists!=0 and s.movers>0; s.part=part
+        if not m: s.left=0
         if s.on:
-            r=np.frombuffer(await g.rd(rest,32*s.movers),np.uint8).reshape(-1,32); s.to=(r[:,:4].copy().view('<u4')[:,0]-s.first)//20; f=r[:,4:].copy().view('<f4'); s.home=f[:,:3]*s.scale; s.side,s.up=f[:,3],f[:,4]
+            s.scale=np.frombuffer(await g.rd(m+16,12),'<f4'); r=np.frombuffer(await g.rd(rest,32*s.movers),np.uint8).reshape(-1,32); s.to=(r[:,:4].copy().view('<u4')[:,0]-s.first)//20; f=r[:,4:].copy().view('<f4'); s.home=f[:,:3]*s.scale; s.side,s.up=f[:,3],f[:,4]
         return s
     async def places(s): return np.frombuffer(await s.g.rd(s.first,20*s.corners),np.uint8).reshape(-1,20)[:,8:].copy().view('<f4')*s.scale
     async def sways(s,seconds=5):
@@ -45,7 +47,7 @@ bad=0
 def check(ok,text):
     global bad; bad+=not ok; print('ok  ' if ok else 'FAIL',text,flush=True)
 async def look(w,where): # the formula allows 2.3 * 16 units a second, 7.5 in 6 ticks; the time of a look is known to a tick
-    far,step,P=await w.sways(); check((far>0).mean()>.99 and np.percentile(far,99)<25,f'{where}: {w.movers} of {w.corners} corners move, at most {far.max():.1f} units, half of them more than {np.median(far):.1f}, {w.left} groups had no room')
+    far,step,P=await w.sways(); check((far>0).mean()>.99 and np.percentile(far,99)<25,f'{where}: {w.movers} of {w.corners} corners move, at most {far.max():.1f} units, half of them more than {np.median(far):.1f}, {w.left} groups had no room'); check(not w.left,f'{where}: all groups have room')
     check(step<10,f'{where}: gently, never more than {step:.1f} units in a fifth of a second'); return far,P
 async def village(g,out):
     v=await Village().start(g); w=await Wind().read(g); check(w.on,'the wind blows in the village'); far,P=await look(w,'village')
@@ -68,7 +70,9 @@ async def areas(g,out,wanted):
             if await v.area()==to: return await v.runs()
             await g.wr(x+0x2E4,struct.pack('<h',100)); await v.put(ax,ay+min(h,300),az)
         if not await v.until(there,25,.4): check(False,f'{to}: the hunter does not get there, area {await v.area()}'); return
-        await asyncio.sleep(1.2); w=await Wind().read(g)
+        await asyncio.sleep(1.2); w=await Wind().read(g); w2=await Wind().read(g,1)
+        if w2.on: await look(w2,f'{to}, things')
+        elif w2.left: check(False,f'{to}, things: {w2.left} groups had no room')
         if not w.on: print(f'      {to}: nothing moves'); await g.shot(f'{out}/{to}.png'); continue
         far,_=await look(w,str(to)); cost=await w.cost(); print(f'      {to}: {cost:.2f} ms a tick, {await g.u32(ours("wind_ready"))/1000:.1f} ms once'); rows.append((cost,to))
         # the place with the most plants that move, seen from 700 before it
@@ -95,11 +99,24 @@ async def farm(g,out,states):
             if await enter(k): break
         else: check(False,f'farm {k}: the door does not lead there'); continue
         await asyncio.sleep(1.5); w=await Wind().read(g); import mhdata,plants; size=len(plants.area(mhdata.Data(next(p for p in ROOT.glob('*.iso') if 'Unite' in p.name)).read(6075+k))[0]); check(w.on and abs(w.size-size)<16,f'farm {k}: the wind blows, the model has {w.size} bytes, that of its file {size}')
+        t=await Wind().read(g,1)
+        if t.on: await look(t,f'farm {k}, things')
         if w.on: await look(w,f'farm {k}'); print('      costs',await w.cost(),'ms')
         await g.shot(f'{out}/farm{k}.png')
+async def here(g,out,states):
+    pathlib.Path(out).mkdir(parents=True,exist_ok=True)
+    for name in states:
+        await g.ask('game.state.load',path=str(ROOT/f'build/ppsspp-test/states/{name}.ppst')); await asyncio.sleep(1.5); any_=False
+        if not await current(g): check(False,f'{name}: a state of another build, make it again: patch() would take the plants away from a wind that blows'); continue
+        await asyncio.sleep(1)
+        for part in (0,1):
+            w=await Wind().read(g,part)
+            if w.on: any_=True; await look(w,f'{name}, {("ground","things")[part]}')
+        check(any_,f'{name}: the wind blows'); w=await Wind().read(g); print(f'      costs {await w.cost():.2f} ms'); windy,calm=await w.ticks(); check(windy<max(34,calm+.5),f'{name}: the longest tick {windy:.1f} ms, without wind {calm:.1f}'); await g.shot(f'{out}/{name}.png')
 async def f(g):
     if sys.argv[2]=='village': await village(g,sys.argv[3] if len(sys.argv)>3 else None)
     elif sys.argv[2]=='farm': await farm(g,sys.argv[3],[*map(int,sys.argv[4:])])
+    elif sys.argv[2]=='here': await here(g,sys.argv[3],sys.argv[4:])
     else: await areas(g,sys.argv[3],[*map(int,sys.argv[4:])])
     return bad
 if __name__=='__main__': sys.exit(asyncio.run(run(f,sys.argv[1])))

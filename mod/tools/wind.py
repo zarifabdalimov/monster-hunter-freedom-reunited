@@ -56,12 +56,17 @@ def table(D):
     return P, b"".join(struct.pack("<8B", *k, 0) for k in K)
 
 def areas(iso, only=()):
-    """(area, model, pictures, names) of each area that is there"""
+    """(area, [its models: the ground, what stands on it], pictures, names) of each area that is there"""
     import mhdata, plants
     D = mhdata.Data(iso)
     for a in only or range(1, plants.LAST - plants.FIRST + 2):
-        r = plants.area(D.read(a + plants.FIRST - 1))
-        if r: yield a, r[0], r[1], [name(p[3]) for p in r[1]]
+        b = D.read(a + plants.FIRST - 1); r = plants.area(b)
+        if not r: continue
+        both = [b[o:o + s] for o, s in (struct.unpack_from("<2I", b, 4 + 8 * k) for k in range(struct.unpack_from("<I", b)[0])) if b[o:o + 4] == b"pmo\0"]
+        yield a, both[:2], r[1], [name(p[3]) for p in r[1]]
+
+def all_strips(both, picture):
+    a = [strips(m, picture) for m in both]; return sum((x[0] for x in a), []), sum(x[1] for x in a)
 
 def strips(m, picture):
     """[(uv [n, 2] in 1/64, places [n, 3])] of all strips of the model that show this picture; and how many corners those groups have"""
@@ -91,7 +96,7 @@ def sheet(iso, folder, only):
         for i, (p, x) in enumerate(zip(P, N)):
             im = plants.decode(p)
             if (im[..., 3] < 100).mean() < .05: continue
-            st, _ = strips(m, i)
+            st, _ = all_strips(m, i)
             if not st: continue
             e = S.setdefault(x, (im, [], [])); e[1].append(a)
             if len(e[1]) < 3: e[2].extend(st)
@@ -127,7 +132,7 @@ def main():
         for n, m, P, N in areas(a[1]):
             c = moving = 0; known = [x for x in set(N) if D.get(x)]
             for i, x in enumerate(N):
-                if D.get(x): st, k = strips(m, i); c += k; moving += sum(len(uv) for uv, _ in st if part_of(D[x], uv))
+                if D.get(x): st, k = all_strips(m, i); c += k; moving += sum(len(uv) for uv, _ in st if part_of(D[x], uv))
             print(n, f"{c} corners in groups with plants, {moving} in strips that move,", len(known), "pictures")
         return
     if a: raise SystemExit(__doc__)

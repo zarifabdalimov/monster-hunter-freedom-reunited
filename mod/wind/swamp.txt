@@ -1,0 +1,44 @@
+# Swamp day and night, Old Swamp. How to write a line: mod/tools/wind.py
+# trees
+b8c3f6ef 32 0 40 17 leaf b .6; 40 0 64 32 leaf bl .7; 32 17 40 32 leaf bl .7; 0 32 64 64 tree b .7                 # bare twigs, rows of conifers; still: the two halves above left, forests painted on cards of 3100-3700
+2505092a=2541760c=b90f40e2=9f9ad310=58bbffaf=f3bc1b37 0 32 64 64 tree b .7                                         # rows of conifers; above them sky, or dry leaves of lotus on the water
+2f1cdc27 32 32 48 64 tree b .6                                                                                      # a thin bare conifer far away; the rest is moss on the ground
+8ab36b13=4aa5333f 0 0 32 64 tree b .6                                                                               # bare conifer; still: right half, the trunk that carries it
+e91aa21c=9f227a0f 0 0 32 64 tree b                                                                                  # conifer; still: right half, the trunk that carries it
+595f728b=e62094cd 0 0 64 64 tree b .6                                                                               # rows of trees in the mist
+606437f2 0 0 64 64 tree b .5                                                                                        # row of thick bare trunks
+0ec7a904                                                                                                            # forest painted on cards of 1800-4400 around the area
+0a3f90d2                                                                                                            # clouds and a forest at the horizon, 5000-13000
+832c5480                                                                                                            # forest at the horizon, 3700
+# branches
+c28462b2=a6033398=3d5abc77 0 0 55 64 leaf r .7                                                                      # bare branches; right the trunk
+1cddd7a5=8f74c37f=07ecd9f0=9391b076=ad25bb6f 0 0 15 36 leaf b .6; 0 0 64 64 leaf bl .7                              # bare branches, small one above left
+b5d45db5=29ec6b81 0 0 64 64 leaf r                                                                                  # branches of conifers
+79da4667 0 0 64 64 crown -                                                                                          # clusters of leaves
+3718a100=6438b8ee                                                                                                   # leaves on branches, but no area shows them: only the bark on the right is used
+# low plants
+f6f36711=c3e9d3d9=8f5c54f1 0 0 64 56 leaf r                                                                         # fern leaves; still: the stalk below
+40a6277e                                                                                                            # only the stalk of a fern
+7feb0157=fe9229e0=eb416a0a 0 0 64 32 stiff b .7; 0 32 64 64 stiff b .7                                              # low wide bushes of fern
+f587a61f 32 32 64 64 leaf b                                                                                         # hanging fern; still: moss on the left, signs painted in red
+da095d0e 0 0 64 64 stiff r                                                                                          # dry reeds, they lie in the sheet
+ecf0e4d2 0 33 64 62 stiff r                                                                                         # the same, longer; above rock
+94f6445d=b8de1794=fbb05f34=fac870f2 40 16 64 27 stiff b; 0 0 64 27 stiff b; 0 27 64 64 stiff b                               # bushes
+2a030575=d0cd9ce2=c886617b=fe220cd6 0 0 64 64 stiff b                                                                        # tall grass
+e4675f22 0 0 64 32 stiff b; 0 32 64 64 stiff b                                                                      # reeds with white flowers
+7c36556f 48 48 64 64 stiff b                                                                                        # reeds; the rest: rock, sky, dry leaves of lotus on the water
+cf401e52=5ce23514 0 0 32 24 leaf l                                                                                  # big light green leaves; still: their stalk below
+26d55093=9ff32dd4=4bfd978d 0 32 20 64 stiff b .7                                                                    # a sprout; still: mushrooms, a leaf that lies on the ground, water
+46867844 0 0 64 64 stiff b .6                                                                                       # a small bush
+# what hangs
+e9d8e646 0 0 64 64 stiff t .7                                                                                       # vines
+2755de00 0 0 32 64 stiff t .7                                                                                       # beards of moss
+5d7264c5=fb252abb 0 0 53 64 stiff b .5; 53 0 64 40 stiff b .5                                                       # roots under the ceiling of caves, upside down in the sheet. Not all of the sheet: around 54 50 is a color for cards of 11000
+# still
+26bf0916=37fbd323=c947adb7=6bc442c9=4b03632b=26a9493f=55c33b3b                                                      # lily pads, lotus: leaves on the water, flowers and their stems
+de1f5bf8=1aed3e57=4419a836=1a9fcee4=0d35d3c3                                                                        # green on the water, it lies flat
+b15e6b00=83398ac1=c3617c5c=627de310=6e41e6d7=c6633342                                                               # mushrooms, white flowers that lie on the ground, water, small things to gather
+ce2614f2                                                                                                            # heap in a cave
+b7a1a168                                                                                                            # stump
+89677c8b                                                                                                            # moss on rock
+f28c4c45=5d79ee10                                                                                                   # cobwebs

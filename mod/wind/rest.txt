@@ -1,0 +1,42 @@
+# Fortress, Town, Volcano, Old Volcano, battleground, arenas, Tower, peak. How to write a line: mod/tools/wind.py
+# The bare branches 07ecd9f0 (fortress) and the grass d0cd9ce2 (Tower 130) are described in swamp.txt, as are fac870f2 and fe220cd6 (bushes, high grass of the fortress); the same two of area 12, 1a98e829 and ebbd909c, in jungle.txt; the desert's sheets bf03d3d1 and 78669126 (arenas) in desert.txt.
+# fortress, Town and what lies around them
+6b86421f 32 0 64 56 leaf r .5; 0 0 32 64 leaf r .5                      # area 13: high conifers of cards one above the other, half a tree each, the trunk at the right edge; the trunk (32 56) stays
+07a095df 0 0 64 64 tree b .8                                              # trees with a thin trunk
+57555c41 0 0 64 27 stiff b; 0 28 64 64 stiff b                          # bushes
+6bc76d26 32 0 64 32 leaf b .8; 32 32 64 64 leaf b .5                    # crowns on their twig, bare boughs; left: bark
+774b6472 40 0 64 32 stiff b; 0 32 64 64 tree r .8                       # grass; twigs with large leaves, they lie in the sheet; above left: awning
+f34f404c 0 0 32 32 leaf b .8; 40 0 64 32 stiff b; 0 32 64 64 tree r .8  # crowns on their twig, grass, the same twigs
+73bb1761 0 0 40 38 stiff b .7; 0 38 48 64 stiff b .7; 40 0 64 42 crown -   # flower bed of the Town: fern, a broad plant, yellow flowers that lie on top of them
+78254a69 32 0 64 20 stiff b                                             # the same bed: grass; the rest is wood
+# Volcano, Old Volcano
+3c98f7a0=f4166518=223ac866=5db54c74=807bafbd 0 0 32 32 stiff b          # thin dry bush; the rest: things to gather, stones
+e80219be 32 17 47 32 stiff b                                            # the same bush, small in the sheet; the rest is rock
+4a616fd7=148e9f87 0 0 16 32 tree b .8; 40 0 44 17 stiff b .6; 48 0 64 32 leaf b .6; 16 32 48 64 stiff b   # high plants of stacked pieces (the uppermost sways), small cones, bare twigs, grass; still: leaves that lie on the ground, bark
+675b32a7 0 0 64 64 stiff b .7                                           # dry bushes at the lava
+f1a2e3b6 0 0 64 64 tree b                                               # Old Volcano, camp: trees
+# battleground and arenas
+c9d11086 0 32 32 46 stiff b; 0 46 32 64 stiff b; 32 32 64 64 stiff b    # dry bushes and grass, above them painted dunes
+84071bbb 0 0 64 64 tree b                                               # high thin bush
+9abcc37b 0 0 64 34 stiff t .7; 0 34 64 54 stiff t .7                    # moss that hangs from the edge of the rock
+# Tower
+d3885aa2 0 0 64 64 stiff b .7                                             # bushes
+71695f1d 0 0 64 64 tree b .8                                              # the same picture, but trees of 1400
+d7061e15=c6ba5dd2 0 0 64 32 stiff b; 18 32 32 41 stiff l .5; 0 32 14 41 stiff l .5; 0 32 32 41 stiff l .5   # grass; vines that hang, their upper end is left: the lower half, the upper half and all of it, so that the end above stays
+83a740fb 0 0 64 32 stiff b                                              # grass; still: tendrils on walls and floors (32 32), a view of the ground
+efc8391c 8 0 64 32 stiff b; 0 0 8 12 stiff b .7; 0 0 8 32 stiff b .7    # grass; vines that hang, their upper end is below in the sheet, pieces of a half and a whole; still: tendrils, ivy
+98cea14c 0 0 24 20 stiff r .7; 0 0 64 20 stiff r .7                     # vines that hang, upper end right: the left half and all of it; no area shows the bush below
+ba085284=3e9ba4a7 0 0 64 28 stiff b; 0 32 64 64 stiff b                 # grass
+b303c433 0 0 64 23 stiff r .7; 0 42 64 64 tree l .8                       # vines that hang, a tree that lies in the sheet; still: ivy (24) and leaves along the foot of a wall (24 32 56 48)
+aa576703 0 0 16 16 tree b .8; 48 0 64 16 tree b .8                           # two halves of a round tree; the rest is rock
+a63e98a2 0 32 32 48 stiff b; 0 52 32 64 stiff b .8; 32 32 64 41 stiff r .7; 32 42 64 64 stiff b .8   # grass, a wall of reeds, vines, a leafy plant; still: distant forest and clouds above, ivy (0 48)
+162d39e4 32 0 64 34 tree b .6                                             # round trees, the thin trunks stay; still: the lower edge of the crown used as ivy (32 33 64 40)
+7f152538 0 0 64 64 stiff b .7                                           # dry bushes on the top
+891e3ab7 0 32 64 64 tree l                                              # a tree that lies in the sheet
+5bd8e33b 0 0 64 30 tree r; 0 34 64 64 tree r                            # flowers on long stems, they lie in the sheet
+478028ce                                                                # leaves that lie on the ground
+# peak
+9170d559 0 0 64 64 tree b                                               # conifers
+65750e67                                                                # a small plant to gather in the snow
+# still
+2ee9cf24=7c587b11=e67f94bd=7bc94f42=a352c8e4                            # plants to gather, withered leaves, insects

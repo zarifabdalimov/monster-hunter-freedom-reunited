@@ -1,10 +1,11 @@
 ---
 id: TASK-27
 title: 'Wind: Snowy Mountains, day and night'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 14:30'
 labels:
   - graphics
 milestone: m-4
@@ -36,3 +37,9 @@ The first hunting area: only 4 of its 10 areas have plants (day 98, 95, 99, 6), 
 - [ ] #3 What was hard to find is in CLAUDE.md
 - [ ] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Areas 98, 99, 6, 95, 104, 107 checked in the game: longest tick 33.4-33.7 ms with and without wind, at most 1.86 ms a tick (98, 107). 15 (night of 6) has no way that the test finds. Open: a hunt, the user's opinion.
+<!-- SECTION:NOTES:END -->

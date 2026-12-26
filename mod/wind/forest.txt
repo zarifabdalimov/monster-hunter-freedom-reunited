@@ -1,0 +1,36 @@
+# Forest and Hills, day 21 32-43 and night 184-196. How to write a line: mod/tools/wind.py
+0af5b2e6 0 0 64 64 stiff b .7                                           # camp: round bush with purple flowers
+3ca85d78=d4256734                                                       # far trees behind the area, 1000-4300 wide. They stay for the room: with them (tree b .7) the round crowns of 36, 189 get none
+9b329676=abf212e3=e93730ec 0 0 64 64 leaf l .5                          # four big bare boughs, thick end left
+4438cd17 0 0 64 64 crown -                                              # ball of large leaves
+835aa240=9dfb8b5e 0 0 64 64 tree b .4                                   # bare trees, the balls of leaves hang on them
+ce18bd66 0 0 64 64 tree b .4                                            # the same, for the round crowns 7e3acb72
+7e3acb72 0 0 64 64 crown -                                              # round crowns
+ad0da4d5=0c1c1b04=ac9f7e3f 0 0 56 36 crown -; 0 36 48 64 leaf r         # leaves of small trees, a branch; the right strip is the trunk
+fc72af58=d35fe512 16 0 48 32 leaf br; 48 0 56 32 leaf b .7; 0 32 16 64 tree b; 24 32 48 64 leaf b .7; 48 32 64 48 stiff b .7   # leaves, ferns; stalks and what lies on the ground stay
+f2a9f536=70ca221d                                                       # the leaves before the sky, a background up to 13500 wide
+9f293a4e 0 0 32 32 crown -; 32 0 64 32 tree b .4; 0 32 28 49 crown -; 0 49 24 64 leaf r; 40 32 56 48 leaf br; 56 32 60 48 leaf b .7; 32 48 40 64 tree b; 44 48 48 64 leaf b .7; 48 48 64 64 stiff b   # round crowns, their bare tree, leaves, ferns
+cb5b4278 0 0 64 16 tree b .7; 0 32 32 48 tree b .6                         # single trees; the long forest (0 16) is a far background of 3650
+1ac9b0da=b8c395ad=d67aea8e 0 0 64 27 stiff b; 0 27 64 64 stiff b        # bushes with yellow flowers
+c54263a6=44c86368=c72a228c 0 0 64 64 stiff b                            # high grass
+05a91913=1fc7d31e 0 0 64 16 tree b .8; 0 16 64 48 tree b .8; 0 48 48 64 tree l .8 # large trees, a branch or a tree that lies in the sheet
+a16e5d18 32 0 51 32 stiff b .6                                          # plant with yellow flowers; the others are to gather, their fruit would hang in the air
+3f0de879=3e91d65f=e2967e45 0 0 19 32 stiff b .6                         # the same plant; tendrils on a trunk stay
+efbe67a2 32 0 51 32 stiff b .6                                          # the same
+2816c675 29 0 50 32 stiff b .6                                          # another flower
+a731645d=e20bc37c 32 0 64 32 stiff t .5; 32 32 64 64 stiff t .5         # hanging moss; the left half is rock with moss
+eb7fca98 0 0 32 14 stiff b; 0 14 32 32 stiff b; 32 0 64 31 stiff b; 40 31 64 47 stiff b .7; 40 47 64 64 stiff b .7   # bushes, grass, flowers; lotus and lily pads stay
+91095bef 0 31 40 64 stiff t .6                                          # wisteria, hangs; above a mushroom
+0bf4a5bb 32 0 64 32 leaf b; 32 32 64 64 leaf b .6                       # branches of the big tree, bare ones; left bark
+e371b6f0 0 0 64 64 stiff b                                              # bent grass
+fbd43d87                                                                # ivy on walls
+3160ebe5                                                                # ivy on rock
+d5ffc682                                                                # leaves and flowers that lie on the ground
+5466e952                                                                # things to gather
+1932b862                                                                # things to gather
+033f0f6b                                                                # leaves that float flat, 743 wide
+4af2dd81                                                                # yellow leaves on the ground
+814a419d                                                                # leaves on the ground of the nest
+09ad3cf4                                                                # dry leaves on the ground
+6d1be620                                                                # stones, tendrils
+5d79ee10                                                                # threads, probably cobwebs

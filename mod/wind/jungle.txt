@@ -1,0 +1,46 @@
+# Jungle (day 110-120, night 1-26), Old Jungle (201-211). How to write a line: mod/tools/wind.py. A part may be smaller than what it shows: beyond its edge the root stands still, the tip goes all the way
+fe9231c6=b9e26ecd=30aa8638=ab7a698f=af95115b 0 0 32 32 leaf tl; 32 32 64 64 leaf br   # ferns on the ground: two in a sheet, each a triangle that grows from its corner
+8c445b39=9e1cbaba=923dd581=8c48c8d7=b232897c 0 0 32 15 leaf b; 0 0 32 32 leaf b; 32 0 64 16 leaf b; 32 16 64 32 leaf b; 32 32 40 64 stiff t .7; 40 32 44 64 stiff t .7; 44 32 48 64 stiff t .7; 56 32 60 64 stiff t .7; 60 32 64 64 stiff t .7   # rosettes (without, with the dead leaves below), branches, dry leaves that hang, vines; 0-32 below are trunks and stalks
+07a2e383 0 0 32 16 leaf b; 32 0 64 16 leaf b; 32 16 64 32 leaf b; 32 32 40 64 stiff t .7; 44 32 48 64 stiff t .7; 56 32 60 64 stiff t .7; 60 32 64 64 stiff t .7   # the same, 40-44 is a stalk, on the left below the rosette a trunk
+90d6aa25=d505ff03=a3e51a73 0 0 32 15 leaf b; 0 0 32 32 leaf b; 32 0 40 32 stiff t .7; 44 0 48 32 leaf t; 56 0 60 32 stiff t .7; 60 0 64 32 stiff t .7; 56 32 60 64 stiff t .7; 60 32 64 64 stiff t .7   # the same, in other places; 40-44 above are stalks of leaves, 48-56 a dry leaf that lies
+5a88aa12 0 0 32 32 leaf b; 32 0 40 32 stiff t .7; 44 0 48 32 leaf t; 56 0 60 32 stiff t .7; 60 0 64 32 stiff t .7   # the same; its vines (56-64 below) are upside down in part: still
+64b9e391=e28bdf11=35b06fe3 0 0 32 8 leaf l; 0 8 32 64 leaf t; 32 0 48 16 leaf tl; 32 16 48 64 leaf t; 48 0 56 32 leaf t; 56 0 64 32 leaf t; 48 32 56 64 stiff t .7; 56 32 64 48 leaf t; 56 48 64 64 stiff b   # leaves of palms and others, a vine with leaves, a small plant
+3b2ba9fd 0 0 32 8 leaf l; 0 8 32 64 leaf t; 39 7 41 9 stiff b; 32 0 48 16 leaf tl; 32 16 48 64 leaf t; 48 0 56 32 leaf t; 56 0 64 32 leaf t; 48 32 56 64 stiff t .7; 56 32 64 48 leaf t; 56 48 64 64 stiff b   # the same with a tuft at 32 0: it stands (whole cards), or lies like the round leaf of the others (halves)
+8aef3abc=5f1ac2d2 0 0 32 8 leaf l; 0 8 32 64 leaf t; 32 0 48 16 stiff b; 32 16 48 64 leaf t; 48 0 56 32 leaf t; 56 0 64 32 leaf t; 48 32 56 64 stiff t .7; 56 32 64 48 leaf t; 56 48 64 64 stiff b   # the same, the tuft only stands
+d303f99b 0 0 32 64 tree r .6; 32 8 64 64 leaf t   # plants at the edge of a rock, palm leaf
+10f6b368 0 0 32 8 leaf l; 0 8 32 64 leaf t; 32 0 64 64 tree r .6   # leaf, palm leaf, plants at the edge of a rock
+bf8d01a9=c2a0927f=fc277554 0 0 32 64 tree r .6; 32 0 64 64 tree r .6   # plants at the edge of a rock
+0301d4c0 0 0 16 16 leaf tl; 16 16 32 32 leaf br; 0 32 32 48 leaf b; 0 48 32 64 leaf b; 32 48 48 64 leaf tl; 48 48 64 64 leaf tl   # ferns in triangles, branches, small fern, round leaf
+c07d3985=b396eff1 0 0 16 16 leaf tl; 16 16 32 32 leaf br; 0 32 32 48 leaf b; 0 48 32 64 leaf b; 32 0 64 48 leaf t; 32 48 48 64 leaf tl; 48 48 64 64 leaf tl   # the same and a large fern
+c3afccf4 0 0 32 32 stiff t .7; 0 32 32 48 leaf b; 0 48 32 64 leaf b; 32 48 48 64 leaf tl; 48 48 64 64 leaf tl   # moss that hangs, branches, small fern, round leaf
+00cf2f74 0 0 16 16 leaf tl; 16 16 32 32 leaf br; 32 0 48 16 leaf tl; 48 0 64 16 leaf tl; 0 32 48 64 tree r; 48 32 64 64 leaf t   # ferns, small fern, round leaf, palm (lies in the sheet), palm leaf; the lily pads stay
+027027d1 32 16 64 32 stiff t .7                                         # moss that hangs from the edge of a rock; above it the part on the rock
+f10d8dd0 0 30 64 40 stiff t .7; 0 40 64 64 stiff t .7                   # the same: whole cards, lower halves; upper halves lie on the rock
+e5cd222b 8 0 16 64 stiff t .7; 16 0 24 64 stiff t .7; 24 0 32 64 stiff t .7   # vines; 0-8 is a thick one, the right half roots around a trunk
+b0a0ab1c=afbd6583=2b444547=33bb5f1a=bde3caf5 0 0 64 64 tree b .8   # group of trees
+7eee34b9 0 0 64 64 tree b .4   # the same, cards of 2000 to 8900: with 1 the top is too fast
+d9495302=933cd6cb 0 0 64 64 tree b .6                                   # the same, but cards up to 4100
+96f40a77=5554ab22=ed8e0323=af65de49=8e16d9bc 0 0 64 64 tree b .8   # two trees
+b81e79ef=af52068a 0 0 64 64 tree b .5                                            # the same, cards of 1700 to 4100
+609e1dd9=b788e2ea 0 0 40 32 tree b .8; 40 0 64 32 tree b .8; 0 32 64 64 tree b .8    # bushes, a thicket
+ddeb3427=22cf5468 0 0 40 40 tree b .8; 40 0 64 40 tree b .8; 0 40 24 64 leaf b; 24 40 58 64 tree l .8   # bushes, palm (lies in the sheet)
+5d3d8441=714fb8b4 0 0 64 64 tree b .7   # large round trees
+de5a61a1 0 0 64 64 tree b .8   # thicket
+b16e90a2=2f06609e 16 46 48 64 tree b .7; 0 46 16 64 crown - .8            # bush, leaves high up; clouds above
+12ceeea5 0 0 64 64 leaf bl .8                                           # branches overhead
+ebbd909c 0 0 64 20 stiff b; 0 0 64 64 stiff b                           # grass, some of it without the lower half
+1a98e829 0 0 64 28 stiff b; 0 28 64 64 stiff b                          # low plants
+48cdb71e 44 13 52 19 tree b .8; 32 32 64 64 tree b .6   # bushes (only the whole cards), bare tree
+fb03246f 0 0 32 32 leaf bl .7                                           # twigs with small leaves
+f22188a7 0 0 64 64 stiff b                                              # reeds
+9e9b22e8 0 0 64 54 stiff b .5                                           # red flowers; their stalk stays
+95b273c7 16 48 32 64 stiff b .6                                         # tuft of grass
+7dbfcda9=cafe7f45=48e7930b=1cd0062a                                     # very large trees (4000 and more)
+0edf1015                                                                # forest far away
+07a2d31c                                                                               # leaves overhead, one flat ceiling, up to 20000 wide in the Great Forest
+8531dff7=ffcb5e83=d7d31373                                              # overgrown rocks far away, 4000 large
+ac32cde1=1a6029c1=d50ae221                                              # roots around a trunk
+972b54de                                                                # wall of trunks
+98f2f0c2                                                                # leaves on the ground
+86991391=9fb2b81f=57343287=3e79858f=4381ffea=445b1450=4cf04874=131e07fd=3725f1bb=d6d3cde2=0b697611   # things to gather, leaves on the ground
+161862ae=2b095b03=1b86d12a=8bf2f055=62e2e233=01fc7ac7                   # nests, bones

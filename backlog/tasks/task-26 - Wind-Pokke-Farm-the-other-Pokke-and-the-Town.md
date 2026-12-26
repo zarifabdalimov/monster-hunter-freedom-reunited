@@ -1,10 +1,11 @@
 ---
 id: TASK-26
 title: 'Wind: Pokke Farm, the other Pokke and the Town'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 15:21'
 labels:
   - graphics
 milestone: m-4
@@ -35,3 +36,17 @@ The farm is the user's own wish and small: 316 triangles of grass and flowers in
 - [ ] #3 What was hard to find is in CLAUDE.md
 - [ ] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Describe the pictures of the farm, 2. a way into the closed farm for the test, 3. all 16 files
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Farm: all 16 upgrade files load and blow, 471 of 942 corners, 0.27 ms. Their landscape is byte for byte the same; the upgrades are the second model (crops, tools, bug tree) and stay still. Area 66 is the inside of the house.
+
+Open: the big tree of the farm (second model, 9ad22fa0 and d3c95015) stays still, it should sway.
+<!-- SECTION:NOTES:END -->

@@ -1,0 +1,31 @@
+# Desert and Old Desert, day and night. Cacti, agaves, dead wood and the flat dry leaves stay still. How to write a line: mod/tools/wind.py
+4799043f=bf03d3d1=b091ee16=ad19eb88 0 0 32 14 stiff b; 0 15 32 32 stiff b; 32 0 64 32 stiff b   # dry bushes, dry grass on a heap of sand; below them cacti: spines of the columns, their skin, a ball from above
+f2741b3b 0 32 32 46 stiff b; 0 47 32 64 stiff b; 32 32 64 64 stiff b    # the same three in the open desert, below the painted dunes
+d67bcd66 0 0 64 64 tree b                                               # a high thin bush, cards of two or four pieces
+57c558ce 0 0 32 32 tree b; 32 0 52 20 tree b .8; 0 32 64 64 tree b      # crowns of palms on a card, a short one; rows of palms far away; right: bark
+877f884c 0 0 39 64 leaf t                                               # leaves of the near palms, the stem is at the upper edge; right: bark
+bd58b388 0 0 38 64 leaf t                                               # Old Desert: leaves of the low palms; right: a dry trunk
+d29acff8 0 0 40 40 tree b .8                                            # Old Desert: top of a palm; right: bark
+feff1c5f=833a6aed 0 0 64 64 tree b                                      # Old Desert: crowns of palms on cards, their trunks are models
+9459a565 0 0 64 50 stiff b                                              # Old Desert: dry bush, used down to 50
+94d6eeeb=d06b1b91 0 0 64 50 tree b                                      # Old Desert: papyrus and a plant with a long flower at the water, with their mirror images, used down to 50
+a3b0ae6d 0 0 44 64 tree b .6                                            # Old Desert: high bare rods
+c9b3e7f8 0 0 44 64 tree b .6                                            # the same rods; right: agaves, still
+3bf95acf 0 0 44 64 tree b .6                                            # the same rods; right: skin of a cactus, agaves, still
+422ee1b2=d9f1bc0f 0 33 32 64 stiff b                                    # Old Desert: dry bush; above: a carpet of dry plants on the ground, right: bare dead branches, still
+ac5ca8f3 0 33 31 64 stiff b; 32 36 38 64 tree b; 9 24 31 64 stiff b     # the same; the stem of a flower, and the flower on it: the last part is that high so that the flower goes as far as the tip of the stem. The red ones left of it sit on a cactus
+88951bab 0 19 14 64 tree b                                              # Old Desert: red flowers on long stems; the agaves they grow from stay still
+d827feb2 0 32 32 64 stiff b                                             # Old Desert: dry bush
+d2789ffd 48 16 64 24 stiff b .8                                         # Old Desert: small bush between stones
+48953073                                                                # agaves, a carpet of dry plants on the ground, bare dead branches
+b6823535=31a1e611                                                       # balls of spines (cacti) on the rock
+55644be9                                                                # cacti
+2f0162ab=1970405d                                                       # dry leaves that lie flat around the cacti
+475ca20e                                                                # tiny white twigs on the floor of a cave
+78669126=28df97d3=2face410=5c6ddbc9=c9401f5f=8fd9bf65=6accdb08=f3026b98=52f92e2c=883d20ec=6644e9b7=1adf82b9   # herbs, mushrooms and withered leaves to gather, stones
+# These are shown only by the second model of areas 47, 51, 52, 141, 145, 146 (+0x1D0 of the stage), which wind.c does not touch yet: no effect, and not seen in the game
+7d1f2799 0 0 64 32 tree b                                               # rows of palms far away; below: rocks
+65ab76bb 0 0 32 64 tree l                                               # the same rows, they lie in the sheet; right: things to gather
+01f3ca2f 0 0 64 64 stiff b                                              # dry grass on a heap of sand
+03bad2d0 0 32 32 64 stiff b                                             # the same grass; above painted dunes, right clouds
+de65c151 0 0 32 14 stiff b; 0 15 32 32 stiff b; 32 0 64 32 stiff b      # dry bushes, dry grass; below: rocks

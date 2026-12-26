@@ -1,10 +1,11 @@
 ---
 id: TASK-25
 title: 'Wind: ready for any area'
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 15:21'
 labels:
   - graphics
 milestone: m-4
@@ -37,3 +38,9 @@ Pokke has all its plants in one group with one picture; other areas have up to d
 - [ ] #3 What was hard to find is in CLAUDE.md
 - [ ] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Both models of an area move (the second holds trees and bushes); corners behind our code, movers at 0x09DD8000. All reachable areas run with the texts of all maps: 176 areas with 33.4 ms, no FAIL; the groups after 83 and 138 stopped early (areas 83 84 88 91 92 138 140 141 to repeat). Open: weapon hit tests with the final build.
+<!-- SECTION:NOTES:END -->

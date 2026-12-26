@@ -1,0 +1,63 @@
+# The Great Forest: day 247-256, night 257-266. How to write a line: mod/tools/wind.py
+06795c24=ba175e63=0e9c5739=1c814150=70be3991=10bde4e6=ef9a1fca=2e8208cc 0 0 64 64 crown -  # leaves of the trees, each a card full of them
+e061f7e4=be09583c 0 0 64 64 crown - .7                                # the same, some of them 10000 wide
+0059a96c 0 0 64 64 crown - .4                                         # the same, up to 25000 wide
+159d5b80=716c137f 0 32 32 64 tree b .7; 32 0 64 64 leaf r                  # a tree; half a conifer, its trunk at the right; above left the edge of a far forest stays
+2b0d9214=9a1bd27b 32 0 64 64 leaf r .8                                   # half a conifer; the left half is ivy on trunks
+20b2119d=80f7051b=7bdaa9b1 0 0 24 64 leaf b; 32 0 64 64 leaf b          # leaves of tree ferns, branches; between them bark
+c0528170 0 32 32 64 leaf tl; 32 0 64 64 leaf b                          # ferns
+7212c7c2 0 0 32 32 leaf tl; 32 0 64 64 leaf r                           # fern, half a conifer
+c9923c5f 0 6 32 64 leaf t; 40 0 64 64 leaf b                            # a leaf that hangs from its stem, fern
+d96565f8 0 0 24 32 tree b .7; 32 0 64 32 tree b .6; 24 22 32 32 leaf bl; 0 32 16 48 leaf t; 0 48 16 64 leaf tl; 20 32 31 64 leaf b; 31 32 47 64 leaf l; 47 32 54 64 stiff t .7; 54 32 64 64 stiff b .7   # bushes, trees, ferns, vines (the last two are upside down in the sheet); a tiny plant at 16-20 stays
+a422594a=b6dd779d=526bb4ca 0 0 64 33 stiff b                            # agaves, what is below 33 are their roots
+69619662=c24ace15 9 0 41 64 leaf b .7                                   # bare twigs; the rest is a log and a sprout
+03cb9330=29e07092 0 0 64 32 stiff b; 0 32 32 48 leaf b; 0 48 32 64 leaf b   # grass, twigs with leaves
+beacfd1d=c5cb72d5=6b86f452 0 0 64 32 stiff b; 0 32 64 64 stiff b   # bushes
+110b445e 0 0 64 32 stiff b .7; 0 32 64 64 stiff b .7                    # the same, up to 3000 wide
+d3694359=0da15777=39d13868=e2589a81=8c5eaeba=34da8026 0 0 64 32 stiff b; 0 32 64 64 stiff b   # grass, agave
+f5d8e9ec=9fa7d91c 0 0 64 32 stiff b; 0 32 64 64 stiff b        # low ferns
+0d08de5d 0 0 64 32 stiff b .8; 0 32 64 64 stiff b .8                    # the same
+c13b6c67=770ea2f2=afae8c33=31779854=3a88a73d=2a8cb3ea 0 0 64 64 tree b .4   # several trees and the bushes below them on one card
+8e689dfe 0 0 64 64 tree b .3                                          # the same, up to 9500 wide
+3cdcb881=57f208f9 0 0 64 64 tree b .5                                   # high trees
+72501118 0 0 64 64 tree b .3                                            # a high tree
+af3f4faf 0 0 40 64 tree b .4                                            # the giant tree
+8cfeecd9 0 0 64 64 tree b .5                                            # a crooked tree
+8bb4d218=d1d48e08=dab9c3ec 0 0 64 32 leaf b; 0 32 64 64 leaf b          # twigs with leaves
+25ccaa6f 0 0 64 32 tree b .4; 0 32 32 64 leaf bl .6; 32 32 64 64 leaf bl .9   # trees, branches
+05bfd118 0 0 24 64 leaf b; 40 0 64 32 stiff b .6; 56 32 64 64 stiff t .7    # tree fern, its sprouts, a dead leaf that hangs; the rest is bark
+736e341f=6066ef00 0 0 24 64 leaf b; 39 0 64 32 stiff b .6; 24 32 32 64 stiff t .7   # the same in another order
+73cff3d9 0 0 24 64 leaf b; 48 10 64 32 stiff b .6; 40 32 48 64 stiff t .7   # the same
+43503ed7 16 0 48 32 tree b .5; 16 32 48 64 stiff t .5; 48 0 64 64 stiff t .5    # conifers, vines, roots in the air; left a log with moss
+d8347f07=e73d609f=23316212 0 0 64 32 stiff l .7                         # long moss that hangs; below moss on logs, stays
+c3011f04 16 0 64 64 stiff l .7                                          # long moss
+7dd99287 0 0 32 32 leaf bl .6                                           # bare branch; moon, rocks
+d5880994 8 0 16 64 stiff t .5; 24 0 32 8 crown - 1.3; 24 8 32 64 stiff b .5   # vine; a plant of one stem and one leaf, which must go together; the others are thick lianas
+130dd4a0 0 0 64 64 leaf bl                                              # fern
+a68abbf8 0 32 32 64 stiff b .8                                          # white flowers
+c991f0ba 0 0 64 32 stiff r .7; 0 32 64 64 stiff r .7                    # black dry grass
+d42673ea 0 0 64 32 stiff l .7; 0 32 32 64 leaf bl .7; 32 32 64 64 stiff t .7    # moss, bare branch, vines
+20117087=45a97bb8 4 0 16 32 leaf b; 0 32 32 48 stiff b                  # fern, agave
+9b3fed5f 16 32 48 48 leaf b; 16 48 48 64 leaf b                         # twigs with leaves; left and right trunks
+ea42812a=1047d1c2 8 0 16 64 stiff t .7; 32 0 40 64 stiff t .7; 40 0 48 64 stiff t .7; 48 0 64 64 stiff t .6   # vines; the thick one at 16-24 stays
+bfb97b33 0 0 32 16 stiff b .7; 0 16 32 32 stiff b .7; 23 32 55 64 stiff t .7; 55 32 64 64 stiff t .7   # low ferns, vines; ivy on a trunk at 16-23 stays
+f5a14428 0 0 12 32 leaf b; 32 0 64 32 leaf tl                           # ferns; below leaves that lie on the ground
+cee0ffad 32 32 64 64 stiff b .8                                         # grass
+e6497dbf 0 32 64 64 stiff b; 44 0 48 32 stiff b .7; 38 0 48 32 stiff t .7   # agave, vines (a single right one is upside down); the root and the pole above left stay
+8321847d 0 0 22 9 stiff l .6; 32 0 64 16 stiff b; 0 12 32 24 leaf l; 0 25 64 32 stiff l .7; 0 32 8 64 stiff t .7; 16 32 34 64 stiff t .7; 34 32 48 64 stiff t .7; 48 32 52 64 stiff b .7; 52 32 60 64 stiff t .7; 60 32 64 64 stiff t .7   # sprouts, agave, fern, vines, a dead leaf
+f0b7f131 0 0 64 32 stiff b .7; 0 32 16 48 leaf tl; 16 32 32 48 leaf tl; 48 32 52 36 crown - 1.7; 48 36 52 64 stiff b .5; 56 32 64 64 stiff b .7   # bushes, ferns, a stem and its leaf, vines upside down
+ea4fb142 0 0 64 64 stiff t .7                                           # vines
+ed7dde8e 0 0 16 64 stiff t .7; 16 0 64 64 stiff t .7                    # plants that hang down
+cd39ae2c 4 32 16 64 leaf b                                              # small ferns; sprouts and mushrooms stay
+3d4fe76a 0 0 16 16 leaf tl; 16 0 32 16 leaf br; 4 16 30 30 leaf r; 32 0 64 32 stiff t .7; 4 32 8 64 stiff t .7; 8 32 12 64 stiff t .7; 12 32 16 64 stiff t .7; 16 40 32 64 leaf bl; 32 32 64 48 leaf l; 32 48 64 64 leaf l   # ferns, vines; a tiny plant at 0-4 stays
+44b2c12a 0 0 64 64 leaf bl .6                                           # bare branches
+80e059b4 24 0 32 32 stiff b; 32 16 48 32 leaf br .8                     # a small twig, round leaves; the rest is not a plant
+e4ea7df3=c190820a 0 0 32 16 stiff b; 0 16 32 32 stiff r .8; 32 11 64 32 stiff b; 0 32 37 64 stiff b; 37 32 64 64 stiff b   # dry grass
+678b6019=8fc7df07=ec089742=97dce148=ac09b1c3=e093d677=4db45967          # far forest around the area
+a018c9e0=47e1765e                                                       # far forest, 5000 to 16000 wide
+4f1485ca=84144000=ef74fa06=84d8f91a=fd9238a8=0c042746=ac6ee2f7          # trunks, roots
+0883b8cf=de8db681=54463910=dcb6379b=5433b080                            # ivy and moss on trunks, rock and the ground; lily pads
+07a2d31c=55b57e37                                                       # leaves painted on one flat ceiling, up to 20000 wide
+072e4d2f=8e9f1e92=702bd63a                                              # leaves and shadows on the ground
+7d22b76b=b1cbd2f0=73d34623=278c747a=846e9509=cd6cb747=3bb4ce2f          # parts of the fleshy plants and mushrooms, 15 to 100 wide
+27ce21ed=0e425025                                                       # only stems and moss are used; the tree in the picture is not

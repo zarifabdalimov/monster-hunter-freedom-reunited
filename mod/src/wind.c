@@ -1,5 +1,5 @@
-/* Plants that wave in the wind. An area is one model of the game, drawn from fixed vertices, and its plants are flat cards with a picture.
- * Which part of which picture is a plant, where its root is and how it moves is data: mod/wind/pictures.txt, made into wind_pictures.h by
+/* Plants that wave in the wind. An area is two models of the game, drawn from fixed vertices, the ground and what stands on it, and its plants are flat cards with a picture.
+ * Which part of which picture is a plant, where its root is and how it moves is data: the texts in mod/wind, made into wind_pictures.h by
  * mod/tools/wind.py. A picture is known by a sum over its pixels, so it is described once for all areas, day and night. When an area is there,
  * the groups of its model with such pictures get vertices of our own, with places as floats (those of the game are steps of 1 to 3 units, too rough
  * for something slow), their display lists are turned to them, and each frame they are bent anew. The game goes on drawing them as before. */
@@ -36,9 +36,11 @@ const Picture *wind_table = pictures; const Kind *wind_kinds = kinds; s32 wind_p
 
 enum { SLOTS = 16384, STEP = 12 };               /* a table to find corners at the same place; Bent.side and .up are in 1/STEP */
 #define TOP ((char *)0x09EFC000)                 /* the last 16 KB are for tests: a table that is not built in yet */
+#define MOVERS ((Rest *)0x09DD8000)               /* what moves, up to our code: free memory behind the models of the weapons (axe_tables.c), 5120 of them */
 #define FIRST ((Bent *)(((u32)end + 0x4000 + 15) & ~15u)) /* extra.py puts the starts of the hooked functions behind the end */
 #define THEIRS(l) ((l)[0] == 0x14000000 && (l)[2] >> 24 == 2 && ((l)[4] == 0x1200111A || (l)[4] == 0x1200091A))
-static struct { const Model *m; u32 size, look; u32 *list; Rest *rest; s32 movers, corners, left; } now; /* left: groups for which there was no room */
+typedef struct Taken { const Model *m; u32 size, look; u32 *list; Rest *rest; s32 movers, corners, left; Bent *b; } Taken; /* left: groups for which there was no room */
+static Taken now[2];                             /* the two models. The corners of both lie one behind the other from FIRST up to the slots, what moves in them from MOVERS up */
 u32 wind_time, wind_cost, wind_ready;            /* ticks; millionths of a second for the last tick, and to prepare the area */
 u32 wind_last, wind_tick, wind_calm;             /* for the tests: when the last tick was, the longest time between two since a test wrote 0 here, 1: no wind */
 
@@ -50,7 +52,7 @@ static f32 wave(f32 x) {
     return -4 * x * (1 - a);
 }
 
-static f32 root(f32 x) { f32 r = x > 1 ? x / 2 : 1; s32 i; for (i = 0; i < 12; i++) r = (r + x / r) / 2; return r; }
+static f32 root(f32 x) { __asm__("sqrt.s %0, %0" : "+f"(x)); return x; }
 
 static const Picture *known(const char *t, u32 number) {
     const char *p = t + 16; const u32 *w, *e; u32 i, sum = 0;
@@ -68,7 +70,7 @@ static s32 corners_of(const u32 *l) {
     return most + 1;
 }
 
-/* copies the corners of a group and finds out how far each may go; 0 if nothing in it moves. l: the list as the model has it */
+/* copies the corners of a group and finds out how far each may go; 0 if nothing in it moves, else how many do. l: the list as the model has it */
 static s32 bend(const Model *m, const Mesh *mesh, const u32 *l, const Picture *p, Bent *b, s32 corners) {
     const Corner *c = (const Corner *)((const char *)l + (l[3] & 0xFFFFFF)); const char *number = (const char *)l + (l[2] & 0xFFFFFF);
     s32 wide = l[4] == 0x1200111A, i, a, n, moves = 0; const u32 *s;
@@ -79,7 +81,7 @@ static s32 bend(const Model *m, const Mesh *mesh, const u32 *l, const Picture *p
     }
     /* what a strip shows is known by its middle: the pictures touch each other in the sheet */
     for (s = l + 6; *s >> 24 == 4; s++, number += n << wide) {
-        const Kind *k = &wind_kinds[p->first], *e = k + p->count; f32 u = 0, v = 0, low[3], high[3], size = 0, far;
+        const Kind *k = &wind_kinds[p->first], *e = k + p->count; f32 u = 0, v = 0, low[3], high[3], size = 0, far, slope = 0;
         n = *s & 0xFFFF;
         for (i = 0; i < n; i++) {
             const Bent *q = &b[index_of(number, wide, i)]; u += q->u; v += q->v;
@@ -92,6 +94,7 @@ static s32 bend(const Model *m, const Mesh *mesh, const u32 *l, const Picture *p
             f32 du = (s32)(u / 64) * 64, dv = (s32)(v / 64) * 64; /* a sheet that repeats */
             u -= du; v -= dv;
             for (; k < e; k++) if (u > k->u0 && u < k->u1 && v > k->v0 && v < k->v1) break;
+            for (i = 0; i < n; i++) { const Bent *q = &b[index_of(number, wide, i)]; slope += (q->v * mesh->v / 512 - dv - v) * (q->y - (low[1] + high[1]) / 2); }
             for (i = 0; i < n; i++) {
                 Bent *q = &b[index_of(number, wide, i)]; f32 f = 0, side = 0, up = 0; s32 x, y;
                 if (k < e) {
@@ -101,6 +104,7 @@ static s32 bend(const Model *m, const Mesh *mesh, const u32 *l, const Picture *p
                     if (k->root & FROM_TOP) f += y0, parts++;
                     if (k->root & FROM_BOTTOM) f += 1 - y0, parts++;
                     if (parts == 2) f *= 0.5f;
+                    if (k->type == STIFF && k->root == FROM_TOP && slope > 0) f = 1 - f; /* a vine with its picture upside down still hangs from above */
                     if (k->type == CROWN) f = 1;
                     if (f < 0.05f) f = 0; else if (f > 1) f = 1;
                     if (k->type == TREE || k->type == LEAF) f *= f;
@@ -109,10 +113,10 @@ static s32 bend(const Model *m, const Mesh *mesh, const u32 *l, const Picture *p
                 x = side * STEP + 0.5f; y = up * STEP + 0.5f; if (x > 254) x = 254; if (y > 254) y = 254;
                 if (x < q->side) q->side = x;
                 if (y < q->up) q->up = y;
-                moves |= x | y;
             }
         }
     }
+    for (i = 0; i < corners; i++) moves += b[i].side != 0 || b[i].up != 0;
     return moves;
 }
 
@@ -126,11 +130,13 @@ static u16 *place(u16 *slots, const Bent *b, f32 x, f32 y, f32 z) {
 }
 
 /* a new area: finds its plants */
-static void take_over(const Model *m, const char *t, char *lists) {
+static void take_over(Taken *k, const Model *m, const char *t, char *lists) {
     const Mesh *mesh = (const Mesh *)((const char *)m + m->at[0]); const Group *group = (const Group *)((const char *)m + m->at[1]);
-    u16 *slots = (u16 *)TOP - SLOTS; Bent *b = FIRST, *e = b; Rest *r = (Rest *)slots; s32 i, j, pass, look; const Picture *seen[64];
+    u16 *slots = (u16 *)TOP - SLOTS; Bent *b = k == now ? FIRST : now[0].b + now[0].corners, *e = b; Rest *r = k == now ? MOVERS : now[0].rest + now[0].movers;
+    s32 i, j, pass, look, moves = 0, some; const Picture *seen[64];
 
-    now.list = 0; now.movers = now.left = 0;
+    k->list = 0; k->left = 0; k->b = b;
+    if (k == now) now[1].m = 0; /* its corners lay behind the old ones */
     for (i = 0; i < 64; i++) seen[i] = (const Picture *)1;
     for (i = 0; i < SLOTS; i++) slots[i] = 0;
     /* first the plants, then what stands still: a corner that touches it stays, so there are no gaps */
@@ -147,11 +153,13 @@ static void take_over(const Model *m, const char *t, char *lists) {
         if (seen[number] == (const Picture *)1) seen[number] = known(t, number);
         if (!seen[number] || !THEIRS(l)) continue;
         n = corners_of(own);
-        if ((char *)(e + n) + n * sizeof(Rest) > (char *)slots - (e - b) * sizeof(Rest) || e - b + n > SLOTS * 3 / 4) { now.left++; continue; }
-        if (!bend(m, &mesh[i], own, seen[number], e, n)) continue;
+        if ((char *)(e + n) > (char *)slots || e - b + n > SLOTS * 3 / 4) { k->left++; continue; }
+        if (!(some = bend(m, &mesh[i], own, seen[number], e, n))) continue;
+        if (r + moves + some > (Rest *)EXTRA_BASE) { k->left++; continue; }
+        moves += some;
         l[0] = 0x02000000 | (((u32)l + (l[2] & 0xFFFFFF)) & 0xFFFFFF); l[4] = l[4] | 0x80; /* the type, now with floats */
         l[1] = 0x10000000 | ((u32)e >> 8 & 0xFF0000); l[2] = 0x01000000 | ((u32)e & 0xFFFFFF); l[3] = l[4]; l[4] = l[5]; l[5] = 0;
-        if (!now.list) now.list = l;
+        if (!k->list) k->list = l;
         for (look = 0; look < n; look++) {
             u16 *s = place(slots, b, e[look].x, e[look].y, e[look].z);
             if (!*s) *s = e - b + look + 1;
@@ -159,18 +167,19 @@ static void take_over(const Model *m, const char *t, char *lists) {
         }
         e += n;
     }
+    k->rest = r;
     for (; b < e; b++) {
-        const Bent *q = &FIRST[*place(slots, FIRST, b->x, b->y, b->z) - 1]; f32 x = b->x * m->scale[0], z = b->z * m->scale[2];
+        const Bent *q = &k->b[*place(slots, k->b, b->x, b->y, b->z) - 1]; f32 x = b->x * m->scale[0], z = b->z * m->scale[2];
         if (!q->side && !q->up) continue;
-        r--; r->b = b; r->x = b->x; r->y = b->y; r->z = b->z; r->side = (f32)q->side / STEP; r->up = (f32)q->up / STEP;
+        r->b = b; r->x = b->x; r->y = b->y; r->z = b->z; r->side = (f32)q->side / STEP; r->up = (f32)q->up / STEP;
         /* the wind runs over the area: a corner's turn comes from its place, so corners that lie on each other stay together */
-        r->turn = (x + 0.6f * z) / 1500; r->own = (z - 0.4f * x) / 430;
+        r->turn = (x + 0.6f * z) / 1500; r->own = (z - 0.4f * x) / 430; r++;
     }
-    now.rest = r; now.movers = (Rest *)slots - r; now.corners = e - FIRST;
+    k->movers = r - k->rest; k->corners = e - k->b;
 }
 
-static void blow(const Model *m) {
-    f32 t = wind_time / 30.0f, x = 1 / m->scale[0], y = 1 / m->scale[1], z = 1 / m->scale[2]; const Rest *r = now.rest, *e = r + now.movers;
+static void blow(const Taken *k, const Model *m) {
+    f32 t = wind_time / 30.0f, x = 1 / m->scale[0], y = 1 / m->scale[1], z = 1 / m->scale[2]; const Rest *r = k->rest, *e = r + k->movers;
 
     for (; r < e; r++) {
         f32 gust = 0.65f + 0.35f * wave(t * 0.11f - r->turn * 0.5f); /* it comes and goes in 9 seconds */
@@ -180,22 +189,29 @@ static void blow(const Model *m) {
     }
 }
 
-static void h_stage(void *area);
-HOOK("BOOT.BIN", func_088C7914, h_stage);
-static void h_stage(void *area) {
-    const Model *m = area ? *(const Model **)((char *)area + 0x50) : 0; const char *t = area ? *(const char **)((char *)area + 0x70) : 0;
+/* one of the two models of the area is going to be drawn: k is its place in `now`, `at` where the area keeps it */
+static void windy(void *area, Taken *k, u32 at) {
+    const Model *m = area ? *(const Model **)((char *)area + at) : 0; const char *t = area ? *(const char **)((char *)area + 0x70) : 0; u32 a, look;
 
-    if (m && t && *(const u32 *)m->magic == 0x006F6D70 && *(const u32 *)t == 0x484D542E) {
-        u32 a = func_0890DFB8(), look = *(const u32 *)&m->radius + m->at[5] + *(const u32 *)(t + 16);
-        /* the game copies the lists and corners into the memory of the graphics chip and draws from there: a new copy is not ours yet */
-        if (now.m != m || now.size != m->size || now.look != look || (now.list && THEIRS(now.list))) {
-            take_over(m, t, *(char **)((char *)area + 0x54)); now.m = m; now.size = m->size; now.look = look; wind_ready = func_0890DFB8() - a; a += wind_ready; wind_last = a;
-        }
-        if (now.list && !wind_calm) { wind_time++; blow(m); }
-        wind_cost = func_0890DFB8() - a;
+    if (!m || !t || *(const u32 *)m->magic != 0x006F6D70 || *(const u32 *)t != 0x484D542E) return;
+    a = func_0890DFB8(); look = *(const u32 *)&m->radius + m->at[5] + *(const u32 *)(t + 16);
+    if (k == now) {
+        wind_cost = 0;
         if (a - wind_last > wind_tick) wind_tick = a - wind_last;
         wind_last = a;
+        if (!wind_calm) wind_time++;
     }
-    ORIG(func_088C7914)(area);
+    /* the game copies the lists and corners into the memory of the graphics chip and draws from there: a new copy is not ours yet */
+    if (k->m != m || k->size != m->size || k->look != look || (k->list && THEIRS(k->list))) {
+        take_over(k, m, t, *(char **)((char *)area + at + 4)); k->m = m; k->size = m->size; k->look = look;
+        look = func_0890DFB8(); wind_ready = k == now ? look - a : wind_ready + look - a; wind_last += look - a; a = look;
+    }
+    if (k->list && !wind_calm) blow(k, m);
+    wind_cost += func_0890DFB8() - a;
 }
+
+static void h_stage(void *area);
+HOOK("BOOT.BIN", func_088C7914, h_stage);
+/* the second one, too: func_088C7CDC draws it in some areas, in others their own modules do, as single trees */
+static void h_stage(void *area) { windy(area, &now[0], 0x50); windy(area, &now[1], 0x1D0); ORIG(func_088C7914)(area); }
 #endif
