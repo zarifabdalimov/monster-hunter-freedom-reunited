@@ -7,7 +7,7 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
 - Our work is on `main`, on top of upstream's commits; no merge commits on it:
   - work from another branch comes in rebased or as one squash commit (`git merge --squash`), never with a plain `git merge`.
   - update from upstream: `git fetch upstream && git rebase upstream/main`, build and test, then `git push --force-with-lease`.
-- The public name is **Freedom Reunited**, repository `freedom-reunited`. `README.md` is ours, not upstream's: if a rebase on upstream conflicts there, keep ours.
+- The public name is **Monster Hunter Freedom Reunited** (short: Freedom Reunited), repository `monster-hunter-freedom-reunited`. `README.md` is ours, not upstream's: if a rebase on upstream conflicts there, keep ours.
   A new feature for players gets a line in it.
 - `mod/`: our tools, container and `mod/README.md` (setup, commands, memory layout). Read it first.
 - `include/mod.h`, `mod_axe.h`, `mod_moves.h`: one switch per change, `#define MOD_<NAME> 0|1`. All at 0 must give the original game: `mod/build.sh original`

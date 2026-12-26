@@ -1,6 +1,6 @@
-# Freedom Reunited
+# Monster Hunter Freedom Reunited
 
-**A gameplay mod for Monster Hunter Freedom Unite (MHFU, PSP), played in the PPSSPP emulator.**
+**An unofficial gameplay mod for Monster Hunter Freedom Unite (MHFU, PSP), played in the PPSSPP emulator.**
 
 Freedom Unite is still one of the best Monster Hunter games, but parts of it have aged: you stand still to drink a potion, you run out of
 pickaxes in front of the ore, and your weapon has fewer moves than in the games that came after.
@@ -73,8 +73,8 @@ You need:
 Clone the repository with its submodules:
 
 ```sh
-git clone --recursive https://github.com/zarifabdalimov/freedom-reunited.git
-cd freedom-reunited
+git clone --recursive https://github.com/zarifabdalimov/monster-hunter-freedom-reunited.git
+cd monster-hunter-freedom-reunited
 ```
 
 Put the ISOs into this folder. For Portable 3rd, also run that game in PPSSPP and save its memory from `0x08800000` to `0x0A000000` as
