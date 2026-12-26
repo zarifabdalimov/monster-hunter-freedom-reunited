@@ -54,7 +54,7 @@ The buttons for all moves are in [`mod/README.md`](mod/README.md).
 
 ## Good to know
 
-- **PPSSPP only.** It is not made for a real PSP or Vita.
+- **Made for PPSSPP.** It has never been tried on a real PSP or Vita. It would need custom firmware there, and may crash or run slowly.
 - **European version only**: ULES01213, v1.01.
 - **Multiplayer is not supported** and has never been tried.
 - **Do not use DATA INSTALL** in the game's menu: the mod does not work with installed data.
