@@ -8,7 +8,7 @@
  * this an attack takes the hit of the one before as its own, starts again and never makes a blow. */
 #define HAS_HIT(p) (((u8 *)(p))[0x33D])
 
-typedef struct State { u32 latch; u8 roll, held; } State;
+typedef struct State { u32 latch; u8 roll, held, runs; } State;
 static State states[4];
 #define ST(p) (&states[(p)->unk1E6 & 3])
 
@@ -28,11 +28,11 @@ s32 combo_side(Hunter *p) {
 /* where the stick points and whether R is held, as bits of a key */
 static s32 held(Hunter *p) {
     return (combo_side(p) == 1 ? LEFT : 0) | (*(u32 *)&p->unk480 & 0x200 ? HOLD_R : 0)
-        | (p->unk49E >= 0x78 && (u8)stick_ahead(p, 0) == 1 ? AHEAD : 0);
+        | (p->unk49E >= 0x78 && (u8)stick_ahead(p, 0) == 1 ? AHEAD : 0) | (stick_used(p) > 0 ? TILT : 0);
 }
 
 static s32 fits(const Link *l, s32 k, s32 with, s32 mode) {
-    return l->key & k & (ANY | KEY_R | HELD_R | SELECT) && !(l->key & (LEFT | AHEAD | HOLD_R) & ~with) && (!l->mode || l->mode & mode);
+    return l->key & k & (ANY | KEY_R | HELD_R | SELECT) && !(l->key & (LEFT | AHEAD | HOLD_R | TILT) & ~with) && (!l->mode || l->mode & mode);
 }
 
 void combo_start(const Combo *c, Hunter *p, s32 n) {
@@ -60,12 +60,31 @@ static void blows(const Combo *c, Hunter *p, s32 id, s32 from, s32 starts) {
     }
 }
 
+/* RUNS: this game stops a new motion while it changes from the old one, P3 also has a change during which it runs. An attack starts later by
+ * the length of the change (unk334), so it is made here, a frame after the motion took that length. */
+static void run_on(const Combo *c, Hunter *p, const Act *a, s32 n) {
+    s32 i;
+    if (ST(p)->runs == 1) { ST(p)->runs = 2; *(s16 *)((char *)p + 0x334) = 0; blows(c, p, n, a->from, 1); }
+    if (!ST(p)->runs || p->unk80.unk10[0].unk2E == 0) { ST(p)->runs = 0; return; }
+    for (i = 0; i < 2; i++) p->unk80.unk10[i].unk0 += p->unk80.unk10[i].unk4;
+}
+
+s32 combo_runs(Hunter *p) { return ST(p)->runs; }
+
 static void main_motion(const Combo *c, Hunter *p, const Act *a, s32 n) {
     p->unk1D5 = 2;
     ST(p)->latch = ST(p)->roll = 0;
-    play_motion(p, a->main, a->blend2, a->from);
+    ST(p)->runs = a->blend2 >= RUNS;
+    play_motion(p, a->main, ST(p)->runs ? a->blend2 - RUNS : a->blend2, a->from);
     set_turn(p, 0);
-    blows(c, p, n, a->from, 1);
+    if (!ST(p)->runs) blows(c, p, n, a->from, 1);
+}
+
+static void before_motion(const Combo *c, Hunter *p, const Act *a, s32 n) {
+    p->unk1D5 = 1;
+    play_motion(p, a->before, a->blend, a->at);
+    set_turn(p, 0);
+    blows(c, p, n | EARLY, a->at, 1);
 }
 
 static s32 leave(const Combo *c, Hunter *p, const Exit *e, s32 mode) {
@@ -118,21 +137,26 @@ void combo_step(const Combo *c, Hunter *p) {
         p->unk410 |= 8;
         if (a->rest) p->unk468 = a->rest;
         set_move(p, 0, 1, 0);
-        ST(p)->held = 3;
+        ST(p)->held = 3; ST(p)->runs = 0;
         if (!a->before) { main_motion(c, p, a, n); return; }
-        p->unk1D5 = 1;
         ST(p)->latch = ST(p)->roll = 0;
-        play_motion(p, a->before, a->blend, a->at);
+        if (!a->first) { before_motion(c, p, a, n); return; }
+        p->unk1D5 = 3;
+        play_motion(p, a->first, a->blend1, 0);
         set_turn(p, 0);
-        blows(c, p, n | EARLY, 0, 1);
+        return;
+    case 3:
+        if (a->cut1 ? AT(p, a->cut1) : !PLAYING(p)) before_motion(c, p, a, n);
         return;
     case 1:
         if (a->cut ? AT(p, a->cut) : !PLAYING(p)) { p->unk1D7 = 0; HAS_HIT(p) = 0; main_motion(c, p, a, n); return; }
         if (bounces(c, p, n)) return;
-        blows(c, p, n | EARLY, 0, 0);
+        blows(c, p, n | EARLY, a->at, 0);
         return;
     }
+    run_on(c, p, a, n);
     if (n != c->bounce && bounces(c, p, n)) return;
+    if (a->next && (!PLAYING(p) || (a->when && AT(p, a->when)))) { ACTION(p, 1, c->base + a->next - 1, 6); return; }
     if (!PLAYING(p)) { if (!c->over || !c->over(p, n)) end_action(p, 0, 4, 0); return; }
     blows(c, p, n, a->from, 0);
     combo_follow(c, p, a->list);
@@ -154,6 +178,7 @@ s32 combo_sounds(const Combo *c, Hunter *p) {
         switch (s->kind) {
         case SOUND: sound_at(p, s->frame, s->id, 0); break;
         case SWING: if (PASSES(p, s->frame)) sound_at(p, s->frame, ANY_OF(c->swing[0], s->id >> 4, c->swing[1], s->id & 15), 0); break;
+        case MAYBE: if (PASSES(p, s->frame)) sound_at(p, s->frame, ANY_OF(c->maybe, s->id, c->maybe, 0), 0); break;
         case SLIDE: slide_at(p, s->frame, s->id); break;
         case STEP: step_at(p, s->frame, s->id); break;
         case SHOUT: shout_at(p, s->frame, s->id); break;

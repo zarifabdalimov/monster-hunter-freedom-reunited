@@ -160,10 +160,10 @@ class Popo:
     async def place(s,e,q): await s.g.wr(e+0x200,struct.pack('<3ff3f',*q,1,*q))
     async def still(s): # it turns within an attack, and blows then miss it: direction (+0x1F4) and place, in one write, or the buttons come late
         await s.g.wr(s.o+0x1F4,s.a+struct.pack('<3ff3f',*s.p,1,*s.p))
-    async def attack(s,*buttons,way=170,look=None,quick=()):
+    async def attack(s,*buttons,way=170,look=None,quick=(),side=math.pi/2):
         """the hunter stands before it and presses the buttons as in moves(); returns (motions, [(motion, damage)]). quick: motions whose blows come so fast
-        that giving the health back between them would hide some; all of them together may take 100"""
-        g,x,o,p=s.g,s.x,s.o,s.p; a=struct.unpack('<H',s.a[:2])[0]/65536*math.tau+math.pi/2; lost=[]
+        that giving the health back between them would hide some; all of them together may take 100. side: 0 at its head"""
+        g,x,o,p=s.g,s.x,s.o,s.p; a=struct.unpack('<H',s.a[:2])[0]/65536*math.tau+side; lost=[]
         q=(p[0]+math.sin(a)*way,p[1]+20,p[2]+math.cos(a)*way); h=int(math.atan2(p[0]-q[0],p[2]-q[2])/math.tau*65536)&0xFFFF; full=101
         for j,e in enumerate(s.all): await s.place(e,p if e==o else (p[0]+2500+400*j,p[1],p[2])) # they knock the hunter down
         await s.still()

@@ -132,4 +132,12 @@ extern Unk09C18FD0 *D_09C18FD0_game_task;
 extern void *D_08A62D8C;
 extern void *D_089CBBE4;
 
+/* the hunting horn */
+extern void func_09BB11B0_game_task(Hunter *, u8 song, u8); /* a song takes effect, and its name is shown */
+#define song_effect func_09BB11B0_game_task
+extern u8 D_09C0BC38_game_task[0x2F][4];                  /* the songs, the newest note first: 0 any or none, | 0x80 not this one */
+extern u8 D_089B7E18[][3];                                /* the three notes of a horn */
+extern void func_08883988(void *, s32, s32, s32, s32, s32, s32, s32, s32);
+#define menu_sound(n) func_08883988(D_08A62D8C, 0, n, 0, 0, 0, 0, 0, 0)
+
 #endif

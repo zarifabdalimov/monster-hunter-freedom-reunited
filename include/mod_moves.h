@@ -11,7 +11,8 @@
 #define MOD_HAMMER 1      /* all moves of Portable 3rd; a charge out of a combo, side blow, attacks after the charged ones */
 #define MOD_LANCE 1       /* sweep, counter thrust, guard advance and shield attack, steps out of the guard, the buttons of Portable 3rd */
 #define MOD_SWORD_SHIELD 1 /* all moves of Portable 3rd: shield bashes, side slashes, the new jump slash and what follows it */
+#define MOD_HORN 1        /* the hunting horn: all moves of Portable 3rd; attacks give the notes, R plays the song */
 
-#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD || MOD_DUAL_BLADES || MOD_GUNLANCE || MOD_HAMMER || MOD_LANCE || MOD_SWORD_SHIELD)
+#define MOD_ANY_MOVES (MOD_GREAT_SWORD || MOD_LONG_SWORD || MOD_DUAL_BLADES || MOD_GUNLANCE || MOD_HAMMER || MOD_LANCE || MOD_SWORD_SHIELD || MOD_HORN)
 
 #endif

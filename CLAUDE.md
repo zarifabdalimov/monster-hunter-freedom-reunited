@@ -312,6 +312,17 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
     to the monster's `+0x394`. A Popo has 0 percent. Bytes 21, 22: the late part of a swing is weaker.
   - Item with the sword in the hand: `use_tool(p, 2)`, `use_item(p, 0)`, then bit 0 of `+0x674`. A guarded blow of middle strength: `func_09A8D1C0`.
   - Tests: save state `quest` has a sword and shield and runs the unmodified code, too (`patch(g, False)`); `school` does not.
+- **Hunting horn done (`MOD_HORN`)**, P3 `we12`: actions 0x9E4F7D0, sounds by motion 0x9E4F3C4, steps from 0x9E4EC30, what follows from 0x9E4D944, attacks 0x9E4D494. Hunter
+  of P3: +0x18D action, +0x5F time of the song (75 ticks, effect at 45, R from then on), +0x5CA the song, +0x1422 count and +0x1424.. notes, the newest first.
+  Tests: `horn.py <port> 1-4`, `horn_sound.py` (`school`), `horn_hits.py <port> 1-3` (`popo`).
+  - FU: notes +0x1102 count, +0x1103.. (newest first; the staff draws them from there), cleared every frame unless `func_09BB0EE0` says otherwise; `+0x5F5` notes of the
+    horn, `D_089B7E18[n]`; songs `D_09C0BC38[47][4]` (| 0x80: not this note, no note of its own: it does not count for the length); `func_09BB11B0(p, song, 0)` the effect, a
+    second time stronger: level +0x5F7, time +0x6A0. `func_09BB0FC8` adds a note and plays the song at once, so ours does not call it. Actions of type 8: `func_09BAE378`.
+  - The stick to a side: P3 takes 45 degrees around it, `func_09A8B690` of FU 67.
+  - **P3 has two kinds of change between motions: FU stops the new one meanwhile, P3's other kind lets it run** (blend 16-20, 0.3 s of difference): `blend2 | RUNS` in combo.h.
+    An attack starts later by the length of the change (`+0x334`, `func_09B68318`), so with RUNS it is made one frame later with 0 there; else the swing passes without a hit.
+  - The lists of P3 name a roll out of the end of a song (1117), the running game does not allow it.
+- Tests: `@80` in `moves()` also fits the motion before; wait for the new one with `-@10` first. Restart the emulator after each `build.sh iso`: it has the old file table.
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,

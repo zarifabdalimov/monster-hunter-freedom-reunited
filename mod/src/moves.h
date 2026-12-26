@@ -42,7 +42,7 @@ typedef struct Weapon {
     s32 (*pushed)(Hunter *p, s32 strong);  /* a guarded blow pushes the hunter back; 1: done */
 } Weapon;
 enum { R_FIRST = 0xA0 };                   /* the rows of the game end at 0x6D, those of the axe before 0xA0 */
-extern const Weapon long_sword, great_sword, dual_blades, gunlance, hammer, lance, sword_shield;
+extern const Weapon long_sword, great_sword, dual_blades, gunlance, horn, hammer, lance, sword_shield;
 void pushed_as_before(Hunter *p, s32 strong); /* the push of the game */
 s32 is_type(Hunter *p, s32 type);          /* the weapon of the hunter; an axe is none of the old types */
 f32 sine_of(s32 angle);                       /* of an angle of 65536 */

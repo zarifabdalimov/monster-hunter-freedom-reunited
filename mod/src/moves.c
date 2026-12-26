@@ -24,6 +24,9 @@ static const Weapon *weapons[13] = {
 #if MOD_GUNLANCE
     [9] = &gunlance,
 #endif
+#if MOD_HORN
+    [8] = &horn,
+#endif
 };
 
 s32 is_type(Hunter *p, s32 type) { return p->unk1E9 == 0 && p->unk1E8 == type && !IS_AXE_MODEL(p->unk534); }

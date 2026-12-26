@@ -107,6 +107,11 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   stick back. Both buttons: the new jump slash; after it triangle or circle for a lunge, or R and square to use an item with the sword in
   the hand. Triangle in the guard or late in a side hop: the lunge at once.
   Tests: `mod/tests/sword_shield.py`, `sword_shield_hits.py`, `sword_shield_sound.py`.
+- `MOD_HORN` (on). All moves are those of Portable 3rd, and there is no recital mode any more: each attack puts a note on the staff. Triangle: the first
+  note of the horn (with the stick: smash), circle and SELECT (handle): the second, both buttons: the third (with the stick: pound). R: a swing, then the song
+  of the last notes. R again while the hunter plays: one more attack (with the stick to the left or right another one; two after a song of three or four
+  notes), and the song sounds once more, which makes it stronger. The songs and their list are those of this game.
+  Tests: `mod/tests/horn.py` (parts 1-4), `horn_hits.py` (1-3), `horn_sound.py`.
 
 ## Switch Axe of Portable 3rd
 
