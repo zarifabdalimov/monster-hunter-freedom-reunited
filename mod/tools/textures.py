@@ -2,26 +2,15 @@
 # requires-python = ">=3.10"
 # dependencies = ["pillow", "numpy"]
 # ///
-"""Larger pictures for the first screens of the game, as a texture pack of PPSSPP. The game is not changed, and no picture goes into git.
-    uv run mod/tools/textures.py take <folder>       pictures of any name, 480 x 272 enlarged: finds out which screen each is, writes build/textures/new/<screen>.png
+"""Larger pictures for the first screens of the game, made from its own: so they go into mod/assets/local, not into git. mod/build.sh iso packs them (assets.py).
+    uv run mod/tools/textures.py take <folder>       pictures of any name, 480 x 272 enlarged: finds out which screen each is, writes <screen>.png
     uv run mod/tools/textures.py draw                draws the sheets of letters anew, larger, from build/textures/original
-    uv run mod/tools/textures.py pack [profile ..]   build/textures/new becomes the pack build/textures/ULES01213, copied to these profiles in build/
-The originals (build/textures/original) come from PPSSPP: SaveNewTextures = True. The picture is the upper left 480 x 272 of a texture of 512 x 512, below it lies
-old memory, so `hashranges` limits the sum to the picture; without it the name of the texture is another one each time."""
-import pathlib, shutil, sys
+The originals (build/textures/original) come from PPSSPP: SaveNewTextures = True. The names are those of mod/assets/textures/list.txt."""
+import pathlib, sys
 import numpy as np
 from PIL import Image
-ROOT = pathlib.Path(__file__).resolve().parents[2]; T = ROOT / "build/textures"
-SCREENS = { # address, sum of the palette, sum of the picture
-    "language": "09143f605bcaa7cb4070a5e5", "title": "091df5c0870577100411de78", "capcom": "091bf390060d25f73ad0c95b", "dolby": "0922fe50b58f5a2d4afd328f",
-    "loading_jungle": "091ff7f089630225d936989c",   # behind the game menu and the choice of the character
-    "loading_pattern": "09133b301e940712bdc31b4e"}  # now loading: below the picture lies a strip of 24 rows with the letters of NOW LOADING, without it they are black boxes
-HEIGHT = {"loading_pattern": 296}                   # the others: 272
-
-SHEETS = { # letters, 256 x 256, the whole texture
-    "letters": "040cc000ecbb893608dddba8",          # the lines of the menus: white, only alpha
-    "highlight": "09133b303f5963b5731925ba",        # the chosen language
-    "heading": "0921fa20f3587722bfefd63a"}          # GAME MENU: pixel art
+ROOT = pathlib.Path(__file__).resolve().parents[2]; T = ROOT / "build/textures"; NEW = ROOT / "mod/assets/local/textures"
+SCREENS = "language", "title", "capcom", "dolby", "loading_jungle", "loading_pattern"
 
 def larger(a, k=8):
     """one channel, 0-1, k times larger and smooth"""
@@ -68,7 +57,8 @@ def pixel_art(a):
     f = a.astype(float); f[..., :3] *= f[..., 3:] / 255; f = f.reshape(4 * h, 2, 4 * w, 2, 4).mean((1, 3)); f[..., :3] = f[..., :3] * 255 / np.maximum(f[..., 3:], 1); return np.clip(f, 0, 255).round().astype(np.uint8)
 
 def draw():
-    sheet = lambda n: np.asarray(Image.open(T / f"original/{n}.png").convert("RGBA")); save = lambda n, a: Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8), "RGBA").save(T / f"new/{n}.png", optimize=True)
+    sheet = lambda n: np.asarray(Image.open(T / f"original/{n}.png").convert("RGBA")); save = lambda n, a: Image.fromarray(np.clip(a, 0, 255).round().astype(np.uint8), "RGBA").save(NEW / f"{n}.png", optimize=True)
+    NEW.mkdir(parents=True, exist_ok=True)
     a = letters(sheet("letters")[..., 3] / 255); save("letters", np.dstack([np.full_like(a, 255)] * 3 + [a * 255]))
     s = sheet("highlight") / 255; al = s[..., 3]; w = np.where(al > .5, s[..., 1:3].min(2), 0) # how white: the glow has no green, no blue
     red, known = np.where(w < .15, s[..., 0], 0) * al, np.where(w < .15, al, 0) # the glow under the letters comes from around them
@@ -81,30 +71,18 @@ def draw():
     print("letters, highlight, heading")
 
 def take(folder):
-    small = lambda p: np.asarray(p.convert("L").resize((60, 34)), float).ravel(); (T / "new").mkdir(parents=True, exist_ok=True)
+    small = lambda p: np.asarray(p.convert("L").resize((60, 34)), float).ravel(); NEW.mkdir(parents=True, exist_ok=True)
     first = {n: small(Image.open(T / f"original/{n}.png")) for n in SCREENS}; done = {}
     for f in sorted(p for p in pathlib.Path(folder).iterdir() if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")):
         p = Image.open(f).convert("RGB"); s = {n: np.corrcoef(small(p), a)[0, 1] for n, a in first.items()}; n = max(s, key=s.get)
         if s[n] < .95 or n in done: print(f"{f.name}: left out, {'a second ' + n if n in done else 'none of the screens'}"); continue
         if p.size != (1920, 1088): p = p.resize((1920, 1088), Image.LANCZOS)
         if n in ("capcom", "dolby"): a = np.array(p); a[a.max(2) < 12] = 0; p = Image.fromarray(a) # JPEG leaves noise on the black
-        done[n] = f; p.save(T / f"new/{n}.png", optimize=True); print(f"{f.name}: {n}, {s[n]:.3f}")
-
-def pack(profiles):
-    out = T / "ULES01213"; shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True); every = SCREENS | SHEETS; have = [n for n in every if (T / f"new/{n}.png").exists()]
-    for n in have: shutil.copy(T / f"new/{n}.png", out)
-    if "loading_pattern" in have:
-        strip = Image.fromarray(pixel_art(np.asarray(Image.open(T / "original/loading_letters.png").convert("RGBA"))), "RGBA"); p = Image.new("RGBA", (1920, 4 * HEIGHT["loading_pattern"]))
-        p.paste(Image.open(T / "new/loading_pattern.png"), (0, 0)); p.paste(strip, (0, 1088)); p.save(out / "loading_pattern.png", optimize=True)
-    (out / "textures.ini").write_text("[options]\nversion = 1\nhash = quick\n\n[hashranges]\n" + "".join(f"0x{SCREENS[n][:8]},512,512 = 480,{HEIGHT.get(n, 272)}\n" for n in have if n in SCREENS) + "\n[hashes]\n" + "".join(f"{every[n]} = {n}.png\n" for n in have))
-    for q in profiles:
-        to = ROOT / "build" / q / ".config/ppsspp/PSP"; ini = to / "SYSTEM/ppsspp.ini"
-        if not ini.exists(): raise SystemExit(f"no profile build/{q}")
-        shutil.copytree(out, to / "TEXTURES/ULES01213", dirs_exist_ok=True); on = "ReplaceTextures = True" in ini.read_text(); print(q, "has the pack" if on else "has the pack, but ReplaceTextures is off")
-    print(len(have), "pictures,", sum(p.stat().st_size for p in out.iterdir()) >> 10, "KB")
+        if n == "loading_pattern": # its texture goes on with the letters of NOW LOADING
+            strip = Image.fromarray(pixel_art(np.asarray(Image.open(T / "original/loading_letters.png").convert("RGBA"))), "RGBA"); q = Image.new("RGBA", (1920, 1184)); q.paste(p, (0, 0)); q.paste(strip, (0, 1088)); p = q
+        done[n] = f; p.save(NEW / f"{n}.png", optimize=True); print(f"{f.name}: {n}, {s[n]:.3f}")
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["take"]: take(sys.argv[2])
     elif sys.argv[1:2] == ["draw"]: draw()
-    elif sys.argv[1:2] == ["pack"]: pack(sys.argv[2:])
     else: raise SystemExit(__doc__)

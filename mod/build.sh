@@ -15,7 +15,7 @@ case "${1:-build}" in
       echo "0c84510f18d3236771d31865900b3cf99911541f1c2cda2895f9be287cabe191  tools/wibo.tmp" | sha256sum -c - &&
       chmod +x tools/wibo.tmp && mv tools/wibo.tmp tools/wibo' ;;
   build) shift || true; run ninja -j "${JOBS:-10}" "$@" ;;
-  iso) exec /opt/homebrew/bin/python3 mod/tools/build_mod.py ;;
+  iso) /opt/homebrew/bin/python3 mod/tools/build_mod.py && exec /opt/homebrew/bin/python3 mod/tools/assets.py ;; # the game, then our pictures as a texture pack
   original) exec /opt/homebrew/bin/python3 mod/tools/check_original.py ;; # all switches at 0: is it the original game?
   *) run "$@" ;;
 esac

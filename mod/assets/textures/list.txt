@@ -1,0 +1,12 @@
+# The textures of the game that a picture can replace. A picture is <name>.png, here or in ../local/textures (see ../README.md).
+# name            texture (address, palette, data)   part of it that is shown   what it is
+# With "of 512x512" only the part counts for the last number of the texture: below it lies old memory, another one each time.
+language          09143f605bcaa7cb4070a5e5   480x272 of 512x512   choice of the language
+title             091df5c0870577100411de78   480x272 of 512x512   title
+capcom            091bf390060d25f73ad0c95b   480x272 of 512x512   first logo
+dolby             0922fe50b58f5a2d4afd328f   480x272 of 512x512   second logo
+loading_jungle    091ff7f089630225d936989c   480x272 of 512x512   behind the game menu and the choice of the character
+loading_pattern   09133b301e940712bdc31b4e   480x296 of 512x512   now loading; the last 24 rows are the letters of NOW LOADING, without them they are black boxes
+letters           040cc000ecbb893608dddba8   256x256              the lines of the menus: white, only alpha, cells of 20 x 22
+highlight         09133b303f5963b5731925ba   256x256              the chosen language
+heading           0921fa20f3587722bfefd63a   256x256              GAME MENU and the buttons: pixel art

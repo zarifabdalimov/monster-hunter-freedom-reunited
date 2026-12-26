@@ -468,9 +468,11 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   7 Schrade, 8 battleground, 9, 10 arenas, 11 Snowy Mountains, 12 Town, 13-15 Tower, 16-21 the night of 2-6 and 11, 22 moat arena, 23 peak, 26-29 Old Jungle, Desert, Swamp, Volcano, 30, 31 Great Forest day, night.
 - Plants in triangles, the most in one area: farm 442, Snowy Mountains 4193, Forest and Hills 4604, Swamp 3612, Old Swamp 4916, Jungle 3381, Desert 3404, Great Forest 4345 (Pokke 633). Day and night share most pictures. Many groups have the corner type 0x91A (numbers of 8 bits), not 0x111A.
 
-## Sharper pictures: a texture pack of PPSSPP (`mod/tools/textures.py`, nothing in the game changes)
+## Sharper pictures: a texture pack of PPSSPP (nothing in the game changes; `mod/assets/README.md`)
 
-- `take <folder>` finds which screen each enlarged picture is, `draw` makes the sheets of letters anew, `pack <profile ..>` writes the pack into profiles in `build/`. Pictures stay in `build/textures`, never in git. PPSSPP reads the pack only when the game starts.
+- `mod/build.sh iso` packs `<name>.png` of two folders: `mod/assets/textures` (in git: only what we drew ourselves, and `list.txt`, the names, textures and shapes) and `mod/assets/local/textures`
+  (ignored by git, wins: all that comes from pictures of the game, also through an AI). `mod/tools/assets.py [profile ..]` alone does it, too; always into `ppsspp-test` and `ppsspp-axe`.
+- `mod/tools/textures.py` makes the local ones: `take <folder>` finds which screen each enlarged picture is, `draw` makes the sheets of letters anew. The game's own are in `build/textures/original`. PPSSPP reads the pack only when the game starts.
 - The first screens are 480 x 272 in the upper left of a texture of 512 x 512, below lies old memory: `hashranges` cuts it off, or the name changes each time; the replacement then is the picture alone, 1920 x 1088.
   **Trap: the loading screen has the letters of NOW LOADING in 24 rows below its picture** (range 480 x 296); without them they are black boxes.
 - To get new ones: `SaveNewTextures = True` in a profile, files in `PSP/TEXTURES/ULES01213/new`, named address, palette, data. Letters of menus: 040cc000.. (cells of 20 x 22), headings 0921fa20.., icons and frames 09156a60.. (not done).
