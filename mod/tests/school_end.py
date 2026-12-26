@@ -61,29 +61,32 @@ async def f(g):
             if kills>=5: break
         check(kills==5,f'{kills} Giaprey killed'); await g.ask('game.speed.set',percent=400); await S(20); await shot('reward'); await menu('down','down','cross','left','cross')
     elif what=='fail':
-        t=now(); faints=0
-        while now()-t<170 and faints<2: # each costs 50z, and there are 100z
+        async def health():
+            """of the hunter and his area; None while something loads"""
+            m=await hunter(g); r=await g.ask('memory.read',address=m+0x29A,size=0x4C) if m else {}; b=base64.b64decode(r.get('base64',''))
+            return (b[0],struct.unpack_from('<h',b,0x4A)[0]) if b else None
+        faints=0; over=False
+        while faints<4 and not over: # the game ends the quest, not this loop
             m=await g.me()
             if (await g.rd(m+0x29A,1))[0]!=99: await travel(g,m,99,await g.pos()); await S(2)
             O=[k for k in await monsters(g,m) if (await g.rd(k+0x1E8,1))[0]==GIAPREY]; await g.ask('game.speed.set',percent=250)
-            for n in range(60): # always before the beak of one of them, until it bites
+            for n in range(120): # always before the beak of one of them, until it bites
+                h=await health()
+                if not h or h[1]<=0: break # never write health into one who has fainted: he would faint twice
                 if O and n%12==0:
                     k=O[n//12%len(O)]; p=struct.unpack('<3f',await g.rd(k+0x200,12)); a=struct.unpack('<H',await g.rd(k+0x1F4,2))[0]/65536*math.tau; q=(p[0]+150*math.sin(a),p[1]+20,p[2]+150*math.cos(a))
-                    await g.wr(m+0x200,struct.pack('<3ff3f',*q,1,*q)); await g.wr(m+0x2E4,struct.pack('<h',1))
+                    await g.wr(m+0x200,struct.pack('<3ff3f',*q,1,*q)); h=await health()
+                    if h and h[1]>0: await g.wr(m+0x2E4,struct.pack('<h',1))
                 await S(.1)
-                if struct.unpack('<h',await g.rd(m+0x2E4,2))[0]<=0:
-                    faints+=1; print('      fainted',faints,flush=True); await S(.5); await shot(f'faint{faints}')
-                    if faints>1: await S(2); break
-                    up=0
-                    for _ in range(80): # the camp, healthy again: before that the same faint would count twice. While it loads there is no hunter
-                        m=await hunter(g); r=await g.ask('memory.read',address=m+0x29A,size=0x4C) if m else {}; b=base64.b64decode(r.get('base64',''))
-                        up=up+1 if b and b[0] not in (0,99) and struct.unpack_from('<h',b,0x4A)[0]>1 else 0
-                        if up==4: break
-                        await S(.25)
-                    else: raise SystemExit('FAIL no way back to the camp after the first faint')
-                    break
-            await g.ask('game.speed.set',percent=100)
-        check(faints==2,f'the hunter fainted {faints} times'); await S(2); await shot('failed')
+            else: raise SystemExit('FAIL nobody bites')
+            faints+=1; print('      fainted',faints,flush=True); await S(.5); await shot(f'faint{faints}'); up=0
+            for _ in range(60): # the camp, healthy again: before that the same faint would count twice
+                h=await health(); up=up+1 if h and h[0]!=99 and h[1]>1 else 0
+                if up==4: break
+                await S(.25)
+            else: over=True # he does not come back: the quest has ended
+        await g.ask('game.speed.set',percent=100)
+        check(faints==3,f'the quest is lost at faint {faints}'); await shot('failed')
     else:
         await menu('start','right',*['down']*4,'cross',s=.9); await shot('abandon'); await menu('left','cross',s=1); await S(3); await shot('gone')
     home=await back(); check(home,'back in the school'); await shot('school')

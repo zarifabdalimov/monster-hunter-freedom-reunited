@@ -185,7 +185,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Training school, "Weapon Usage", page 12 (`mod/src/school.c`, module `arcade_task`): quest 20019, the long sword's (20011) with other texts, weapon and lessons.
   The menu finds quests by number in one file (offsets at the start; a quest: +0x14 texts by language, +0x18 number, +0x30 what it lends). The quest itself is a file
   of its own, table `D_089A7CE8[7]`, row 0x089A7B40, with a checksum: ours is changed after loading (`func_08870AEC`). Test: `mod/tests/school.py <port> axe|sword` (`school`).
-- Its end: `mod/tests/school_end.py <port> clear|fail|giveup` (`school`). Giaprey are kind 0x23, areas 99, 94, 93, 92, 97; the quest is lost at the second faint. The save question comes after each: no.
+- Its end: `mod/tests/school_end.py <port> clear|fail|giveup` (`school`). Giaprey are kind 0x23, areas 99, 94, 93, 92, 97; the quest is lost at the third faint, as any other (its result page counts them). The save question comes after each: no.
 - **Finished quests**: a bit each at `*D_089CC438` + 0x4428, 512 of them, by the place of the number in the list `D_0899C0A8` (504, ends with 60000), only through `func_0884FDC4`. The 8 behind
   are free in every save: 504 ours is finished ("CLEAR!!", `func_09A69A78` of arcade_task), 505 its lesson was seen, 506-511 are still free.
 - **Lessons of the instructor**: by quest - 20000, tables up to 18: `D_089B12A0` what opens at the start, `D_089B152C` first flag and count, `D_089B1630` rows {title, pages}; read by `func_08896C10`, `C2C`, `C58`
