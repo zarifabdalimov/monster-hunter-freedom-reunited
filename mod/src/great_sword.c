@@ -25,14 +25,7 @@ static Row rows[ROWS] = {
 };
 
 typedef struct { f32 x, y, z, w; } __attribute__((aligned(16))) Vec;
-extern void *D_089CBBE4;
-extern void func_08812F90(void *, s32, void *);       /* shake the camera */
 extern void func_09C571D0(void *, s32, Vec *, s32);          /* dust where the blade hits the ground */
-extern s32 func_09BA31E8_game_task(void *, s32);             /* after a hit; 1: the blade sticks */
-extern s32 func_09A8AF58_game_task(void *);                  /* the hunter may start something */
-extern void func_09A8BB90_game_task(void *);
-extern u8 func_088D1BA8(void *);                             /* level of the charge */
-extern void func_09A67778_game_task(void *, s32, s32, s32);
 
 #define is_great_sword(p) is_type(p, 0)
 #define BYTE(p, at) ((u8 *)(p))[at]
@@ -47,38 +40,38 @@ extern void func_09A67778_game_task(void *, s32, s32, s32);
 static void begin(Hunter *p, s32 motion, s32 blend, s32 from, s32 row, s32 stamina) {
     p->unk1D5 = 1; p->unk1D6 = 0; p->unk1D7 = 0;
     p->unk614 |= 0x800;
-    func_09A6F4C0_game_task(p, 0, 1, 0);
-    func_088D5C74(p, motion, blend, from);
-    func_08865CEC(p, 0);
-    if (row) func_09B62E48_game_task(D_09C18FD0_game_task, p, row, 0);
+    set_move(p, 0, 1, 0);
+    play_motion(p, motion, blend, from);
+    set_turn(p, 0);
+    if (row) make_attack(D_09C18FD0_game_task, p, row, 0);
     p->unk468 = stamina;
 }
 
 /* the blow lands: 1 while the blade sticks; bounces as the game's own attacks do */
 static s32 lands(Hunter *p, s32 heavy) {
     if (p->unk1D5 == 2) {
-        if (!STUCK(p)) { p->unk1D5 = 3; func_09C5F6E0(p, 0x1C, 0, 0); }
+        if (!STUCK(p)) { p->unk1D5 = 3; blade_trail(p, 0x1C, 0, 0); }
         return 1;
     }
     if (!BYTE(p, 0x33D) || p->unk1D7) return 0;
     p->unk1D7 = 1;
-    func_08812F90(D_089CBBE4, 0, p);
-    if ((u8)func_09BA31E8_game_task(p, heavy) == 1) { p->unk1D5 = 2; func_08812F90(D_089CBBE4, heavy ? 1 : 2, p); }
+    shake_camera(D_089CBBE4, 0, p);
+    if ((u8)after_hit(p, heavy) == 1) { p->unk1D5 = 2; shake_camera(D_089CBBE4, heavy ? 1 : 2, p); }
     return 1;
 }
 
 static s32 may(Hunter *p, f32 from, f32 to) {
-    if (!AT(p, from) || AT(p, to) || !(u8)func_09A8AF58_game_task(p)) return 0;
-    func_09A8B000_game_task(p); /* roll */
+    if (!AT(p, from) || AT(p, to) || !(u8)may_act(p)) return 0;
+    roll_out(p); /* roll */
     WORD(p, 0x111C) &= ~0x800;
-    func_09A8BB90_game_task(p);
+    turn_with_stick(p);
     return p->unk298 == 1;
 }
 #define PRESSED(p) WORD(p, 0x1120)
 
 static void kick(Hunter *p) {
     if (p->unk1D5 == 0) { begin(p, M_KICK, 4, 0, R_KICK, 60); return; }
-    if (!PLAYING(p)) { func_09A677F8_game_task(p, 0, 4, 0); return; }
+    if (!PLAYING(p)) { end_action(p, 0, 4, 0); return; }
     if (may(p, 24, 48) && PRESSED(p) == ONLY_TRIANGLE) ACTION(p, 1, BLOW_KICK, 4);
 }
 
@@ -88,11 +81,11 @@ static void blow(Hunter *p, s32 kicked) {
         return;
     }
     if (p->unk1D5 == 9) { if (!PLAYING(p)) begin(p, M_BLOW, 0, 34, R_BLOW, 70); return; }
-    if (!PLAYING(p)) { func_09A677F8_game_task(p, 0, 4, 0); return; }
+    if (!PLAYING(p)) { end_action(p, 0, 4, 0); return; }
     if (lands(p, 0) || !may(p, 56, 80)) return;
     switch (PRESSED(p)) {
-    case BOTH: ACTION(p, 1, (u8)func_09A8B690_game_task(p, 0x200000) == 1 ? TO_WIDE_R : TO_WIDE, 4); break;
-    case ONLY_CIRCLE: ACTION(p, 1, (u8)func_09A8B690_game_task(p, 0x800000) == 1 ? TO_RISING_L : TO_RISING, 4); break;
+    case BOTH: ACTION(p, 1, (u8)stick_side(p, 0x200000) == 1 ? TO_WIDE_R : TO_WIDE, 4); break;
+    case ONLY_CIRCLE: ACTION(p, 1, (u8)stick_side(p, 0x800000) == 1 ? TO_RISING_L : TO_RISING, 4); break;
     case ONLY_TRIANGLE: ACTION(p, 1, BYTE(p, 0x49E) ? STRONG : AGAIN, 4); break;
     }
 }
@@ -101,7 +94,7 @@ static void blow(Hunter *p, s32 kicked) {
 static void charge(Hunter *p) {
     p->unk410 |= 8;
     TIME(p) = 0; LEVEL(p) = 0; BYTE(p, 0x1149) = 0;
-    p->unk414 = (u8)func_088D6A1C(p, 0xD7) == 1 ? 72 : (u8)func_088D6A1C(p, 0xD8) == 1 ? 108 : 90;
+    p->unk414 = (u8)has_skill(p, 0xD7) == 1 ? 72 : (u8)has_skill(p, 0xD8) == 1 ? 108 : 90;
 }
 
 static void strong(Hunter *p) {
@@ -110,14 +103,14 @@ static void strong(Hunter *p) {
     if (p->unk1E6 != D_089CC438->unk28) return; /* a guest: the other PSP says when */
     if (AT(p, 34)) {
         if (WORD(p, 0x1124) != ONLY_TRIANGLE) p->unk1D6 = 1; /* let go */
-        if (!p->unk1D7) { p->unk1D7 = 1; func_09CB1C58(p, 8, 1.0f); BYTE(p, 0x1149) = 1; }
+        if (!p->unk1D7) { p->unk1D7 = 1; spirit_glow(p, 8, 1.0f); BYTE(p, 0x1149) = 1; }
         if (p->unk1D6 == 0) { SPEED(p) = 0.5f; TIME(p)++; if (--p->unk414 <= 0) p->unk1D6 = 1; }
         else SPEED(p) = 1.0f;
     }
     if (AT(p, 66) && p->unk1D6 == 1) {
-        LEVEL(p) = func_088D1BA8(p);
+        LEVEL(p) = charge_level(p);
         SPEED(p) = 1.0f;
-        func_09A67778_game_task(p, 1, STRONG_SLASH, 4);
+        start_action(p, 1, STRONG_SLASH, 4);
     }
 }
 
@@ -126,16 +119,16 @@ static void strong_slash(Hunter *p) {
         s32 n = LEVEL(p) > 3 ? 3 : LEVEL(p);
         begin(p, M_SLASH, 4, 0, R_STRONG + n, 70);
         BYTE(p, 0x10F0) = 100 + 10 * n;
-        if (n == 3) func_09CB1C58(p, 4, 1.0f);
+        if (n == 3) spirit_glow(p, 4, 1.0f);
         return;
     }
-    if (!PLAYING(p)) { func_09A677F8_game_task(p, 0, 4, 0); return; }
+    if (!PLAYING(p)) { end_action(p, 0, 4, 0); return; }
     if (lands(p, 1)) { TIME(p) = 0; LEVEL(p) = 0; return; }
     if (!p->unk1D7 && PASSES(p, 52)) { /* into the ground */
         f32 *at = (f32 *)&p->unk200; Vec v;
         v.x = at[0] + 150 * sine_of(p->unk1F4); v.y = at[1] + 15; v.z = at[2] + 150 * sine_of(p->unk1F4 + 0x4000); v.w = 1;
-        if (LEVEL(p) == 3) func_09CB1C58(p, 0xA, 1.0f); else func_09C571D0(p, 0, &v, 1);
-        func_08812F90(D_089CBBE4, 0, p);
+        if (LEVEL(p) == 3) spirit_glow(p, 0xA, 1.0f); else blade_dust(p, 0, &v, 1);
+        shake_camera(D_089CBBE4, 0, p);
     }
     if (AT(p, 80)) { TIME(p) = 0; LEVEL(p) = 0; may(p, 80, 130); }
 }
@@ -177,8 +170,8 @@ extern void func_09BA2D68_game_task(Hunter *, s32);
 static void h_follow(Hunter *p, s32 from);
 HOOK("game_task", func_09BA2D68_game_task, h_follow);
 static void h_follow(Hunter *p, s32 from) {
-    if ((from == 3 || from == 4) && is_great_sword(p) && PRESSED(p) == ONLY_TRIANGLE && (u8)func_09A8AF58_game_task(p)) {
-        func_09A8BB90_game_task(p);
+    if ((from == 3 || from == 4) && is_great_sword(p) && PRESSED(p) == ONLY_TRIANGLE && (u8)may_act(p)) {
+        turn_with_stick(p);
         ACTION(p, 1, BLOW, 4);
         return;
     }
@@ -215,51 +208,51 @@ static void h_glow(Glow *o) {
 static s32 sounds(Hunter *p) {
     switch (p->unk324) {
     case M_KICK:
-        func_09C55950(p, 12, ANY_OF(0x23, 3, 0x24, 1), 0);
-        func_09C55950(p, 52, 1, 0);
-        func_09C55E48(p, 48, 0);
-        func_09C55F28(p, 20, 3);
+        sound_at(p, 12, ANY_OF(0x23, 3, 0x24, 1), 0);
+        sound_at(p, 52, 1, 0);
+        slide_at(p, 48, 0);
+        step_at(p, 20, 3);
         return 1;
     case M_BLOW:
-        func_09C55950(p, 36, ANY_OF(0x23, 3, 0x24, 3), 0);
-        func_09C55950(p, 8, 1, 0);
-        func_09C55950(p, 20, 5, 0);
-        func_09C55950(p, 96, 1, 0);
+        sound_at(p, 36, ANY_OF(0x23, 3, 0x24, 3), 0);
+        sound_at(p, 8, 1, 0);
+        sound_at(p, 20, 5, 0);
+        sound_at(p, 96, 1, 0);
         return 1;
     case M_BLOW_KICK:
-        func_09C55950(p, 4, 1, 0);
-        func_09C55E48(p, 8, 0);
+        sound_at(p, 4, 1, 0);
+        slide_at(p, 8, 0);
         return 1;
     case M_STRONG:
-        func_09C55950(p, 4, 4, 0);
-        func_09C55950(p, 20, 2, 0);
-        func_09C55E48(p, 28, 0);
-        func_09C55F28(p, 34, 3);
+        sound_at(p, 4, 4, 0);
+        sound_at(p, 20, 2, 0);
+        slide_at(p, 28, 0);
+        step_at(p, 34, 3);
         return 1;
     case M_SLASH:
-        func_09C55950(p, 42, ANY_OF(0x25, 3, 0x24, 2), 0);
-        func_09C55950(p, 22, 5, 0);
-        func_09C55950(p, 48, 7, 0);
-        func_09C55950(p, 160, 1, 0);
-        func_09C55E48(p, 176, 1);
-        func_09C55F28(p, 82, 3);
+        sound_at(p, 42, ANY_OF(0x25, 3, 0x24, 2), 0);
+        sound_at(p, 22, 5, 0);
+        sound_at(p, 48, 7, 0);
+        sound_at(p, 160, 1, 0);
+        slide_at(p, 176, 1);
+        step_at(p, 82, 3);
         return 1;
     case M_WIDE:
     case M_WIDE_R:
-        func_09C55950(p, 8, 4, 0);
-        func_09C55950(p, 48, 5, 0);
-        func_09C55E48(p, 44, 2);
+        sound_at(p, 8, 4, 0);
+        sound_at(p, 48, 5, 0);
+        slide_at(p, 44, 2);
         return 1;
     case M_RISING:
     case M_RISING_L:
-        func_09C55950(p, 30, 5, 0);
-        func_09C55E48(p, 24, 0);
-        func_09C55F28(p, 26, 3);
+        sound_at(p, 30, 5, 0);
+        slide_at(p, 24, 0);
+        step_at(p, 26, 3);
         return 1;
     case M_AGAIN:
-        func_09C55950(p, 8, 4, 0);
-        func_09C55E48(p, 16, 2);
-        func_09C55F28(p, 16, 3);
+        sound_at(p, 8, 4, 0);
+        slide_at(p, 16, 2);
+        step_at(p, 16, 3);
         return 1;
     }
     return 0;

@@ -13,31 +13,10 @@
 #include "unk_ui.h"
 #include "moves.h"
 
-extern Unk089CC438 *D_089CC438;
 extern Unk09A4F0C4 *D_09A4F0C4;
 extern Unk09A4F0D0 *D_09A4F0D0;
-extern Unk09C18FD0 *D_09C18FD0_game_task;
-extern void *D_08A62D8C;
 extern UnkObj_A *func_088DCEBC(Unk09A4F0C4 *, s32);
-extern void func_088D5C74(void *, s32, s32, s32);         /* start a motion: id, blend, frame */
-extern u8 func_08864408(f32, void *, s32);                /* the motion is at this frame or later */
-extern u8 func_08864348(f32, void *, s32);                /* the motion passes this frame now */
-extern void func_09A677F8_game_task(void *, s32, s32, s32);
-extern void func_09A6F4C0_game_task(void *, s32, s16, s16);
-extern void func_08865CEC(void *, s16);
-extern void func_09B62E48_game_task(void *, void *, s32, s32); /* an attack: row of the table, see func_09B674C0 */
-extern void func_09C5F6E0(void *, s32, s32, s32);         /* the trail of the blade */
-extern s32 func_09A8B000_game_task(void *);               /* roll out of an attack */
-extern void func_09A8BB90_game_task(void *);
-extern s32 func_09A8AF58_game_task(void *);
-extern s32 func_09BAD868_game_task(void *);               /* buttons: 1 triangle, 10 circle, 3 both, 4 R */
-extern s32 func_09BAE130_game_task(void *);               /* the blade bounces off */
-extern void func_09BADFF8_game_task(void *, s32, s32, s32, s32); /* start an action, turning with the stick */
 extern void func_09C56560(void *);
-extern void func_09C55950(void *, s32, s32, s32);         /* a sound at a frame of the motion */
-extern void func_09C55F28(void *, s32, s32);              /* a step at a frame of the motion */
-extern void func_09A6A1D0_game_task(void *, s32);         /* change the stamina */
-extern s32 func_0888553C(void *, s32, s32, s32, s32);
 
 extern void func_09A8ADB8_game_task(UnkObj_A *);
 extern void func_09AA8750_game_task(Hunter *, s32);
@@ -187,14 +166,14 @@ static void stance(Hunter *p, s32 sword) {
 }
 
 static void start(Hunter *p, s32 n) {
-    func_09A8BB90_game_task(p);
-    func_09BADFF8_game_task(p, 1, n, 4, 1);
+    turn_with_stick(p);
+    start_turning(p, 1, n, 4, 1);
 }
 
 /* The button pressed now, as func_09BAD868 says it, in our bits. The game loses those of the short stop when a blow lands: a
  * button that is down now and was not in the last frame of the move counts, too. */
 static s32 button(Hunter *p) {
-    s32 k = func_09BAD868_game_task(p) & 0xFF, held = *(u32 *)&p->unk480 >> 12 & 3, fresh = held & ~AXE(p)->held;
+    s32 k = buttons_pressed(p) & 0xFF, held = *(u32 *)&p->unk480 >> 12 & 3, fresh = held & ~AXE(p)->held;
 
     AXE(p)->held = held;
     if (k == 0 && fresh != 0) k = held == 3 ? 3 : fresh == 1 ? 1 : 10;
@@ -231,13 +210,13 @@ static s32 pick(Hunter *p, s32 list, s32 k, f32 f) {
 
 static void fill(Hunter *p, s32 n) { n += GAUGE(p); GAUGE(p) = n < 0 ? 0 : n > 100 ? 100 : n; }
 
-static void hit(Hunter *p, s32 row) { func_09B62E48_game_task(D_09C18FD0_game_task, p, FIRST + row, 0); }
+static void hit(Hunter *p, s32 row) { make_attack(D_09C18FD0_game_task, p, FIRST + row, 0); }
 
 static void begin(Hunter *p, const Move *m, s32 n) {
     s32 i, motion = n == BOUNCE && AXE(p)->sword ? 0x2D : m->motion;
 
-    if (n != SHAKE || p->unk324 != ID(0x17)) func_088D5C74(p, ID(motion), m->blend2, m->from);
-    func_08865CEC(p, 0);
+    if (n != SHAKE || p->unk324 != ID(0x17)) play_motion(p, ID(motion), m->blend2, m->from);
+    set_turn(p, 0);
     p->unk1D5 = 2;
     for (i = 0; i < 2; i++) if (m->hit[i] != NO) hit(p, m->hit[i]);
 }
@@ -273,7 +252,7 @@ static void action(Hunter *p) {
     State *st = ST(p);
     const Move *m = &moves[n];
 
-    if (n >= ACTIONS) { func_09A677F8_game_task(p, 0, 4, 0); return; }
+    if (n >= ACTIONS) { end_action(p, 0, 4, 0); return; }
     switch (p->unk1D5) {
     case 0:
         /* nobody presses two buttons in the same frame: a move of one button waits three frames for the other one */
@@ -288,7 +267,7 @@ static void action(Hunter *p) {
         p->unk614 |= 0x800;
         p->unk410 |= 8;
         p->unk468 = 0x28;
-        func_09A6F4C0_game_task(p, 0, 1, 0);
+        set_move(p, 0, 1, 0);
         if (n != SHAKE) st->loops = 0;
         st->list = n == BOUNCE && AXE(p)->sword ? L_BOUNCE_SWORD : m->list;
         st->latch[0] = st->latch[1] = st->roll = st->presses = st->rest = st->chop = 0;
@@ -299,19 +278,19 @@ static void action(Hunter *p) {
         if (n == TO_AXE || n >= BLAST) st->fill = 150;
         if (m->before == 0) { begin(p, m, n); return; }
         p->unk1D5 = 1;
-        func_088D5C74(p, ID(m->before), m->blend, m->start);
-        func_08865CEC(p, 0);
+        play_motion(p, ID(m->before), m->blend, m->start);
+        set_turn(p, 0);
         return;
     case 1:
         if (n == DOUBLE_STEP || n == RISING_STEP) step(p);
         if (!PLAYING(p)) begin(p, m, n);
         return;
     }
-    if (!(n >= STAB && n <= BLAST_NOW) && n != BOUNCE && func_09BAE130_game_task(p) == 1) return;
+    if (!(n >= STAB && n <= BLAST_NOW) && n != BOUNCE && bounce_off(p) == 1) return;
     if (n == STEP_CUT) step(p);
     for (i = 0; i < 2; i++) if (m->hit[i] != NO && n != SHAKE && n < BLAST) {
         s32 f = rows[m->hit[i]].from - 8;
-        if (PASSES(p, f < m->from ? m->from + 2 : f)) func_09C5F6E0(p, m->motion == 0x02 ? 0x11 : 9, 5, 0);
+        if (PASSES(p, f < m->from ? m->from + 2 : f)) blade_trail(p, m->motion == 0x02 ? 0x11 : 9, 5, 0);
     }
 
     switch (n) {
@@ -327,9 +306,9 @@ static void action(Hunter *p) {
         count(st, k == CIR);
         if (n == WILD_ON && k & (TRI | BOTH)) st->chop = 1; /* kept until the next swing */
         if (st->chop && PASSES(p, 40)) { start(p, WILD_CHOP2); return; }
-        if (PASSES(p, 26) || PASSES(p, 64)) func_09C5F6E0(p, 9, 5, 0);
+        if (PASSES(p, 26) || PASSES(p, 64)) blade_trail(p, 9, 5, 0);
         if (PASSES(p, 34) || PASSES(p, 72)) hit(p, H_WILD);
-        if (PASSES(p, 56) || PASSES(p, 88)) func_09A6A1D0_game_task(p, -50);
+        if (PASSES(p, 56) || PASSES(p, 88)) add_stamina(p, -50);
         if (FRAME(p) < 80) st->loops = 1; /* it started at 90, which does not count */
         if (n == WILD ? AT(p, 90) : PASSES(p, 90) && st->loops) {
             if (st->presses < 5 || p->unk55A <= 0) { ACTION(p, 1, WILD_END, 4); return; }
@@ -340,7 +319,7 @@ static void action(Hunter *p) {
         break;
     }
     if (n != WILD_ON && !PLAYING(p)) { /* a motion that goes round is "over" for a frame, too */
-        func_09A677F8_game_task(p, 0, 4, 0);
+        end_action(p, 0, 4, 0);
         return;
     }
     if ((next = pick(p, st->list, k, FRAME(p))) != NO) { start(p, next); return; }
@@ -348,7 +327,7 @@ static void action(Hunter *p) {
         if (p->unk484 & 0x4000 && AT(p, i - (i > 100 ? 20 : 10))) st->roll = 1;
         if (AT(p, i)) {
             if (st->roll) p->unk484 |= 0x4000;
-            if (func_09A8B000_game_task(p) == 0) st->roll = 0;
+            if (roll_out(p) == 0) st->roll = 0;
         }
     }
 }
@@ -357,8 +336,8 @@ static void action(Hunter *p) {
 static void drawn(Hunter *p, s32 a) {
     s32 n, i, k;
 
-    if (func_09A8AF58_game_task(p) == 0) return;
-    k = func_09BAD868_game_task(p) & 0xFF;
+    if (may_act(p) == 0) return;
+    k = buttons_pressed(p) & 0xFF;
     if (k == 0) {
         if ((p->unk484 & 0x4000) && p->unk55A >= 75) ACTION(p, 0, 0x1C, 4);
         return;
@@ -593,9 +572,9 @@ static void sounds(Hunter *p) {
     func_09C56560(p);
     for (i = 0; i < sizeof schedule / sizeof *schedule; i++) if (schedule[i].slot == slot) {
         const Sound *s = &schedule[i];
-        if (s->id == VOICE) func_09C55950(p, s->frame, func_0888553C(D_08A62D8C, 0x23, 4, 0x24, 2), 0);
-        else if (s->id == STEP) func_09C55F28(p, s->frame, 0);
-        else func_09C55950(p, s->frame, s->id + P3_SOUND, 1);
+        if (s->id == VOICE) sound_at(p, s->frame, one_of(D_08A62D8C, 0x23, 4, 0x24, 2), 0);
+        else if (s->id == STEP) step_at(p, s->frame, 0);
+        else sound_at(p, s->frame, s->id + P3_SOUND, 1);
     }
 }
 
@@ -706,7 +685,7 @@ HOOK("game_task", func_09BADF28_game_task, h_draw_attack);
 static void h_draw_attack(Hunter *p) {
     if (!IS_AXE_MODEL(p->unk534)) { ORIG(func_09BADF28_game_task)(p); return; }
     p->unk111C |= 0x800;
-    func_09A8BB90_game_task(p);
+    turn_with_stick(p);
     ACTION(p, 1, DRAW, 4);
 }
 
@@ -714,7 +693,7 @@ static void h_draw_special(Hunter *p);
 HOOK("game_task", func_09BADF78_game_task, h_draw_special);
 static void h_draw_special(Hunter *p) {
     if (!IS_AXE_MODEL(p->unk534)) { ORIG(func_09BADF78_game_task)(p); return; }
-    func_09A8BB90_game_task(p);
+    turn_with_stick(p);
     ACTION(p, 1, GAUGE(p) < NEEDED ? RELOAD : DRAW_CUT, 4);
 }
 

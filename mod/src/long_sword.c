@@ -65,10 +65,10 @@ static s32 h_follow(Hunter *p, s32 from, s32 kind, s32 probe) {
     if (is_long_sword(p)) {
         if ((probe & 0xFF) == 0) {
             s32 n = kind == K_LEFT ? FADE_LEFT : kind == K_RIGHT ? FADE_RIGHT : kind == K_ROUND ? ROUND : 0;
-            if (n) { func_09BADFF8_game_task(p, 1, n, 4, n == ROUND); return NONE; }
+            if (n) { start_turning(p, 1, n, 4, n == ROUND); return NONE; }
         } else if (kind == 3 && from != 3) {
-            if ((u8)func_09A8B690_game_task(p, 0x800000) == 1) return K_LEFT;
-            if ((u8)func_09A8B690_game_task(p, 0x200000) == 1) return K_RIGHT;
+            if ((u8)stick_side(p, 0x800000) == 1) return K_LEFT;
+            if ((u8)stick_side(p, 0x200000) == 1) return K_RIGHT;
         } else if (kind == 4 && from == THIRD_SPIRIT) return p->unk1140 >= COST ? K_ROUND : NONE;
     }
     return ORIG(func_09BAD8E8_game_task)(p, from, kind, probe);
@@ -80,10 +80,10 @@ static void begin(Hunter *p, s32 motion, s32 row, s32 stamina) {
     p->unk1D6 = 0;
     p->unk1D7 = NONE;
     p->unk414 = 0;
-    func_09A6F4C0_game_task(p, 0, 1, 0);
-    func_088D5C74(p, motion, 4, 0);
-    func_08865CEC(p, 0);
-    func_09B62E48_game_task(D_09C18FD0_game_task, p, row, 0);
+    set_move(p, 0, 1, 0);
+    play_motion(p, motion, 4, 0);
+    set_turn(p, 0);
+    make_attack(D_09C18FD0_game_task, p, row, 0);
     p->unk468 = stamina;
 }
 
@@ -91,28 +91,28 @@ static void round_slash(Hunter *p) {
     if (p->unk1D5 == 0) {
         begin(p, M_ROUND, R_ROUND, 60);
         LEVEL(p)->raised = 0;
-        func_09BAE1F8_game_task(p, -COST);
-        func_09CB1C58(p, 0, 1.0f);
+        add_gauge(p, -COST);
+        spirit_glow(p, 0, 1.0f);
         return;
     }
-    if (!PLAYING(p)) { func_09A677F8_game_task(p, 0, 4, 0); return; }
-    if (PASSES(p, 24)) func_09C5F6E0(p, 8, 6, 0);
+    if (!PLAYING(p)) { end_action(p, 0, 4, 0); return; }
+    if (PASSES(p, 24)) blade_trail(p, 8, 6, 0);
     if (AT(p, 128)) p->unk410 &= ~8; /* the sword is in its sheath */
 }
 
 static void fade(Hunter *p, s32 side) { /* 1 left, -1 right */
     if (p->unk1D5 == 0) { begin(p, side > 0 ? M_LEFT : M_RIGHT, R_FADE, 60); return; }
-    if (!PLAYING(p)) { func_09A677F8_game_task(p, 0, 4, 0); return; }
-    if ((u8)func_09BAE130_game_task(p) == 1) return;
-    if (PASSES(p, 24)) func_09C5F6E0(p, 0x11, 5, 0);
+    if (!PLAYING(p)) { end_action(p, 0, 4, 0); return; }
+    if ((u8)bounce_off(p) == 1) return;
+    if (PASSES(p, 24)) blade_trail(p, 0x11, 5, 0);
     if (AT(p, 38) && !AT(p, 70)) { /* further to the side than the motion, still looking at the same place */
         s32 a = p->unk320 = p->unk1F4 = (u16)(p->unk1F4 - 364 * side);
         ((f32 *)&p->unk200)[0] += 10 * side * sine_of(a + 0x4000);
         ((f32 *)&p->unk200)[2] -= 10 * side * sine_of(a);
     }
     if (p->unk1D7 == NONE && AT(p, 70) && !AT(p, 94) && *(u32 *)&p->unk484 & 0x2000) p->unk1D7 = THRUST;
-    if (AT(p, 80) && p->unk1D7 == THRUST) { func_09BADFF8_game_task(p, 1, THRUST, 4, 1); return; }
-    if (AT(p, 80)) func_09A8B000_game_task(p);
+    if (AT(p, 80) && p->unk1D7 == THRUST) { start_turning(p, 1, THRUST, 4, 1); return; }
+    if (AT(p, 80)) roll_out(p);
 }
 
 extern void func_09BAAEF8_game_task(Hunter *);
@@ -131,27 +131,27 @@ static void h_action(Hunter *p) {
 static s32 sounds(Hunter *p) {
     switch (p->unk324) {
     case M_ROUND:
-        func_09C55950(p, 28, ANY_OF(0x25, 4, 0x25, 4), 0);
-        func_09C55950(p, 8, 4, 0);
-        func_09C55950(p, 32, 2, 0);
-        func_09C55950(p, 60, 6, 0);
-        func_09C55950(p, 84, 8, 0);
-        func_09C55950(p, 126, 3, 0);
-        func_09C55E48(p, 10, 3);
-        func_09C55E48(p, 32, 3);
-        func_09C55E48(p, 78, 3);
-        func_09C55E48(p, 132, 3);
-        func_09C55F28(p, 10, 0);
+        sound_at(p, 28, ANY_OF(0x25, 4, 0x25, 4), 0);
+        sound_at(p, 8, 4, 0);
+        sound_at(p, 32, 2, 0);
+        sound_at(p, 60, 6, 0);
+        sound_at(p, 84, 8, 0);
+        sound_at(p, 126, 3, 0);
+        slide_at(p, 10, 3);
+        slide_at(p, 32, 3);
+        slide_at(p, 78, 3);
+        slide_at(p, 132, 3);
+        step_at(p, 10, 0);
         return 1;
     case M_LEFT:
     case M_RIGHT:
-        func_09C55950(p, 26, ANY_OF(0x23, 2, 0x24, 2), 0);
-        func_09C55950(p, 4, 8, 0);
-        func_09C55950(p, 8, 4, 0);
-        func_09C55E48(p, 18, 0);
-        func_09C55E48(p, 64, 2);
-        func_09C55E48(p, 72, 2);
-        func_09C55F28(p, 70, 0);
+        sound_at(p, 26, ANY_OF(0x23, 2, 0x24, 2), 0);
+        sound_at(p, 4, 8, 0);
+        sound_at(p, 8, 4, 0);
+        slide_at(p, 18, 0);
+        slide_at(p, 64, 2);
+        slide_at(p, 72, 2);
+        step_at(p, 70, 0);
         return 1;
     }
     return 0;
@@ -168,8 +168,8 @@ static void gauge(Unk089CBBEC *ui, Hunter *p) {
     Level *l = LEVEL(p); s32 w;
     if (ui->unk1194 & 0x10 || l->level == 0 || l->level > 3) return;
     w = 1 + l->left * 95 / lasts[l->level];
-    func_0882D6F0(ui, 0x42, 0x2D, w, 1, color[l->level][0], color[l->level][1], color[l->level][2]);
-    func_0882D6F0(ui, 0x42, 0x30, w, 1, color[l->level][0], color[l->level][1], color[l->level][2]);
+    fill_rect(ui, 0x42, 0x2D, w, 1, color[l->level][0], color[l->level][1], color[l->level][2]);
+    fill_rect(ui, 0x42, 0x30, w, 1, color[l->level][0], color[l->level][1], color[l->level][2]);
 }
 
 const Weapon long_sword = { { rows, 0 }, ROWS, tick, sounds, hand, gauge, 0, 0, fill, reset };

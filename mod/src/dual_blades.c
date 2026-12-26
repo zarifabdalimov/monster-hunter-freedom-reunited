@@ -163,15 +163,6 @@ static const Noise noises[] = {
     { 0x34, 24, STEP, 0 }, { 0x35, 4, SLIDE, 4 }, { 0x35, 16, SLIDE, 3 }, { 0x35, 24, SLIDE, 0 }, { 0x35, 8, STEP, 3 },
 };
 
-extern void func_08812F90(void *, s32, void *);        /* shake the camera */
-extern void *D_089CBBE4;
-extern void func_09C6B460(void *, s32);
-extern void func_09C557E8(void *);                     /* the sound of a roll */
-extern void func_09A8B618_game_task(void *, s32);      /* nothing can hit the hunter for so many ticks (skills change it) */
-extern void func_09A6A498_game_task(void *, s32);      /* stamina of a roll */
-extern void func_09A8B478_game_task(void *);           /* look where the stick points */
-extern s32 func_09AA5EB0_game_task(void *);            /* the stick is in use */
-extern s32 func_09A8AF58_game_task(void *);
 
 typedef struct Dual { u8 arch, time; } Dual;
 #define DUAL(p) ((Dual *)((char *)(p) + 0x7C4))        /* the place of the axe's own state: a hunter has one weapon */
@@ -188,7 +179,7 @@ static void fill(Hunter *p, s32 n) {
 /* a hit; only demon mode fills the gauge */
 static s32 hit(Hunter *p, s32 add) {
     if (IS_DEMON(p)) {
-        if ((u8)func_088D6A1C(p, 0xD7) == 1) add = add * 6 / 5; else if ((u8)func_088D6A1C(p, 0xD8) == 1) add = add * 4 / 5;
+        if ((u8)has_skill(p, 0xD7) == 1) add = add * 6 / 5; else if ((u8)has_skill(p, 0xD8) == 1) add = add * 4 / 5;
         fill(p, add);
     }
     return 1;
@@ -212,7 +203,7 @@ static const Combo combo = { BASE, ACTIONS, acts, hits, sizeof hits / sizeof *hi
 
 static s32 dash(Hunter *p, s32 side) {
     if (p->unk55A < 75) return 0;
-    if (p->unk1D5 == 0 || p->unk298 == 0) if (func_09AA5EB0_game_task(p)) func_09A8B478_game_task(p);
+    if (p->unk1D5 == 0 || p->unk298 == 0) if (stick_used(p)) face_stick(p);
     combo_start(&combo, p, DASH + side);
     return 1;
 }
@@ -234,20 +225,20 @@ static s32 action(Hunter *p) {
     if (p->unk298 != 1 || p->unk299 != BASE + n) return 1;
     if (first) switch (n) {
     case DEMON: case DEMON_FAST:
-        if (p->unk1138) { p->unk1138 = 0; func_09C6B460(p, 4); }
-        func_09A6F4C0_game_task(p, 0, 0, 0);
+        if (p->unk1138) { p->unk1138 = 0; end_effect(p, 4); }
+        set_move(p, 0, 0, 0);
         p->unk410 |= 0x10;
         break;
     case CALM: p->unk410 &= ~0x10; break;
-    case BOUNCE: func_08812F90(D_089CBBE4, 0, p); break;
+    case BOUNCE: shake_camera(D_089CBBE4, 0, p); break;
     case ARCH_SPIN_R: case ARCH_SPIN_L: if (!IS_DEMON(p)) fill(p, -12); break;
     case ARCH_DANCE: if (!IS_DEMON(p)) fill(p, -20); break;
     case DASH: case DASH_L: case DASH_R:
-        if (p->unk1138) { p->unk1138 = 0; func_09C6B460(p, 4); }
-        func_09A6F4C0_game_task(p, 0, 0, 0);
-        func_09A8B618_game_task(p, 6);
-        func_09A6A498_game_task(p, -75);
-        func_09C557E8(p);
+        if (p->unk1138) { p->unk1138 = 0; end_effect(p, 4); }
+        set_move(p, 0, 0, 0);
+        cannot_be_hit(p, 6);
+        roll_stamina(p, -75);
+        roll_sound(p);
         if (!IS_DEMON(p)) fill(p, -8);
         break;
     }
@@ -259,7 +250,7 @@ static s32 action(Hunter *p) {
 
 /* standing or running with the drawn weapon */
 static s32 drawn(Hunter *p) {
-    if ((u8)func_09A8AF58_game_task(p) == 0) return 1;
+    if ((u8)may_act(p) == 0) return 1;
     if (combo_stance(&combo, p, L_STAND)) return 1;
     if (p->unk484 & 0x4000 && p->unk55A >= 75 && !(mode(p) && dash(p, 0))) ACTION(p, 0, 0x1C, 4);
     return 1;
@@ -270,8 +261,8 @@ static s32 sounds(Hunter *p) { return combo_sounds(&combo, p); }
 /* the bar of the long sword's gauge; a line around it says archdemon mode */
 static void gauge(Unk089CBBEC *ui, Hunter *p) {
     if (ui->unk1194 & 0x10 || DUAL(p)->arch != 1) return;
-    func_0882D6F0(ui, 0x42, 0x2D, 0x60, 1, 0xF8, 0x40, 0xF8);
-    func_0882D6F0(ui, 0x42, 0x30, 0x60, 1, 0xF8, 0x40, 0xF8);
+    fill_rect(ui, 0x42, 0x2D, 0x60, 1, 0xF8, 0x40, 0xF8);
+    fill_rect(ui, 0x42, 0x30, 0x60, 1, 0xF8, 0x40, 0xF8);
 }
 
 const Weapon dual_blades = { { rows, 0 }, sizeof rows / sizeof *rows, tick, sounds, 0, gauge, action, drawn, hit, reset, 1 };

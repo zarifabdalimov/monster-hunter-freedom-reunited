@@ -40,6 +40,8 @@ not only a line in this file; this file keeps what was found out.
   (every `lui` + low half that refers into it; the build prints how many). No module is linked again: a build takes 6 seconds.
   `func_<address>[_module]` and `D_<address>` need no list. A hook needs two first instructions without a jump. Not for the units that already
   changed in `src/`: those keep the old way, and the next rule.
+- **Call the game by name**: `mod/src/names.h` gives the shared functions readable names (`play_motion`, `make_attack`, `sound_at`..), each a
+  `#define` of its symbol. A function that a second file needs goes there. `HOOK` and `ORIG` need the symbol (`func_..`), and it is the address for Ghidra.
 - **A changed function in `src/` keeps its exact size.** BOOT.BIN and the overlays call each other at fixed addresses. One
   extra instruction moves everything after it. `mod/tools/make_iso.py` refuses such a build. Compare sizes with
   `build/host-binutils/mips-ps2-decompals-size` before and after.

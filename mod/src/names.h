@@ -1,0 +1,92 @@
+#ifndef NAMES_H
+#define NAMES_H
+/* Readable names for the functions of the game that our code calls. New code uses these; the address stays in the symbol, so Ghidra,
+ * PPSSPP and the linker (mod/tools/extra.py) still agree. HOOK and ORIG need the symbol itself: they paste it into other names.
+ * Included by moves.h, which has the types. */
+
+/* The hunter: actions and motions */
+extern void func_09A67778_game_task(void *hunter, s32 group, s32 number, s32 flags); /* of any group; ACTION() is the same by the object's own table */
+#define start_action func_09A67778_game_task
+extern void func_09A677F8_game_task(void *hunter, s32, s32, s32); /* (p, 0, 4, 0): back to standing */
+#define end_action func_09A677F8_game_task
+extern void func_088D5C74(void *hunter, s32 id, s32 blend, s32 frame); /* legs and body */
+#define play_motion func_088D5C74
+extern u8 func_08864408(f32 frame, void *tracks, s32 track); /* the motion is at this frame or later; AT() */
+#define motion_at func_08864408
+extern u8 func_08864348(f32 frame, void *tracks, s32 track); /* the motion passes this frame now; PASSES() */
+#define motion_passes func_08864348
+extern void func_09A6F4C0_game_task(void *hunter, s32, s16, s16); /* how the hunter moves in this action, at its start */
+#define set_move func_09A6F4C0_game_task
+extern void func_08865CEC(void *hunter, s16); /* at the start of a motion, 0 */
+#define set_turn func_08865CEC
+extern s32 func_09A8AF58_game_task(void *hunter); /* the hunter may start something */
+#define may_act func_09A8AF58_game_task
+extern s32 func_09A8B000_game_task(void *hunter); /* roll out of an attack, if cross is pressed; 1: it did */
+#define roll_out func_09A8B000_game_task
+extern void func_09A8BB90_game_task(void *hunter);
+#define turn_with_stick func_09A8BB90_game_task
+extern void func_09A8B478_game_task(void *hunter); /* look at once where the stick points */
+#define face_stick func_09A8B478_game_task
+extern s32 func_09AA5EB0_game_task(void *hunter);
+#define stick_used func_09AA5EB0_game_task
+extern s32 func_09A8B690_game_task(void *hunter, u32 side); /* the stick points to the left (0x800000) or right (0x200000) of the hunter */
+#define stick_side func_09A8B690_game_task
+extern s32 func_088D6A1C(void *hunter, s32 skill);
+#define has_skill func_088D6A1C
+extern void func_09A6A1D0_game_task(void *hunter, s32);
+#define add_stamina func_09A6A1D0_game_task
+extern void func_09A6A498_game_task(void *hunter, s32); /* what a roll or a dash takes, negative */
+#define roll_stamina func_09A6A498_game_task
+extern void func_09A8B618_game_task(void *hunter, s32 ticks); /* skills change it */
+#define cannot_be_hit func_09A8B618_game_task
+
+/* Attacks */
+extern void func_09B62E48_game_task(void *attacks, void *hunter, s32 row, s32); /* attacks: D_09C18FD0; row R_FIRST.. are those of the weapon */
+#define make_attack func_09B62E48_game_task
+extern s32 func_09A8B550_game_task(void *hunter, s32 action); /* 1: the blade bounced off and that action starts */
+#define bounced func_09A8B550_game_task
+extern void func_09BADFF8_game_task(void *hunter, s32, s32, s32, s32); /* start an attack, turning with the stick */
+#define start_turning func_09BADFF8_game_task
+extern s32 func_09BAE130_game_task(void *hunter); /* long sword: the blade bounces off */
+#define bounce_off func_09BAE130_game_task
+extern void func_09BAE1F8_game_task(Hunter *hunter, s16); /* spirit gauge */
+#define add_gauge func_09BAE1F8_game_task
+extern s32 func_09BAD868_game_task(void *hunter); /* 1 triangle, 10 circle, 3 both, 4 R; loses presses in the stop of a blow */
+#define buttons_pressed func_09BAD868_game_task
+extern s32 func_09BA31E8_game_task(void *hunter, s32); /* 1: the blade sticks */
+#define after_hit func_09BA31E8_game_task
+extern u8 func_088D1BA8(void *hunter); /* great sword */
+#define charge_level func_088D1BA8
+
+/* Sounds, effects, camera, drawing */
+extern void func_09C55950(void *hunter, s32 frame, s32 id, s32); /* a sound at a frame of the motion */
+#define sound_at func_09C55950
+extern void func_09C55E48(void *hunter, s32 frame, s32 foot); /* a foot slides, at a frame */
+#define slide_at func_09C55E48
+extern void func_09C55F28(void *hunter, s32 frame, s32 foot); /* a step at a frame */
+#define step_at func_09C55F28
+extern void func_09C55830(void *hunter, s32 frame, s32 id); /* a shout of the hunter at a frame */
+#define shout_at func_09C55830
+extern void func_09C557E8(void *hunter);
+#define roll_sound func_09C557E8
+extern s32 func_0888553C(void *, s32, s32, s32, s32); /* one of two sounds by chance; ANY_OF() */
+#define one_of func_0888553C
+extern void func_09C5F6E0(void *hunter, s32, s32, s32); /* the trail of the blade */
+#define blade_trail func_09C5F6E0
+#define blade_dust func_09C571D0 /* dust where the blade hits the ground */
+extern void func_09CB1C58(void *hunter, s32, f32); /* the glow of a spirit slash */
+#define spirit_glow func_09CB1C58
+#define start_glow func_09CB4458 /* glow of a charge */
+extern void func_09C6B460(void *hunter, s32);
+#define end_effect func_09C6B460
+extern void func_08812F90(void *camera, s32, void *hunter); /* camera: D_089CBBE4 */
+#define shake_camera func_08812F90
+extern void func_0882D6F0(Unk089CBBEC *ui, u16 x, u16 y, u16 w, u16 h, s32 r, s32 g, s32 b);
+#define fill_rect func_0882D6F0
+
+extern Unk089CC438 *D_089CC438;
+extern Unk09C18FD0 *D_09C18FD0_game_task;
+extern void *D_08A62D8C;
+extern void *D_089CBBE4;
+
+#endif
