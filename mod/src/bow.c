@@ -215,7 +215,7 @@ static void burst(Shot *from, s32 kind) {
 
 static s32 between(Hunter *p, f32 from, f32 to) { return AT(p, from) && !AT(p, to); }
 static s32 mine(Hunter *p) { return p->unk1E6 == D_089CC438->unk28; }
-#define WAITS(p) MEMBER(p, 0x7C4, u8) /* frames for which triangle and circle together are remembered */
+#define WAITS(p) MEMBER(p, 0x7C4, u8) /* triangle and circle together were pressed early enough for the coating that follows */
 #define EARLY(p) MEMBER(p, 0x7C5, u8) /* the same for circle during a charge: P3 takes it up to two frames before the level is reached */
 
 static void use_coating(Hunter *p) { /* as func_09BB4F80 does for every shot */
@@ -238,11 +238,14 @@ static void arc(Hunter *p) {
         MEMBER(p, 0x1A8, u8) = MEMBER(p, 0x1A9, u8) = 0; /* no aiming up or down by the pose */
     } else if (PASSES(p, 18.0f)) {
         shoot(p, arc_of(p)); p->unk672 = 0; use_coating(p);
-    } else if (!PLAYING(p)) start_action(p, 1, 7, 5);
+    } else if (!PLAYING(p)) { MEMBER(p, 0x67E, s8) = 0; start_action(p, 1, 7, 5); } /* the aim is level again, as in P3; a normal shot keeps it */
 }
 
-static s32 load_now(Hunter *p) {
-    if (!WAITS(p) || D_089CC438->unk6AEA6[p->unk686].unk0 == 0x80 || p->unk5F6 != 0xFF) return 0;
+/* a coating from a frame on; the press counts `early` frames before it. An action asked for here shows a tick later, so we ask two frames ahead. */
+static s32 load_now(Hunter *p, f32 from, f32 early) {
+    if (!AT(p, from - 2 - early)) { WAITS(p) = 0; return 0; }
+    if (p->unk1120 == 3) WAITS(p) = 1;
+    if (!WAITS(p) || !AT(p, from - 2) || D_089CC438->unk6AEA6[p->unk686].unk0 == 0x80 || p->unk5F6 != 0xFF) return 0;
     WAITS(p) = 0; start_action(p, 1, LOAD, 4); return 1;
 }
 
@@ -251,7 +254,6 @@ static s32 action(Hunter *p) {
 
     if (n == ARC) { arc(p); return 1; }
     if (!mine(p)) return 0;
-    if (p->unk1120 == 3) WAITS(p) = 20; else if (WAITS(p)) WAITS(p)--;
     switch (n) {
     case 1: case 9: case 0xB: case 0xF: case 0x13: case 0x14: case WALK_CHARGE:
         if (!p->unk1D5 || !(held & TRIANGLE) || p->unk55A <= 0) break;
@@ -262,18 +264,18 @@ static s32 action(Hunter *p) {
         if (p->unk1124 == 3) p->unk1124 = 2; /* circle does nothing before the third level; the game would let go of the string */
         break;
     case SHOT: case QUICK:
-        if (!p->unk1D5 || !PLAYING(p) || !AT(p, n == SHOT ? 40.0f : 22.0f)) break;
-        if (load_now(p)) return 1;
-        if (!(p->unk484 & CROSS) && p->unk1124 != 2 && stick_used(p)) { start_action(p, 0, 3, 0); return 1; }
+        if (!p->unk1D5 || !PLAYING(p)) break;
+        if (load_now(p, n == SHOT ? 40.0f : 22.0f, 20.0f)) return 1;
+        if (AT(p, n == SHOT ? 38.0f : 20.0f) && !(p->unk484 & CROSS) && p->unk1124 != 2 && stick_used(p)) { start_action(p, 0, 3, 0); return 1; }
         break;
     case MELEE: case RUSH:
         if (p->unk1D5 != 2 || !PLAYING(p)) break;
         if (p->unk1D6 == 0xFF && between(p, 34.0f, 64.0f) && p->unk1120 == 1 && p->unk564 == 0 && !(p->unk614 & 0x1000)) { coating_of_shot(p); start_action(p, 1, MELEE2, 4); return 1; }
-        if (AT(p, 106.0f) && load_now(p)) return 1;
-        if (n == RUSH && between(p, 50.0f, 52.0f)) { const f32 *m = *(f32 **)&p->unk10; p->unk200 += 3 * m[8]; p->unk208 += 3 * m[10]; } /* P3 goes on for a frame more */
+        if (load_now(p, 106.0f, 10.0f)) return 1;
+        if (n == RUSH && between(p, 50.0f, 52.0f)) { const f32 *m = (const f32 *)p->unk10; p->unk200 += 3 * m[8]; p->unk208 += 3 * m[10]; } /* P3 goes on for a frame more */
         break;
     case MELEE2:
-        if (p->unk1D5 && PLAYING(p) && AT(p, 110.0f) && load_now(p)) return 1;
+        if (p->unk1D5 && PLAYING(p) && load_now(p, 110.0f, 10.0f)) return 1;
         break;
     }
     return 0;

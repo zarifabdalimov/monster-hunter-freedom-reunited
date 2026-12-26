@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["websockets", "numpy", "pillow"]
 # ///
-"""The bow of Portable 3rd (mod/src/bow.c): when the arc shot starts, what it costs, what may follow a shot or a blow, and the old moves. A minute and a half.
+"""The bow of Portable 3rd (mod/src/bow.c): when the arc shot starts, what it costs, what may follow a shot or a blow, and the old moves. Two minutes and a half.
     uv run mod/tests/bow.py <port>
 Start from the save build/saves/bow.ppst of this build (mod/play.sh saves bow). The frames are those measured in P3 with the same presses."""
 import sys,asyncio,time; sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[1]/'tools')); from drive import *
@@ -45,14 +45,35 @@ async def f(g):
     # a coating is used as by every shot
     items=0x6AEA6+await g.u32(0x89CC438); await g.wr(items+4,struct.pack('<Hh',COATING,5)); await g.wr(x+0x686,struct.pack('<H',1)); await g.wr(x+0x646,struct.pack('<H',5)); await asyncio.sleep(.5)
     left=lambda b: struct.unpack('<h',b)[0]
-    await rest(); await b('triangle','circle'); await asyncio.sleep(.1); await b(off=('triangle','circle')); r=await follow(1.5); check(1404 in names(r) or 1504 in names(r),f'triangle and circle put a coating on {r}, slot {(await u8(0x5F6))[0]}')
+    await rest(); await g.wr(x+0x5F6,b'\xff'); await b('triangle','circle'); await asyncio.sleep(.1); await b(off=('triangle','circle')); r=await follow(1.5); check(1404 in names(r) or 1504 in names(r),f'triangle and circle put a coating on {r}, slot {(await u8(0x5F6))[0]}')
     n=left(await g.rd(items+6,2)); await charge(122); await b('circle'); await asyncio.sleep(1.2); m=left(await g.rd(items+6,2)); check(n-m==1,f'the arc uses one coating: {n} -> {m}')
     await rest(); await g.wr(x+0x5F6,b'\xff')
-    await charge(80); await b(off=('triangle',)); await until((1508,),12); await b('triangle','circle'); await asyncio.sleep(.1); await b(off=('triangle','circle')); r=await follow(1); check(1504 in names(r) and r[0][0]==1508 and r[0][1]<=44,f'after a shot a coating at frame 40 {r}, slot {(await u8(0x5F6))[0]}')
+    await charge(80); await b(off=('triangle',)); await until((1508,),24); await b('triangle','circle'); await asyncio.sleep(.1); await b(off=('triangle','circle')); r=await follow(1); check(1504 in names(r) and r[0][0]==1508 and r[0][1]<=44,f'after a shot a coating at frame 40 {r}, slot {(await u8(0x5F6))[0]}')
     for second,name,frame in ((0,'a blow',106),(1,'the second blow',110)):
         await rest(); await g.wr(x+0x5F6,b'\xff'); await b('circle'); await asyncio.sleep(.07); await b(off=('circle',))
         if second: await until((1513,),38); await b('circle'); await asyncio.sleep(.07); await b(off=('circle',))
-        await until((1513+second,),frame-14); await b('triangle','circle'); await asyncio.sleep(.1); await b(off=('triangle','circle')); r=await follow(1); check(1504 in names(r) and frame-4<=r[0][1]<=frame+4,f'after {name} a coating at frame {frame} {r}')
+        await until((1513+second,),frame-8); await b('triangle','circle'); await asyncio.sleep(.1); await b(off=('triangle','circle')); r=await follow(1); check(1504 in names(r) and frame-4<=r[0][1]<=frame+4,f'after {name} a coating at frame {frame} {r}')
+    # P3 remembers the press for 20 frames after a shot, for 10 after a blow: one tick earlier is lost
+    for button,motion,early,ok in (('triangle',1508,14,0),('triangle',1508,20,1),('circle',1513,88,0),('circle',1513,94,1)):
+        await rest(); await g.wr(x+0x5F6,b'\xff')
+        if button=='triangle': await b('triangle'); await until((CHARGE,),60); await b(off=('triangle',))
+        else: await b('circle'); await asyncio.sleep(.07); await b(off=('circle',))
+        await g.ask('game.speed.set',percent=25); await until((motion,),early,12); await b('triangle','circle'); await asyncio.sleep(.45); await b(off=('triangle','circle')); r=await follow(3); await g.ask('game.speed.set',percent=100)
+        check((1504 in names(r))==ok,f'triangle and circle at frame {early} of {motion}: {"a coating" if ok else "too early"} {r}')
+    # the aim: R held and up or down; 7 degrees more or less at its ends, level again after the arc, not after a shot
+    shots=await g.u32(0x9C18FD0); s8=lambda b: struct.unpack('<b',b)[0]
+    for way,angle in (('up',298.8),('down',284.8)):
+        await rest(); await b('rtrigger'); await asyncio.sleep(1); await b(way); await asyncio.sleep(2.2); await b(off=(way,)); aim=s8(await u8(0x67E)); await b('triangle'); await until((CHARGE,),122); await b('circle'); await until((ARC,),14); await b(off=('circle','triangle'))
+        t=time.time(); got=0
+        while time.time()-t<1 and not got:
+            o=await g.u32(shots+0x502C)
+            if o and (await g.rd(o+0xD,1))[0]==15: got=await g.u32(o+0x90)&0xFFFF
+        r=await follow(2); after=s8(await u8(0x67E)); await b(off=('rtrigger',)); check(abs(got*360/65536-angle)<.2 and abs(aim)==100 and after==0,f'aim {way} ({aim}): the arc at {got*360/65536:.1f} degrees, P3 {angle}; the aim afterwards {after}')
+    # out of the sheath: R, triangle and circle. The way is that of P3 (239), in every direction
+    for angle in (0x8000,0xC000):
+        await rest(); await b('square'); await asyncio.sleep(.1); await b(off=('square',)); await asyncio.sleep(2.5); await g.wr(x+0x1F4,struct.pack('<H',angle)); await g.wr(x+0x320,struct.pack('<H',angle)); await asyncio.sleep(.3); q=await g.pos()
+        await b('rtrigger','triangle','circle'); await asyncio.sleep(.12); await b(off=('rtrigger','triangle','circle')); r=await follow(3); p=await g.pos(); way=((p[0]-q[0])**2+(p[2]-q[2])**2)**.5
+        check(1513 in names(r) and 225<way<245,f'the blow out of the sheath goes {way:.0f} far {names(r)}')
     # what follows
     await charge(80); await b(off=('triangle',)); await until((1508,),10); await g.stick(0,1); r=await follow(1); await g.stick(0,0); check(names(r)[:2]==[1508,1104] and r[0][1]<=44,f'after a shot the stick walks at frame 40 {r}')
     await charge(80); await b(off=('triangle',)); r=await follow(1.2); check(1508 in names(r) and names(r)[-1]==1501,f'without it the hunter aims {r}')

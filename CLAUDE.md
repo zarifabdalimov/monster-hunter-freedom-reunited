@@ -364,7 +364,10 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
     0x38 delete), +0x40 place, +0xA0 speed, +0xB0 gravity, +0xC2 frames, +0xE0 what an arrow keeps. The table is `D_089BD72C`; **slot 0x14 (`func_09B8CF60`) puts the arrow into the list of what is
     drawn: without it the arrow flies and hits but nobody sees it.** `make_arrow`, `load_attack` (a new blow), `arrow_strength` in names.h.
   - The arrow in the hand is drawn by the number of the motion (`func_09A97138`): a new motion needs a hook there. Coatings: items 0x82-0x87, in hand `+0x5F6` (0xFF none), chosen `+0x686`.
-  - Follow-ups of P3: stick (0:3) or triangle and circle (coating, 1:11) from frame 40 of a shot, second blow at once in frames 34-64.
+  - Follow-ups of P3: stick (0:3) or triangle and circle (coating, 1:11) from frame 40 of a shot, 106 of a blow, 110 of the second; the press counts from 20 (blows 10) frames before, not earlier. Second blow at once in frames 34-64.
+  - **Numbers of actions are not those of FU**: P3's 4:0D is the walking charge, 4:10 FU's 1:0D, the blow out of the sheath (R, triangle and circle with the bow on the back; 239 far, ours 232, the run-up is FU's own).
+  - Aim up and down: R held and the D-pad, `+0x67E` (P3 `+0xC12`), -100 to 100 = 7 degrees; the arc puts it back to 0, a normal shot does not. A P3 save under a roof (`3rd/bow`) ends an arc after 2 frames: go to (208, -380, -1132).
+  - The hunter's matrix lies in the object at `+0x10` (`(f32 *)p->unk10`), it is no pointer: read as one it moves the hunter by 150 into a fixed direction of the world.
   - Not like P3: the arrow in flight is FU's normal one (P3 hangs a jar on it), blast and dust are effects of FU. Tests: `bow.py`, `bow_sound.py` (save `bow`: `mod/play.sh saves bow`), `bow_hits.py` (`popo`).
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
