@@ -8,6 +8,7 @@ created_date: '2026-12-26 13:48'
 updated_date: '2026-12-26 14:02'
 labels:
   - graphics
+milestone: m-4
 dependencies: []
 priority: medium
 type: feature

@@ -4,9 +4,10 @@ title: 'Wind: Pokke Farm, the other Pokke and the Town'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 14:02'
 labels:
   - graphics
-milestone: Wind in all areas
+milestone: m-4
 dependencies:
   - TASK-25
 priority: high

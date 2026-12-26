@@ -4,9 +4,10 @@ title: 'Wind: Jungle and Old Jungle, day and night'
 status: To Do
 assignee: []
 created_date: '2026-12-26 14:02'
+updated_date: '2026-12-26 14:02'
 labels:
   - graphics
-milestone: Wind in all areas
+milestone: m-4
 dependencies:
   - TASK-27
 priority: medium
