@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-26 14:02'
-updated_date: '2026-12-26 16:14'
+updated_date: '2026-12-26 16:15'
 labels:
   - graphics
 milestone: m-4
@@ -44,4 +44,6 @@ The first hunting area: only 4 of its 10 areas have plants (day 98, 95, 99, 6), 
 Areas 98, 99, 6, 95, 104, 107 checked in the game: longest tick 33.4-33.7 ms with and without wind, at most 1.86 ms a tick (98, 107). 15 (night of 6) has no way that the test finds. Open: a hunt, the user's opinion.
 
 Hunts: Popo in 99 and the states axe_quest, popo: 33.5 ms with and without; large monsters: Kut-Ku (26), Daimyo Hermitaur (149) the same. Open: what the user says about the strength.
+
+2026-12-26: the user will look at the strength later, during own tests, and come back with feedback. Nothing else is open here.
 <!-- SECTION:NOTES:END -->
