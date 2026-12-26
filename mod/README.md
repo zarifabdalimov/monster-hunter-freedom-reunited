@@ -112,6 +112,9 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   of the last notes. R again while the hunter plays: one more attack (with the stick to the left or right another one; two after a song of three or four
   notes), and the song sounds once more, which makes it stronger. The songs and their list are those of this game.
   Tests: `mod/tests/horn.py` (parts 1-4), `horn_hits.py` (1-3), `horn_sound.py`.
+- `MOD_BOW` (on). The arc shot of Portable 3rd: keep triangle held to the third level of the charge, then press circle, standing or walking. The arrow flies
+  high and bursts where it comes down, far in front: a blast, a column that hits five times, or five columns, which depends on the bow. It uses one coating. After a shot
+  the stick walks and triangle + circle puts a coating on at once; circle twice: the second blow starts sooner. Tests: `mod/tests/bow.py`, `bow_sound.py`, `bow_hits.py`.
 
 Sounds which Portable 3rd has and this game does not (lance, gunlance, sword and shield) come from its ISO, too: `mod/src/more_sounds.h` lists them,
 `uv run mod/tools/new_moves.py` takes them out, `uv run mod/tools/compare_sounds.py <weapon>` shows what is missing. Test: `mod/tests/more_sounds.py`.

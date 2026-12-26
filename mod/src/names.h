@@ -87,7 +87,39 @@ extern s32 func_09BB4D10_game_task(void *hunter); /* gunlance: sharp enough to s
 extern void func_09BB3938_game_task(void *hunter); /* gunlance: the action of wyvern fire, every frame */
 #define wyvern_fire func_09BB3938_game_task
 
+/* Arrows and other shots: a list at D_09C18FD0 + 0x502C, each with a table of functions (bow.c) */
+extern void func_09B8C5F8_game_task(void *, void *hunter, u16 yaw, u8 row, u8 place, u8 luck, s16 kind); /* an arrow; it becomes the first of the list */
+#define make_arrow func_09B8C5F8_game_task
+extern void func_09B674C0_game_task(void *, UnkObj_A *, s32, void *); /* gives a shot a new attack: it can hit again */
+#define load_attack func_09B674C0_game_task
+extern void func_09B8E1C0_game_task(void *shot); /* level of the charge, element, coating */
+#define arrow_strength func_09B8E1C0_game_task
+extern s32 func_09B67638_game_task(void *shot, s32 flags);
+#define set_shot_flags func_09B67638_game_task
+extern void func_09B67BB8_game_task(void *shot); /* one frame: speed, place */
+#define move_shot func_09B67BB8_game_task
+extern void func_09B671B8_game_task(void *shot);
+#define set_shot_voice func_09B671B8_game_task
+extern void func_09B672F8_game_task(void *shot);
+#define delete_shot func_09B672F8_game_task
+extern Unk09C18FD0_50A0 *func_09B66C68_game_task(void *all); /* an entry of the list of what is drawn; 0: full */
+#define new_drawn func_09B66C68_game_task
+extern f32 func_09C3FB70(void *ground, void *at, s32); /* the height of the ground there */
+#define ground_height func_09C3FB70
+extern s16 func_088DA398(void *hunter, u8 what); /* of his weapon: 0-3, 7 elements, 8 affinity */
+#define weapon_value func_088DA398
+extern u8 func_0884FA5C(void *game, s32); /* the quest does not use up ammunition */
+#define endless_items func_0884FA5C
+extern s32 func_088D72A4(void *hunter, u16 item, s16 count, u8);
+#define remove_item func_088D72A4
+
 /* Sounds, effects, camera, drawing */
+extern s32 func_08883B54(void *, s32 bank, s32 id, s32, s32 voice, s32, void *at, s32 far, s32, s32, u8); /* a sound at a place of the world */
+#define sound_in_world func_08883B54
+extern void func_09C752D0(void *at, s32 kind, f32 scale);
+#define explosion func_09C752D0
+extern void func_09C8ABE8(void *, s32, s32 kind, s32, f32 scale, void *at); /* 1, 0x1E: a cloud of dust */
+#define dust_cloud func_09C8ABE8
 extern void func_09C55950(void *hunter, s32 frame, s32 id, s32); /* a sound at a frame of the motion */
 #define sound_at func_09C55950
 extern void func_09C55E48(void *hunter, s32 frame, s32 foot); /* a foot slides, at a frame */

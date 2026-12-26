@@ -346,6 +346,17 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
     An attack starts later by the length of the change (`+0x334`, `func_09B68318`), so with RUNS it is made one frame later with 0 there; else the swing passes without a hit.
   - The lists of P3 name a roll out of the end of a song (1117), the running game does not allow it.
 - Tests: `@80` in `moves()` also fits the motion before; wait for the new one with `-@10` first. Restart the emulator after each `build.sh iso`: it has the old file table.
+- Bow done (`MOD_BOW`, `mod/src/bow.c`; P3 `we10` file 1454, motions 1419; FU type 10, motions 3407). New in P3 is only the **arc shot**: triangle held, circle at the third level
+  (charge time `+0x672` / 30 >= 2, P3 takes the press 2 frames early), action 4:11, motion 1122 (92 frames, arrow at 18). The arrows of both games have the same table of data.
+  - Arc arrow, P3 0x9E4900C: 68.2 degrees up, speed 129, -6 each frame, about 1300 high and 1900 far; it bursts only when it falls. Type of a P3 bow: byte 4 of its record (0x89891DC, 80 bytes):
+    0 one blast (35), 1 a column (7, five times, every 4 frames), 2 five columns one after the other (7 each). Bursts: class 0x73, frames and hits 0x9E4E800, rows 0x9E4E838.
+  - **FU's records have no arc type**: `known[]` in bow.c has the bows that both games have, the others get the type that most P3 bows with the same kind of shots have (our choice).
+  - A shot of FU is an object of 0x100 bytes in the list `D_09C18FD0` + 0x502C: +0 table of functions, state `+0x78` {0, offset in the table, 0} (0x20 start, 0x24 each frame, 0x28 end, 0x2C hit,
+    0x38 delete), +0x40 place, +0xA0 speed, +0xB0 gravity, +0xC2 frames, +0xE0 what an arrow keeps. The table is `D_089BD72C`; **slot 0x14 (`func_09B8CF60`) puts the arrow into the list of what is
+    drawn: without it the arrow flies and hits but nobody sees it.** `make_arrow`, `load_attack` (a new blow), `arrow_strength` in names.h.
+  - The arrow in the hand is drawn by the number of the motion (`func_09A97138`): a new motion needs a hook there. Coatings: items 0x82-0x87, in hand `+0x5F6` (0xFF none), chosen `+0x686`.
+  - Follow-ups of P3: stick (0:3) or triangle and circle (coating, 1:11) from frame 40 of a shot, second blow at once in frames 34-64.
+  - Not like P3: the arrow in flight is FU's normal one (P3 hangs a jar on it), blast and dust are effects of FU. Tests: `bow.py`, `bow_sound.py` (save `bow`: `mod/play.sh saves bow`), `bow_hits.py` (`popo`).
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,

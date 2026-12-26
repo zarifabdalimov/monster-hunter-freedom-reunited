@@ -27,6 +27,9 @@ static const Weapon *weapons[13] = {
 #if MOD_HORN
     [8] = &horn,
 #endif
+#if MOD_BOW
+    [10] = &bow,
+#endif
 };
 
 s32 moves_of(s32 type) { return type >= 0 && type < 13 && weapons[type]; }

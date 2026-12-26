@@ -22,7 +22,8 @@ WEAPONS = {"great sword": (3397, 1410, {0x9: "1:0b", 0x20: "1:20", 0x21: "1:21",
            "sword and shield": (3401, 1411, {0x12: "1:12", 0x13: "1:13", 0x14: "1:14", 0x15: "1:15", 0x18: "1:18", 0x19: "1:04", 0x1A: "1:01", 0x1B: "1:02", 0x1C: "1:06", 0x1D: "2:0d", 0x1E: "1:1e"}),
            "hammer": (3399, 1412, {0x20 + k: f"1:{k:02x}" for k in (1, 3, 5, 9, 0xA, 0xB, 0x1E, 0x22, 0x23, 0x24, 0x28, 0x29, 0x2A, 0x2B, 0x2C)}),
            "long sword": (3404, 1416, {0x9: "1:1b", 0xB: "1:1c", 0xC: "1:1d"}),
-           "gunlance": (3406, 1418, {**{k: f"1:{k:02x}" for k in range(0x1B, 0x26)}, 0x26: "0:13", 0x27: "0:14", 0x28: "0:15"})}
+           "gunlance": (3406, 1418, {**{k: f"1:{k:02x}" for k in range(0x1B, 0x26)}, 0x26: "0:13", 0x27: "0:14", 0x28: "0:15"}),
+           "bow": (3407, 1419, {0x15: "1:16"})}
 
 # the attacks of the game that nothing uses any more: new motions take their place in the file
 UNUSED = {"hammer": [1, 3, 5, 7, 9, 0xA, 0xB], "dual blades": [1, 2, 3, 4, 5, 6, 7, 9, 0xA, 0xB, 0xD],
