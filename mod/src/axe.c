@@ -795,7 +795,16 @@ HOOK("game_task", func_09A932C0_game_task, h_weapon);
 static void h_weapon_village(char *p);
 HOOK("BOOT.BIN", func_088D3F68, h_weapon_village);
 static void h_weapon(char *p) { hold(p, ORIG(func_09A932C0_game_task), 0); }
-static void h_weapon_village(char *p) { hold(p, ORIG(func_088D3F68), 1); }
+static void h_weapon_village(char *o) {
+    Hunter *p = (Hunter *)o;
+
+    if (is_axe(p)) { /* parts() runs only in quests */
+        s32 i = p->unk1E6 & 3;
+        shown[i].model = model(p->unk534);
+        shown[i].at = poses[shown[i].model->kind][2];
+    }
+    hold(o, ORIG(func_088D3F68), 1);
+}
 
 static void h_gauge(Unk089CBBEC *ui);
 HOOK("BOOT.BIN", func_08841100, h_gauge);

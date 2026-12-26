@@ -26,7 +26,7 @@ def build(new,loaded=("game_task.ovl","game_sub.ovl")):
     root=pathlib.Path(__file__).resolve().parents[2]; out={}
     e=root/"build/mod/hooked/extra.bin"
     if new and e.exists(): out[0x9E00000]=e.read_bytes() # our own code, see mod/tools/extra.py
-    for name,base,src in (("BOOT.BIN",BOOT_BASE,"src"),("overlays/game_task.ovl",0x9A5F200,"src/overlays/game_task"),("overlays/lobby_task.ovl",0x9A5F200,"src/overlays/lobby_task"),("overlays/game_sub.ovl",0x9C19000,"src/overlays/game_sub")):
+    for name,base,src in (("BOOT.BIN",BOOT_BASE,"src"),("overlays/game_task.ovl",0x9A5F200,"src/overlays/game_task"),("overlays/lobby_task.ovl",0x9A5F200,"src/overlays/lobby_task"),("overlays/arcade_task.ovl",0x9A5F200,"src/overlays/arcade_task"),("overlays/game_sub.ovl",0x9C19000,"src/overlays/game_sub")):
         if name!="BOOT.BIN" and name.split("/")[1] not in loaded: continue
         a=(root/"extracted"/name).read_bytes(); b=next((p for p in (root/"build/mod/hooked"/name,root/"build/mod"/name) if p.exists()),root/"extracted"/name).read_bytes(); n=min(len(a),len(b))
         units=sorted({int(f.name[5:13],16)-base for f in (root/src).glob("unit_*")})

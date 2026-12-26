@@ -89,6 +89,7 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
 `MOD_SWITCH_AXE` in `include/mod_axe.h` (on): a new weapon type, number 11, with the model, the moves and both modes of Portable 3rd.
 The cat at the smithy sells it for 1000z, under Great Swd/Long Swd. Needs `MOD_NEW_FILES`. Code: `mod/src/axe.c`,
 `mod/src/axe_sound.c`. Tests: `mod/tests/switch_axe.py` (`axe` or `sword` for one half), `switch_axe_hits.py`, `switch_axe_sound.py`.
+The training school has a quest for it, page 12 of "Weapon Usage" (`mod/src/school.c`, test: `mod/tests/school.py`).
 
 | | Axe | Sword (uses the gauge) |
 |---|---|---|

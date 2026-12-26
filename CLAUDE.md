@@ -164,6 +164,10 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Shop: Old Yukumo Switchaxe 300z, Bone Axe 1000z. Smith: create Yukumo Switch Axe, the others are upgrades. The smith counts the items of
   the box (`D_089CC438` + 0x4A0 + 0x3F28, 24 of {id, count} is the bag of the village).
 - In save states from before, the slots of weapons have the old size: a second change of weapon shows none. Not after a real start.
+- The parts of the axe (`shown[]`) are placed by `parts()` in quests and by `h_weapon_village` in the village and the house, where `parts()` never runs.
+- Training school, "Weapon Usage", page 12 (`mod/src/school.c`, module `arcade_task`): quest 20019, the long sword's (20011) with other texts and weapon, no lesson.
+  The menu finds quests by number in one file (offsets at the start; a quest: +0x14 texts by language, +0x18 number, +0x30 what it lends). The quest itself is a file
+  of its own, table `D_089A7CE8[7]`, row 0x089A7B40, with a checksum: ours is changed after loading (`func_08870AEC`). Test: `mod/tests/school.py <port> axe|sword` (`school`).
 - Tests in the training school: `lend(g, axe)` in `drive.py` makes the quest lend any axe. Tests: `mod/tests/switch_axe.py <port> axe|sword` (state `school`: moves, modes,
   gauge), `switch_axe_sound.py` (`school`), `switch_axe_hits.py` (state `popo`: damage, run, roll, sheathe), about a minute each; they can run at the same time.
 - `moves[]` in axe.c are the actions, `nexts[]` what follows them (button, stick, first and last frame), `rows[]` the attacks (first frame, length, power),
@@ -273,6 +277,8 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - Talk with cross, enter with square. The hunter is `*(0x09A4F088)` there too, villagers have the same first members.
   House door (10270, -217, 11420), smith (11293, -688, 9732), **cat that sells weapons** (11411, -590, 9903): stand at
   (11340, -690, 9985) with the angle to (11511, 9860), or the smith answers. Chief (10394, -781, 8487), gate (11000, 0, 12400).
+- Equipment in the box: from `D_089CC438` + 0x548, 12 bytes each {1, kind, u16 record, ..}; worn: +0x60 and again +0x4C0. **Writing the worn weapon is not enough**: the
+  village has loaded its model, and the quest keeps it. Two blades with the model of an axe stop the game. Change it in the house (closed while a quest is taken).
 - Money: `D_089CC438` + 0x696F0. The quests of the training school lend their weapon (record 464), those of the chief do not.
 - The game save of the test profile (Continue) has a hunter with the Switch Axe.
 
