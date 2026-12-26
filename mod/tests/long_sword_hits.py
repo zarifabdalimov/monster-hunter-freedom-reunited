@@ -20,7 +20,7 @@ async def f(g):
     plain=await attack(); more=[]; low=plain
     for n in (1,2,3,3):
         for _ in range(3): # the Popo can push the hunter
-            await draw(); before=(await level())[0]; m,lost=await popo.attack('rtrigger','rtrigger@62','rtrigger@46','rtrigger@102','rtrigger@116',way=230); l=await level()
+            await draw(); before=(await level())[0]; m,lost=await popo.attack('rtrigger','rtrigger@62','rtrigger@46','rtrigger*8@96',way=230); l=await level()
             if m[-1:]==[1409] and any(k==1409 for k,_ in lost): break
         await asyncio.sleep(.3); a=await attack(); more.append(a)
         check(l[0]==n,f'hit with the roundslash: level {before} to {l[0]}, {l[2]/30:.0f} seconds; attack {plain} to {a}; damage {[(hex(k-1400),d) for k,d in lost]}')
