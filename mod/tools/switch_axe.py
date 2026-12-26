@@ -2,9 +2,12 @@
 # requires-python = ">=3.10"
 # dependencies = ["numpy", "pillow"]
 # ///
-"""Make the Switch Axe of Portable 3rd for our ISO: build/new_files/3915.bin (the weapon), 6657.bin (its moves), 19.bin (its name).
+"""Make the Switch Axes of Portable 3rd for our ISO, in build/new_files.      Then: mod/build.sh iso
 
-  uv run mod/tools/switch_axe.py [file of the weapon in P3, 1713-1738]     then: mod/build.sh iso
+  uv run mod/tools/switch_axe.py
+
+6657.bin the moves, 6658.bin the table of sounds, 19.bin names, 5355.bin icons, more/ models and sounds
+of all 26 models (mod/src/files.c), axe_*.raw what mod/src/axe_tables.c takes into our code: the tables of the weapons.
 
 It is weapon type 11 with code of its own (mod/src/axe.c), so the moves keep their speed and their numbers: slot n of table 1 of
 the P3 file 1417 is slot n of tables 4 and 5 here, motion 0x578 + n. File 1421, which looks similar, is the hunting horn.
@@ -12,9 +15,10 @@ Slots 0x30-0x33 of tables 0 and 1: stance and run of the axe, stance and run of 
 import pathlib, struct, sys
 import numpy as np
 import mhdata, model, motion as mo, sound
+from axe_recipes import translate
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ICONS, P3_ICONS = 5355, 0x9297C40 # FU: a file; P3: an address in ram.bin
-SOUND = 6658 # Head, recordings, table; the recordings themselves go into our code: axe_sound.raw, see mod/src/axe_sound.c
+SOUND = 6658 # the table; the recordings of the weapon type go into our code: axe_sound.raw, see mod/src/axe_sound.c
 WEAPON, MOVES, LONG_SWORD, SKELETON = 3915, 6657, 3404, 3423 # numbers of files; the last is a long sword for its bones
 TEXTS, NAMES, RECORD = 19, 0x23D4B, 733 # the English texts, its list of melee weapons, our record (MOD_AXE_RECORD)
 SWITCH_AXE = 1417 # the moves in P3
@@ -127,13 +131,57 @@ def icons(fu):
                 b[at] = min(range(min(len(pal), 256)), key=key)
     return bytes(b)
 
+# The tables of the weapons. FU: addresses in BOOT.BIN. P3: addresses in ram.bin; it has 71 Switch Axes, of 26 models.
+FU_BASE, RECORDS, RECIPES, FORGE, TYPES, BANKS, ABOUT = 0x8801A4C, 0x8959FCC, 0x894F9C4, 0x894932C, 0x8978488, 0x89A989C, 0x899A1FC
+P3_RECORDS, P3_RECIPES, P3_FORGE, P3_NAMES, P3_SHARP, P3_ITEMS, FU_ITEMS = 0x898D5D4, 0x8996D24, 0x899ECD4, 0x8A6753E, 0x897D728, 0x8A46690, 35993
+AXES, MODELS, FORGED, FU_RECORDS, FU_MODELS, FU_FORGED, TYPE, FILES = 71, 26, 19, 1150, 553, 816, 11, 39458 # the last: number of the first file in more/
+
+def texts(b, t, count):
+    out = []
+    for k in range(count):
+        o = t + struct.unpack_from("<I", b, t + 4 * k)[0]; out.append(b[o:b.find(b"\0", o)].decode("utf8", "replace").strip())
+    return out
+
+def tables(fu):
+    """{name: bytes}: the tables of FU, longer. Weapon n of P3 is record FU_RECORDS + n, its model m is FU_MODELS + m"""
+    boot = (ROOT / "build/ULES01213/BOOT.BIN").read_bytes(); ram = (ROOT / "build/p3rd/ram.bin").read_bytes()
+    f = lambda a, n: boot[a - FU_BASE:][:n]; g = lambda a, form: struct.unpack_from(form, ram, a - 0x8800000)
+    item = translate(texts(ram, P3_ITEMS - 0x8800000, 980), texts(fu.read(TEXTS), FU_ITEMS, 1261)); new = lambda n: FU_RECORDS + n if n else 0
+    def materials(row):
+        m = {}
+        for i, n in zip(row[::2], row[1::2]):
+            if i: m[item[i]] = m.get(item[i], 0) + n
+        assert len(m) <= 4 and all(0 < n < 100 for n in m.values()); m = [x for p in m.items() for x in p]; return m + [0] * (8 - len(m))
+    records, recipes, forge = bytearray(f(RECORDS, 24 * FU_RECORDS)), bytearray(f(RECIPES, 28 * FU_RECORDS)), bytearray(f(FORGE, 26 * FU_FORGED))
+    for n in range(AXES + 1):
+        r = bytes(ram[P3_RECORDS - 0x8800000 + 28 * n:][:28]); model, rarity, price, row, level, attack = struct.unpack_from("<2HI2BH", r)
+        # hidden elements (below 0 in P3) need a skill that FU does not have; +0x13 is the phial, +0x15 the place in lists
+        element, value, state, power = (x if x < 128 or k % 2 == 0 else 0 for k, x in enumerate(r[14:18])); element, state = element * (value > 0), state * (power > 0)
+        records += struct.pack("<H2BI2BH2B4B2B4B", FU_MODELS + model, rarity, 0, price, row, level, attack, r[12], r[13], element, value, state, power, r[18], r[19], 0, r[24], 0, 0)
+        recipes += struct.pack("<14H", *materials(g(P3_RECIPES + 36 * n, "<8H")), *map(new, g(P3_RECIPES + 36 * n + 16, "<4H")), 0, 0)
+    first = FU_RECORDS + 2 # the axe that was here first is now a copy of the second of P3
+    records[24 * RECORD:24 * RECORD + 24] = records[24 * first:24 * first + 24]
+    recipes[28 * RECORD + 16:28 * RECORD + 28] = recipes[28 * first + 16:28 * first + 28]
+    for n in range(FORGED):
+        r = g(P3_FORGE + 36 * n, "<2B17H"); forge += struct.pack("<2B9H4BH", 5, r[1], new(r[2]), *materials(r[3:11]), r[11], r[12], 0, 0, 0xFFFF)
+    forge += b"\xff" + bytes(25); names = [x.replace("í", "i").replace("ð", "d").encode("ascii") for x in ["dummy"] + texts(ram, P3_NAMES - 0x8800000, AXES + 1)[1:]] # FU has no letters for í and ð
+    banks = b"".join(struct.pack("<2H", FILES + MODELS + m, FILES + 2 * MODELS + m) for m in range(MODELS)); types = bytearray(f(TYPES, FU_MODELS)) + bytes([TYPE] * MODELS); types[WEAPON - 0xD50] = TYPE
+    old = bytearray(f(BANKS, 4 * FU_MODELS)); old[4 * (WEAPON - 0xD50):4 * (WEAPON - 0xD50) + 4] = banks[4:8]
+    # sharpness: six colours in P3, seven here: the last one stays empty
+    sharp = b"".join(struct.pack("<7H", *(g(P3_SHARP + 12 * k, "<5H")), 450, 450) for k in range(40))
+    about = f(ABOUT, 2 * FU_RECORDS) + struct.pack("<H", 0xFFF0) * (AXES + 1)
+    return {"records": bytes(records), "recipes": bytes(recipes), "forge": bytes(forge), "types": bytes(types), "banks": bytes(old) + banks, "sharp": sharp, "about": about,
+            "names": b"".join(x[:23].ljust(24, b"\0") for x in names)}
+
 def main():
-    n = int(sys.argv[1]) if len(sys.argv) > 1 else 1713; out = ROOT / "build/new_files"; out.mkdir(parents=True, exist_ok=True)
-    b, fu, p3 = moves(); (out / f"{MOVES}.bin").write_bytes(b); w = model.weapon(p3.read(n), fu.read(SKELETON)); (out / f"{WEAPON}.bin").write_bytes(w)
+    out = ROOT / "build/new_files"; more = out / "more"; more.mkdir(parents=True, exist_ok=True)
+    b, fu, p3 = moves(); (out / f"{MOVES}.bin").write_bytes(b); bones = fu.read(SKELETON); models = [model.weapon(p3.read(1713 + m), bones) for m in range(MODELS)]
     (out / f"{TEXTS}.bin").write_bytes(names(fu)); (out / f"{ICONS}.bin").write_bytes(icons(fu))
-    head, first, table, recordings = sound.axe(fu, p3)
-    for k, x in enumerate((head, first, table)): (out / f"{SOUND + k}.bin").write_bytes(x)
-    (out / "axe_sound.raw").write_bytes(recordings); print(f"sound: {len(recordings)} bytes of recordings")
-    print(f"moves {len(b)} bytes (long sword {len(fu.read(LONG_SWORD))}), weapon {len(w)} bytes")
-    again = dict(mo.whole(b, False)); print("motions", len(again), "bones", {len(m) for m in again.values()})
+    recordings, banks, table = sound.axe(fu, p3); (out / f"{SOUND}.bin").write_bytes(table); (out / "axe_sound.raw").write_bytes(recordings)
+    for n in (WEAPON, SOUND + 1, SOUND + 2): (out / f"{n}.bin").unlink(missing_ok=True) # from an older version
+    files = models + [h for h, _ in banks] + [d for _, d in banks]; at = [0]
+    for k, x in enumerate(files): (more / f"{k}.bin").write_bytes(x); at.append(at[-1] + (len(x) + 2047) // 2048)
+    (out / "axe_files.raw").write_bytes(struct.pack(f"<{len(at)}I", *at))
+    for n, x in tables(fu).items(): (out / f"axe_{n}.raw").write_bytes(x)
+    print(f"{len(files)} files of models and sounds, {2 * at[-1]} KB; {len(recordings)} bytes of recordings in our code; moves {len(b)} bytes")
 if __name__ == "__main__": main()

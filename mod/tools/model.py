@@ -15,7 +15,7 @@ import pathlib, struct, sys
 import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
-MARK = 0x41584521 # the same in mod/src/axe.c
+MARK = 0x41584522 # the same in mod/src/axe.c
 
 def package(b):
     n = struct.unpack_from("<I", b)[0]
@@ -79,11 +79,17 @@ def to_fu(m, bones=None, meshes=0):
     for x in parts: off.append(o); o += len(x)
     return struct.pack("<8sI4f2H8I", b"pmo\x001.0\x00", o, *H[1:5], n, H[6], *off, 0, 0).ljust(0x40, b"\0") + b"".join(parts)
 
+def fifth(b):
+    """a skeleton of FU for weapons, {grip, shaft, two parts}, with one more bone, next to the last; the code places them all"""
+    n, = struct.unpack_from("<I", b, 4); assert n == 5 and len(b) == 28 + 4 * 268; b = bytearray(b); last = len(b) - 268
+    new = bytearray(b[last:]); struct.pack_into("<4i", new, 12, 4, 1, -1, -1); struct.pack_into("<i", b, last + 24, 4)
+    struct.pack_into("<2I", b, 4, n + 1, len(b) + 268); return bytes(b + new)
+
 def weapon(p3, fu):
     """Both are packages {model, skeleton, texture}. The grip hangs on bone 1 of FU, which the hand holds, the shaft on 0,
     the axe blade on 2, the sword blade on 3. mod/src/axe.c moves them; it knows the model by the mark in its last word."""
     p, f = package(p3), package(fu); meshes = struct.unpack_from("<H", f[0], 0x1C)[0]
-    m = bytearray(to_fu(p[0], {1: 0, 2: 2, 3: 3}, meshes)); struct.pack_into("<I", m, 0x3C, MARK); parts = [bytes(m), f[1], p[2]]; o, head, body = 0x20, struct.pack("<I", 3), b""
+    m = bytearray(to_fu(p[0], {1: 0, 2: 2, 3: 3, 4: 4}, meshes)); struct.pack_into("<I", m, 0x3C, MARK); parts = [bytes(m), fifth(f[1]), p[2]]; o, head, body = 0x20, struct.pack("<I", 3), b""
     for x in parts: x += bytes(-len(x) % 16); head += struct.pack("<2I", o, len(x)); body += x; o += len(x)
     return head.ljust(0x20, b"\0") + body
 

@@ -23,14 +23,16 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
   made on the build with sounds and icons: `axe_village`, `axe_quest`: the axe on the back, a Popo next to the hunter, 10 potions). A state
   holds the code of that moment: use one from before the module is loaded, or write the new code into memory
   (`mod/tests/drink_walk.py` does). Keys of the test profile: F2 save state, F4 load, F3 speed x10. They work only while
-  its window has the focus. Teleport by writing the position; put items in the bag through memory.
+  its window has the focus. Without focus, through the debugger (`G.ask` in `mod/tests/drive.py`): `game.state.save {"path": ...}` (the file
+  comes a moment later), `game.state.load`, `game.speed.set {"percent": 300}`. Teleport by writing the position; put items in the bag through memory.
 - PPSSPP gives a screenshot only while the CPU is paused (`shot` does it). `cpu.resume` has no reply.
 
 ## Hard rules
 
 - **New code goes in `mod/src/*.c`** (any size, own data): `mod/tools/extra.py` compiles it with psp-gcc, links it at 0x09E00000 and puts it
   into BOOT.BIN as a second segment, which PPSSPP loads at the start. `mod/src/hook.h`: `HOOK(module, function, ours)` redirects a function,
-  `ORIG(function)` calls the original, `PATCH` changes data. No module is linked again: a build takes 6 seconds.
+  `ORIG(function)` calls the original, `PATCH` changes data, `MOVE(id, from, size, to)` makes the whole game use our longer copy of a table
+  (every `lui` + low half that refers into it; the build prints how many). No module is linked again: a build takes 6 seconds.
   `func_<address>[_module]` and `D_<address>` need no list. A hook needs two first instructions without a jump. Not for the units that already
   changed in `src/`: those keep the old way, and the next rule.
 - **A changed function in `src/` keeps its exact size.** BOOT.BIN and the overlays call each other at fixed addresses. One
@@ -119,6 +121,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   **507 and 540 are used by no weapon**; 507 (file 3915) is our Switch Axe.
 - Weapon records, first u16 is the model: melee `D_08959FCC` (24 bytes, kind 5, 1150 records), guns `D_08960B9C` (28 bytes).
   The hunter's weapon: `D_089CC438` + 0x30 + 0x31 kind, + 0x32 record (464 in our states).
+- Any number of further files: `build/new_files/more/<n>.bin` is file 39458 + n (`MOD_FILES`, `mod/src/files.c`).
 - Files: `build/new_files/<n>.bin` goes into `DATA.BIN` of our ISO, behind the old ones (`make_iso.py`): n < 6657 replaces a file, also
   with a longer one; 6657-6670 are new, which `MOD_NEW_FILES` makes possible (a longer table, 3 constants in `unit_0884D878`).
   Data installed on the memory stick has its own table: do not use the game's DATA INSTALL with the mod.
@@ -152,8 +155,16 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 
 ## The Switch Axe in the game: weapon type 11 (`mod/src/axe.c`, switch `include/mod_axe.h`; not in mod.h, which makes more modules link)
 
-- `uv run mod/tools/switch_axe.py [1713-1738]` writes `build/new_files/3915.bin` (model), `6657.bin` (moves), `19.bin` (name), `6658-6660.bin`, `axe_sound.raw`
-  (sounds), then `mod/build.sh iso`. Sold in the village for 1000z. Tests: `mod/tests/switch_axe.py <port> axe|sword` (state `school`: moves, modes,
+- `uv run mod/tools/switch_axe.py` makes everything from the ISO of P3 (`build/new_files`, `axe_*.raw`), then `mod/build.sh iso`.
+- **All 71 axes of P3**: axe k is weapon record 1150 + k, model m (0-25) is model 553 + m; both tables are our longer copies
+  (`mod/src/axe_tables.c`: records, recipes, forge list, types, sound banks, sharpness, names, descriptions). Record 733 is the first axe we had,
+  now equal to axe 2, for old saves. `mod/tools/axe_recipes.py`: materials of P3 that FU does not have become others, by our choice.
+- A weapon model of FU has a place of 22528 bytes, axes need up to 23456: all weapons are loaded at 0x09DC0000 + 0x6000 * player.
+  The village compares the number of the loaded file with model + 0xD50.
+- Shop: Old Yukumo Switchaxe 300z, Bone Axe 1000z. Smith: create Yukumo Switch Axe, the others are upgrades. The smith counts the items of
+  the box (`D_089CC438` + 0x4A0 + 0x3F28, 24 of {id, count} is the bag of the village).
+- In save states from before, the slots of weapons have the old size: a second change of weapon shows none. Not after a real start.
+- Tests in the training school: `lend(g, axe)` in `drive.py` makes the quest lend any axe. Tests: `mod/tests/switch_axe.py <port> axe|sword` (state `school`: moves, modes,
   gauge), `switch_axe_sound.py` (`school`), `switch_axe_hits.py` (state `popo`: damage, run, roll, sheathe), about a minute each; they can run at the same time.
 - `moves[]` in axe.c are the actions, `nexts[]` what follows them (button, stick, first and last frame), `rows[]` the attacks (first frame, length, power),
   all from P3's `we08`: actions are group 4 there, motion 1100 + slot. `BOUNCE` must stay action 3 (`func_09BAE130` starts it).

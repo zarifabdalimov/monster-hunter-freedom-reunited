@@ -11,7 +11,7 @@ all (file 0x1257: 1-31 weapon, 32-47 voice). P3 has a bank for the weapon type a
 import struct
 TABLE, OURS = 0x1257, 0x30 # file of FU's table; what P3 calls n is n + OURS for us
 AXE_TYPE, AXE_MODEL, AXE_TABLE = (2329, 2328), (2331, 2330), 2327 # files of P3: Head and recordings
-MARK, SHORT = 0x53455841, 0x800
+MARK, SHORT, OWN = 0x53455841, 0x800, 1 << 30 # the last two are also in mod/src/axe_sound.c
 
 def parse(head):
     """programs {n: (8 bytes, [splits])}, samples, recordings"""
@@ -52,6 +52,15 @@ def table(fu, p3):
     return b + bytes(0x1000 - len(b))
 
 def axe(fu, p3):
-    """Head, the first bytes the game loads for it (nothing), table, recordings"""
-    head, data = merge([(p3.read(AXE_MODEL[0]), p3.read(AXE_MODEL[1])), (p3.read(AXE_TYPE[0]), p3.read(AXE_TYPE[1]))], (0, 4)) # program 2 is used by none of the moves
-    return head, bytes(SHORT), table(fu.read(TABLE), p3.read(AXE_TABLE)), data
+    """The recordings of the weapon type, which stay in our code, and for each model of P3 {Head, its own recordings}. The place
+    of a recording of the first kind has OWN set. Model 0 has the bank of model 1."""
+    keep, kind = (0, 4), (p3.read(AXE_TYPE[0]), p3.read(AXE_TYPE[1])); out, same = [], None # program 2 is used by none of the moves
+    for m in range(26):
+        k = 2 * max(m - 1, 0); one = (p3.read(AXE_MODEL[0] + k), p3.read(AXE_MODEL[1] + k))
+        cut = len(merge([one], keep)[1]); head, data = merge([one, kind], keep); head = bytearray(head); v, = struct.unpack_from("<I", head, 0x1C)
+        for i in range(struct.unpack_from("<I", head, v + 8)[0] + 1):
+            o, = struct.unpack_from("<I", head, v + 16 + 20 * i)
+            if o >= cut: struct.pack_into("<I", head, v + 16 + 20 * i, o - cut | OWN)
+        struct.pack_into("<I", head, 16, (cut + SHORT - 1) // SHORT * SHORT) # the voice is loaded behind this
+        assert same in (None, data[cut:]); same = data[cut:]; out.append((bytes(head), data[:cut]))
+    return same, out, table(fu.read(TABLE), p3.read(AXE_TABLE))

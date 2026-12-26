@@ -14,7 +14,7 @@
 #include "mod_axe.h"
 #include "hook.h"
 
-typedef int s32; typedef unsigned int u32; typedef unsigned char u8; typedef short s16; typedef unsigned short u16; typedef float f32;
+typedef int s32; typedef unsigned int u32; typedef unsigned char u8; typedef signed char s8; typedef short s16; typedef unsigned short u16; typedef float f32;
 typedef Unk09A652A0 Hunter;
 
 extern Unk089CC438 *D_089CC438;
@@ -179,7 +179,7 @@ static const u8 rolls[LISTS] = { [L_CHOP] = 80, [L_RISE] = 74, [L_FORWARD] = 64,
     [L_DOUBLE] = 80, [L_RISING] = 50, [L_STAB] = 126, [L_PULL_OUT] = 126, [L_BLAST] = 160 };
 
 /* also inside of AS_LONG_SWORD, where the type is 7 for a moment */
-static s32 is_axe(void *q) { UnkObj_A *p = q; return p->unk1E9 == 0 && (p->unk1E8 == MOD_AXE_TYPE || (p->unk1E8 == 7 && ((Hunter *)q)->unk534 == MOD_AXE_MODEL)); }
+static s32 is_axe(void *q) { UnkObj_A *p = q; return p->unk1E9 == 0 && (p->unk1E8 == MOD_AXE_TYPE || (p->unk1E8 == 7 && IS_AXE_MODEL(((Hunter *)q)->unk534))); }
 
 /* The stance and the run of the sword have motions of their own: entries 0x30 to 0x33 of the first two tables in the file of the
  * motions are the stance and the run of each mode, copied to the numbers that the game uses. */
@@ -370,75 +370,153 @@ static void drawn(Hunter *p, s32 a) {
 }
 
 /* Where the parts of the model are. The numbers are those of Portable 3rd (its game_task, 0x09D0D3C8): the parts follow the frames
- * of the motion, not a clock. half: turn of the sword blade, 1 is 180 degrees; tilt: of the axe blade, in degrees; z: place on the
- * shaft (the hand is at 0, both start at 133); shaft: how far it is pushed in, 1 on the back. */
-typedef struct Parts { f32 half, x, z, size, tilt, axeX, axeZ, shaft; } Parts;
+ * of the motion, not a clock. There are kinds of axes, which differ in the places of their parts; the curves are those of the
+ * first kind, and a key between two places of it lies between the same two of the other. turn: of the sword blade, tilt: of the
+ * axe blade, in degrees; x, z: places on the shaft (the hand is at 0); shaft: how far it is pushed in, 1 on the back; grow, lean:
+ * length and turn of an extra part that hangs on the sword blade. */
+typedef struct Parts { f32 turn, x, z, size, tilt, axeX, axeZ, shaft, grow, lean; } Parts;
+#define PARTS 10
 typedef struct Key { f32 time, v[4]; } Key;
 #define END 9999
-#define FOLDED 0.0556f /* ten degrees */
-static const Parts asAxe = { 0, 0, 133, 1, 0, 0, 133, 0 }, asSword = { 1, 0, 113, .9f, 0, 8, 0, 0 }, asBack = { FOLDED, 5, 80, .9f, 0, 8, 0, 1 },
-    asShake = { 1, 0, 113, .9f, -27, 6, -8, 0 };
-static Parts shown[4];
-/* the sword blade: turn, x, z */
-static const Key swordOut[] = { { 14, { 0, 0, 133 } }, { 22, { 0, 12, 133 } }, { 46, { 0, 12, 133 } }, { 56, { .25f, 4.5f, 133 } }, { 58, { .5f, 3, 133 } },
-    { 60, { .75f, 1.5f, 133 } }, { 62, { 1, 0, 137 } }, { 68, { 1, 0, 100 } }, { 74, { 1, 0, 113 } }, { END } };
+/* as an axe, as a sword, on the back */
+static const Parts poses[5][3] = {
+    { { 0, 0, 133, 1, 0, 0, 133, 0, 1, 0 }, { -180, 0, 113, .9f, 0, 8, 0, 0, 3, 0 }, { -10, 5, 80, .9f, 0, 8, 0, 1, 1, 0 } },
+    { { 0, -3, 168, 1, 0, 0, 133, 0, 1, 0 }, { 0, -3, 168, .8f, 0, 8, 0, 0, 2.5f, 0 }, { 0, -3, 132, .8f, 0, 8, 0, 1, 1, 0 } }, /* a wheel that grows */
+    { { 0, 0, 133, 1, 0, 0, 100, 0, 1, 0 }, { -180, -10, 165, .9f, 0, 8, 0, 0, 1, 0 }, { 0, 5, 68, .9f, 0, 8, 0, 1, 1, 0 } }, /* the cat */
+    { { 0, 0, 133, 1, 0, 0, 133, 0, 1, 0 }, { -180, 0, 115, .9f, 0, 8, 0, 0, 1.5f, 90 }, { -10, 5, 80, .9f, 0, 8, 0, 1, 1, 0 } }, /* Akantor */
+    { { 0, 0, 133, 1, 0, 0, 133, 0, 1, 0 }, { -90, 4, 123, .9f, 0, 4, 58, 0, 3, 0 }, { 85, -3, 86, .9f, 0, 4, 58, 1, 1, 0 } }, /* a scythe */
+};
+enum { WHEEL = 1, TURNS = 3 };
+typedef struct Model { u8 kind, half, axeZ, z, extraZ; s8 x; } Model; /* half: the axe blade tilts half as far; the places are those in the file */
+static const Model plain = { 0, 0, 133, 133, 0, 0 };
+static const Model *model(s32 n) {
+    static const Model tail = { 0, 0, 133, 133, 20, 0 }, wheel = { WHEEL, 0, 133, 168, 0, -3 }, cat = { 2, 0, 100, 133, 0, 0 }, turns = { TURNS, 0, 133, 133, 0, 0 },
+        stiff = { 0, 1, 133, 133, 0, 0 }, scythe = { 4, 0, 133, 133, 0, 0 };
+
+    switch (n - MOD_AXE_MODELS) {
+    case 10: return &tail;
+    case 14: return &wheel;
+    case 15: return &cat;
+    case 17: return &turns;
+    case 19: case 22: return &stiff;
+    case 20: return &scythe;
+    }
+    return &plain;
+}
+static struct { Parts at; const Model *model; } shown[4];
+/* the sword blade: turn, x (parts of those of the kind), z */
+static const Key swordOut[] = { { 14, { 0, 0, 133 } }, { 22, { 0, 2.4f, 133 } }, { 46, { 0, 2.4f, 133 } }, { 56, { 0.25f, 0.9f, 133 } },
+    { 58, { 0.5f, 0.6f, 133 } }, { 60, { 0.75f, 0.3f, 133 } }, { 62, { 1, 0, 137 } }, { 68, { 1, 0, 100 } }, { 74, { 1, 0, 113 } }, { END } };
 static const Key swordOutFast[] = { { 20, { 0, 0, 133 } }, { 30, { 1, 0, 113 } }, { END } };
-static const Key swordIn[] = { { 16, { 1, 0, 113 } }, { 20, { 1, 0, 133 } }, { 26, { 1, 0, 128 } }, { 66, { 1, 0, 133 } }, { 72, { .72f, 0, 133 } },
-    { 76, { .43f, 0, 133 } }, { 88, { 0, 0, 133 } }, { END } };
-static const Key swordInFast[] = { { 18, { 1, 0, 113 } }, { 24, { .53f, 0, 133 } }, { 32, { 0, 0, 133 } }, { END } };
+static const Key swordIn[] = { { 16, { 1, 0, 113 } }, { 20, { 1, 0, 133 } }, { 26, { 1, 0, 128 } }, { 66, { 1, 0, 133 } },
+    { 72, { 0.717f, 0, 133 } }, { 76, { 0.428f, 0, 133 } }, { 88, { 0, 0, 133 } }, { END } };
+static const Key swordInFast[] = { { 18, { 1, 0, 113 } }, { 24, { 0.533f, 0, 133 } }, { 32, { 0, 0, 133 } }, { END } };
+static const Key swordBlast[] = { { 50, { 1, 0, 113 } }, { 56, { 1, 0, 133 } }, { 68, { 0.867f, 0, 133 } }, { 92, { 0, 0, 133 } }, { END } };
+static const Key swordDraw[] = { { 26, { 1, 1, 80 } }, { 54, { 0, 0, 133 } }, { END } };
+static const Key swordDrawFast[] = { { 16, { 1, 1, 80 } }, { 34, { 0, 0, 133 } }, { END } };
+static const Key swordFold[] = { { 10, { 0, 0, 133 } }, { 30, { 1, 1, 80 } }, { END } };
 static const Key swordStays[] = { { 0, { 1, 0, 113 } }, { END } };
-static const Key swordBlast[] = { { 50, { 1, 0, 113 } }, { 56, { 1, 0, 133 } }, { 68, { .867f, 0, 133 } }, { 92, { 0, 0, 133 } }, { END } };
-static const Key swordDraw[] = { { 26, { FOLDED, 5, 80 } }, { 54, { 0, 0, 133 } }, { END } };
-static const Key swordDrawFast[] = { { 16, { FOLDED, 5, 80 } }, { 34, { 0, 0, 133 } }, { END } };
-static const Key swordFold[] = { { 10, { 0, 0, 133 } }, { 30, { FOLDED, 5, 80 } }, { END } };
-static const Key swordFoldBack[] = { { 10, { 1, 0, 113 } }, { 16, { 1, 5, 135 } }, { 36, { 1, 5, 135 } }, { 42, { FOLDED, 5, 80 } }, { END } };
-/* the axe blade: size, tilt, x, z */
-static const Key axeBack[] = { { 14, { 1, 0, 0, 133 } }, { 22, { 1, 0, -7, 114 } }, { 38, { .9f, 0, 8, 0 } }, { 46, { .9f, -27, 8, 0 } }, { 62, { .9f, -27, 8, 0 } },
-    { 68, { .9f, 0, 8, 4 } }, { 74, { .9f, 0, 8, 0 } }, { END } };
-static const Key axeBackFast[] = { { 8, { 1, 0, 0, 133 } }, { 20, { .9f, -24, 8, 0 } }, { 30, { .9f, -24, 8, 0 } }, { 38, { .9f, 0, 8, 0 } }, { END } };
-static const Key axeOut[] = { { 16, { .9f, 0, 8, 0 } }, { 20, { .9f, -31, 2, 5 } }, { 26, { .9f, -31, 8, 0 } }, { 66, { .9f, -31, 8, 0 } }, { 72, { .9f, 0, 8, 0 } },
-    { 88, { 1, 0, 0, 133 } }, { END } };
-static const Key axeOutFast[] = { { 10, { .9f, 0, 8, 0 } }, { 18, { .9f, -30, 8, 0 } }, { 24, { .93f, 0, 6, 15 } }, { 38, { 1, 0, 0, 133 } }, { END } };
-static const Key axeStab[] = { { 22, { .9f, 0, 8, 0 } }, { 28, { .9f, -33, 6, -5 } }, { 34, { .9f, -27, 6, -8 } }, { 116, { .9f, -27, 6, -8 } },
-    { 124, { .9f, 0, 8, 0 } }, { END } };
-static const Key axeBlast[] = { { 76, { .9f, -27, 6, -8 } }, { 84, { .9f, 0, 6, -8 } }, { 104, { 1, 0, 0, 133 } }, { 110, { 1, 0, 0, 137 } }, { 116, { 1, 0, 0, 133 } }, { END } };
-static const Key axeDraw[] = { { 26, { .9f, 0, 8, 0 } }, { 54, { 1, 0, 0, 133 } }, { END } };
-static const Key axeDrawFast[] = { { 16, { .9f, 0, 8, 0 } }, { 34, { 1, 0, 0, 133 } }, { END } };
-static const Key axeFold[] = { { 10, { 1, 0, 0, 133 } }, { 16, { 1, 0, 0, 113 } }, { 26, { .9f, 0, 8, -7 } }, { 30, { .9f, 0, 8, 0 } }, { END } };
-static const Key axeFoldBack[] = { { 10, { .9f, 0, 8, 0 } }, { 16, { .9f, -24, 8, 0 } }, { 22, { .9f, -24, 8, 0 } }, { 30, { .9f, 0, 8, 0 } }, { END } };
+/* this one has degrees and places, not parts of those of the kind */
+static const Key swordFoldBack[] = { { 10, { -180, 0, 113 } }, { 16, { -180, 5, 135 } }, { 36, { -180, 5, 135 } }, { 42, { -10, 5, 80 } }, { END } };
+/* the axe blade: size, tilt, x (part), z */
+static const Key axeBack[] = { { 14, { 1, 0, 0, 133 } }, { 22, { 1, 0, -0.875f, 114 } }, { 38, { 0.9f, 0, 1, 0 } }, { 46, { 0.9f, -27, 1, 0 } },
+    { 62, { 0.9f, -27, 1, 0 } }, { 68, { 0.9f, 0, 1, 4 } }, { 74, { 0.9f, 0, 1, 0 } }, { END } };
+static const Key axeBackFast[] = { { 8, { 1, 0, 0, 133 } }, { 20, { 0.9f, -24, 1, 0 } }, { 30, { 0.9f, -24, 1, 0 } }, { 38, { 0.9f, 0, 1, 0 } },
+    { END } };
+static const Key axeOut[] = { { 16, { 0.9f, 0, 1, 0 } }, { 20, { 0.9f, -31, 0.25f, 5 } }, { 26, { 0.9f, -31, 1, 0 } }, { 66, { 0.9f, -31, 1, 0 } },
+    { 72, { 0.9f, 0, 1, 0 } }, { 88, { 1, 0, 0, 133 } }, { END } };
+static const Key axeOutFast[] = { { 10, { 0.9f, 0, 1, 0 } }, { 18, { 0.9f, -30, 1, 0 } }, { 24, { 0.93f, 0, 0.75f, 15 } },
+    { 38, { 1, 0, 0, 133 } }, { END } };
+static const Key axeStab[] = { { 22, { 0.9f, 0, 1, 0 } }, { 28, { 0.9f, -33, 0.75f, -5 } }, { 34, { 0.9f, -27, 0.75f, -8 } },
+    { 116, { 0.9f, -27, 0.75f, -8 } }, { 124, { 0.9f, 0, 1, 0 } }, { END } };
+static const Key axeBlast[] = { { 76, { 0.9f, -27, 0.75f, -8 } }, { 84, { 0.9f, 0, 0.75f, -8 } }, { 104, { 1, 0, 0, 133 } },
+    { 110, { 1, 0, 0, 137 } }, { 116, { 1, 0, 0, 133 } }, { END } };
+static const Key axeDraw[] = { { 26, { 0.9f, 0, 1, 0 } }, { 54, { 1, 0, 0, 133 } }, { END } };
+static const Key axeDrawFast[] = { { 16, { 0.9f, 0, 1, 0 } }, { 34, { 1, 0, 0, 133 } }, { END } };
+static const Key axeFold[] = { { 10, { 1, 0, 0, 133 } }, { 16, { 1, 0, 0, 113 } }, { 26, { 0.9f, 0, 1, -7 } }, { 30, { 0.9f, 0, 1, 0 } }, { END } };
+static const Key axeFoldBack[] = { { 10, { 0.9f, 0, 1, 0 } }, { 16, { 0.9f, -24, 1, 0 } }, { 22, { 0.9f, -24, 1, 0 } }, { 30, { 0.9f, 0, 1, 0 } },
+    { END } };
+/* the extra part: how much it has grown, turn */
+static const Key extraOutFast[] = { { 20, { 0, 0 } }, { 30, { 1, 90 } }, { END } };
+static const Key extraInFast[] = { { 18, { 1, 90 } }, { 24, { 0, 48 } }, { 42, { 0, 0 } }, { END } };
+static const Key extraBlast[] = { { 0, { 1, 90 } }, { 8, { 0, 0 } }, { END } };
+static const Key extraStays[] = { { 0, { 1, 90 } }, { END } };
+static const Key extraOut[] = { { 62, { 0 } }, { 68, { 1 } }, { END } };
+static const Key extraIn[] = { { 20, { 1 } }, { 26, { 0 } }, { END } };
+static const Key extraFold[] = { { 10, { 1 } }, { 16, { 0 } }, { END } };
+/* of the kind that has a part which turns */
+static const Key extraOutTurn[] = { { 46, { 0, 0 } }, { 56, { 0, 20 } }, { 58, { 0.4f, 45 } }, { 60, { 0.4f, 45 } }, { 62, { 0.6f, 90 } },
+    { 68, { 1, 90 } }, { END } };
+static const Key extraInTurn[] = { { 66, { 1, 90 } }, { 72, { 0.4f, 65 } }, { 76, { 0, 38 } }, { 88, { 0, 0 } }, { END } };
+static const Key extraFoldTurn[] = { { 36, { 1, 90 } }, { 42, { 0, 0 } }, { END } };
 static const Key shaftOut[] = { { 0, { 1 } }, { 4, { 0 } }, { END } }, shaftOutFast[] = { { 0, { 1 } }, { 2, { 0 } }, { END } }, shaftIn[] = { { 90, { 0 } }, { 98, { 1 } }, { END } };
 
-static void curve(const Key *k, f32 t, f32 *out, s32 n) {
-    f32 u = 0;
+/* a place of the first kind (its three are c0 > c1 >= c2) between those of another kind, as the original calculates it */
+static f32 among(f32 z, f32 c0, f32 c1, f32 c2, f32 k0, f32 k1, f32 k2) {
+    if (z == c1) return k1;
+    if (z >= c0) return z - c0 + k0;
+    if (z <= c2) return c2 - z + k2;
+    return z > c1 ? k1 + z / c0 * (k0 - k1) : k2 + z / c1 * (k1 - k2);
+}
+
+enum { SWORD, SWORD_FOLDS, SWORD_PLACES, AXE_BLADE, REST };
+static void key(const f32 *v, f32 *out, s32 n, s32 what, const Parts *k) {
     s32 i;
 
-    while (k[1].time < END && t >= k[1].time) k++;
-    if (k[1].time < END && t > k[0].time) u = (t - k[0].time) / (k[1].time - k[0].time);
-    for (i = 0; i < n; i++) out[i] = u == 0 ? k[0].v[i] : k[0].v[i] + (k[1].v[i] - k[0].v[i]) * u;
+    for (i = 0; i < n; i++) out[i] = v[i];
+    if (what == AXE_BLADE) { out[2] *= k[1].axeX; out[3] = among(v[3], 133, 0, 0, k[0].axeZ, k[1].axeZ, k[1].axeZ); if (v[3] == 0) out[3] = k[1].axeZ; }
+    if (what > SWORD_PLACES) return;
+    out[2] = among(v[2], 133, 113, 80, k[0].z, k[1].z, k[2].z);
+    if (what == SWORD_PLACES) { out[0] = v[0] == -180 ? k[1].turn : k[2].turn; out[1] = v[1] == 0 ? k[1].x : k[2].x; }
+    else { out[0] *= k[what == SWORD ? 1 : 2].turn; out[1] *= k[2].x; }
+}
+
+static void curve(const Key *c, f32 t, f32 *out, s32 n, s32 what, const Parts *k) {
+    f32 u = 0, next[4];
+    s32 i;
+
+    while (c[1].time < END && t >= c[1].time) c++;
+    if (c[1].time < END && t > c[0].time) u = (t - c[0].time) / (c[1].time - c[0].time);
+    key(c[0].v, out, n, what, k);
+    if (u == 0) return;
+    key(c[1].v, next, n, what, k);
+    for (i = 0; i < n; i++) out[i] += (next[i] - out[i]) * u;
 }
 
 #define SHEATHES(p) ((p)->unk324 == 1003 || (p)->unk324 == 1005)
 static void parts(Hunter *p) {
-    Parts to = !DRAWN(p) ? asBack : AXE(p)->sword ? asSword : asAxe;
-    f32 *a = (f32 *)&shown[p->unk1E6 & 3], *b = (f32 *)&to, t = FRAME(p);
-    const Key *sword = 0, *axe = 0, *shaft = 0;
-    s32 i;
+    const Model *m = shown[p->unk1E6 & 3].model = model(p->unk534);
+    const Parts *k = poses[m->kind];
+    Parts to = k[!DRAWN(p) ? 2 : AXE(p)->sword ? 1 : 0];
+    f32 *a = (f32 *)&shown[p->unk1E6 & 3].at, *b = (f32 *)&to, t = FRAME(p), e[2] = { 0, 0 };
+    const Key *sword = 0, *axe = 0, *shaft = 0, *extra = 0;
+    s32 i, now = 0, what = SWORD, turns = m->kind == TURNS;
 
     switch (p->unk324) {
-    case 1002: sword = swordDraw; axe = axeDraw; shaft = shaftOut; break;
-    case 1003: case 1005: shaft = shaftIn; if (AXE(p)->sword) { sword = swordFoldBack; axe = axeFoldBack; } else { sword = swordFold; axe = axeFold; } break;
-    case ID(0x0C): sword = swordDrawFast; axe = axeDrawFast; shaft = shaftOutFast; break;
-    case ID(0x16): sword = swordStays; axe = axeStab; break;
-    case ID(0x17): to = asShake; break;
-    case ID(0x19): sword = swordBlast; axe = axeBlast; break;
-    case ID(0x28): sword = swordOut; axe = axeBack; break;
-    case ID(0x29): if (p->unk299 == TO_AXE) { sword = swordIn; axe = axeOut; } break; /* not RELOAD */
-    case ID(0x2A): sword = swordOutFast; axe = axeBackFast; break;
-    case ID(0x2B): sword = swordInFast; axe = axeOutFast; break;
+    case 1002: sword = swordDraw; axe = axeDraw; shaft = shaftOut; what = SWORD_FOLDS; break;
+    case 1003: case 1005: shaft = shaftIn;
+        if (AXE(p)->sword) { sword = swordFoldBack; axe = axeFoldBack; extra = turns ? extraFoldTurn : extraFold; what = SWORD_PLACES; }
+        else { sword = swordFold; axe = axeFold; what = SWORD_FOLDS; }
+        break;
+    case ID(0x0C): sword = swordDrawFast; axe = axeDrawFast; shaft = shaftOutFast; what = SWORD_FOLDS; break;
+    case ID(0x16): sword = swordStays; axe = axeStab; extra = extraStays; break;
+    case ID(0x17): to.x = 0; to.size = .92f; to.tilt = -24.63f; to.axeX *= .75f; to.axeZ = -8; now = 1; break;
+    case ID(0x19): sword = swordBlast; axe = axeBlast; extra = extraBlast; break;
+    case ID(0x28): sword = swordOut; axe = axeBack; extra = turns ? extraOutTurn : extraOut; break;
+    case ID(0x29): if (p->unk299 == TO_AXE) { sword = swordIn; axe = axeOut; extra = turns ? extraInTurn : extraIn; } break; /* not RELOAD */
+    case ID(0x2A): sword = swordOutFast; axe = axeBackFast; extra = extraOutFast; break;
+    case ID(0x2B): sword = swordInFast; axe = axeOutFast; extra = extraInFast; break;
     }
-    if (shaft) curve(shaft, t, a + 7, 1); else a[7] += (b[7] - a[7]) * (AXE(p)->shown ? .4f : 1);
-    if (sword) { curve(sword, t, a, 3); curve(axe, t, a + 3, 4); }
-    else for (i = 0; i < 7; i++) a[i] += (b[i] - a[i]) * (AXE(p)->shown ? .4f : 1); /* a move that was cut short */
+    if (shaft) curve(shaft, t, &to.shaft, 1, REST, k);
+    if (sword) {
+        curve(sword, t, &to.turn, 3, what, k);
+        curve(axe, t, &to.size, 4, AXE_BLADE, k);
+        if (extra) curve(extra, t, e, 2, REST, k);
+        to.grow = 1 + e[0] * (k[1].grow - 1);
+        to.lean = e[1] * k[1].lean / 90;
+    }
+    if (m->half) to.tilt *= .5f;
+    for (i = 0; i < PARTS; i++) a[i] += (b[i] - a[i]) * (!AXE(p)->shown || (i == 7 ? shaft != 0 : sword != 0 || now) ? 1 : .4f); /* .4: a move that was cut short */
 }
 
 /* every frame */
@@ -518,49 +596,77 @@ static void sounds(Hunter *p) {
     }
 }
 
-/* The model has parts: bone 1 is the grip in the hand, 0 the shaft, 2 the axe blade, 3 the sword blade. The axe blade slides back to
- * the hand; the sword blade lies folded with its point to the hand, and turns around while it slides forward. The matrices are
- * those that the graphics chip gets: 4 rows of 4, which contain the scale of the model (x, y, z at 0x10 of its header). */
-#define MARK 0x41584521
-#define PIVOT 133 /* the blades turn around this place of the shaft (z), and lie there in the file */
-static f32 root(f32 x) { f32 y; asm("sqrt.s %0, %1" : "=f"(y) : "f"(x)); return y; }
+/* The model has parts: bone 1 is the grip in the hand, 0 the shaft, 2 the axe blade, 3 the sword blade, 4 the extra part. The axe
+ * blade slides back to the hand; the sword blade lies folded with its point to the hand, and turns around while it slides forward.
+ * The matrices are those that the graphics chip gets: 4 rows of 4, which contain the scale of the model (x, y, z at 0x10 of its
+ * header). */
+#define MARK 0x41584522 /* - 1: the model of older save states, which has no extra part */
 
-/* s, c: sine and cosine of the turn in the plane of the blade; size: of its width and length */
-static void place(char *bones, s32 bone, f32 *scale, f32 s, f32 c, f32 size, f32 x, f32 z) {
-    f32 *m = (f32 *)(bones + 0x250 + 0x50), *o = (f32 *)(bones + bone * 0x250 + 0x50);
+/* close enough for a blade: -180 to 270 degrees */
+static f32 sine(f32 d) {
+    f32 h, q;
+
+    if (d > 180) d -= 360;
+    h = (d < 0 ? -d : d) / 180;
+    q = h * (1 - h);
+    q = 16 * q / (5 - 4 * q);
+    return d < 0 ? -q : q;
+}
+
+/* a place in the plane of the blades: x and z of a point p are xx * p.x + xz * p.z + x, zx * p.x + zz * p.z + z */
+typedef struct Plane { f32 xx, xz, zx, zz, x, z, y; } Plane;
+static void turned(Plane *o, f32 x, f32 z, f32 degrees, f32 wide, f32 thick, f32 lengthy) {
+    f32 s = sine(degrees), c = sine(degrees + 90);
+    o->xx = c * wide; o->xz = s * lengthy; o->zx = -s * wide; o->zz = c * lengthy; o->x = x; o->z = z; o->y = thick;
+}
+static void inside(Plane *o, const Plane *a, const Plane *b) {
+    o->xx = a->xx * b->xx + a->xz * b->zx; o->xz = a->xx * b->xz + a->xz * b->zz;
+    o->zx = a->zx * b->xx + a->zz * b->zx; o->zz = a->zx * b->xz + a->zz * b->zz;
+    o->x = a->xx * b->x + a->xz * b->z + a->x; o->z = a->zx * b->x + a->zz * b->z + a->z; o->y = a->y * b->y;
+}
+
+/* px, pz: where the part turns, in the file */
+static void place(char *bones, s32 bone, const f32 *scale, const Plane *a, f32 px, f32 pz) {
+    f32 *m = (f32 *)(bones + 0x250 + 0x50), *o = (f32 *)(bones + bone * 0x250 + 0x50), x = a->x - a->xx * px - a->xz * pz, z = a->z - a->zx * px - a->zz * pz;
     s32 i;
 
     for (i = 0; i < 16; i++) o[i] = m[i];
     for (i = 0; i < 3; i++) {
-        f32 ax = m[i] / scale[0], az = m[8 + i] / scale[2], bx = (c * ax - s * az) * size, bz = (s * ax + c * az) * size;
-        o[i] = bx * scale[0];
-        o[8 + i] = bz * scale[2];
-        o[12 + i] = m[12 + i] + z * az + x * ax - PIVOT * bz;
+        f32 ax = m[i] / scale[0], az = m[8 + i] / scale[2];
+        o[i] = (a->xx * ax + a->zx * az) * scale[0];
+        o[4 + i] = m[4 + i] * a->y;
+        o[8 + i] = (a->xz * ax + a->zz * az) * scale[2];
+        o[12 + i] = m[12 + i] + x * ax + z * az;
     }
 }
-
-/* the sine of 0 to 180 degrees (0 to 1), close enough for a blade */
-static f32 sine(f32 half) { f32 q = half * (1 - half); return 16 * q / (5 - 4 * q); }
 
 static void draw(char **part, char *mdl, char *ctx, s32 mesh);
 HOOK("BOOT.BIN", func_0886477C, draw);
 static void draw(char **part, char *mdl, char *ctx, s32 mesh) {
-    if (*(u32 *)(part[0] + 0x3C) == MARK) {
+    if ((*(u32 *)(part[0] + 0x3C) | 3) == (MARK | 3)) {
         char *bones = *(char **)(mdl + 0x110);
-        const Parts *k = &asBack;
-        f32 s, c;
+        const f32 *scale = (const f32 *)(part[0] + 0x10);
+        const Model *m = &plain;
+        const Parts *k = 0;
+        Plane blade, extra, both;
         s32 i;
 
         for (i = 0; i < 4; i++) {
             UnkObj_A *p = func_088DCEBC(D_09A4F0C4, i);
-            if (p != 0 && (char *)part == (char *)p + 0xF60 && is_axe(p)) k = &shown[i];
+            if (p != 0 && (char *)part == (char *)p + 0xF60 && is_axe(p)) { k = &shown[i].at; m = model(((Hunter *)p)->unk534); }
         }
-        s = k->tilt * .0174533f;
-        place(bones, 2, (f32 *)(part[0] + 0x10), s, root(1 - s * s), k->size, k->axeX, k->axeZ);
-        s = sine(k->half);
-        c = root(s < 1 ? 1 - s * s : 0);
-        place(bones, 3, (f32 *)(part[0] + 0x10), -s, k->half > .5f ? -c : c, 1, k->x, k->z);
-        place(bones, 0, (f32 *)(part[0] + 0x10), 0, 1, 1, 0, PIVOT + 100 * k->shaft);
+        if (k == 0) k = &poses[m->kind][2];
+        turned(&blade, k->axeX, k->axeZ, k->tilt, k->size, 1, k->size);
+        place(bones, 2, scale, &blade, 0, m->axeZ);
+        turned(&blade, k->x, k->z, k->turn, 1, 1, 1);
+        place(bones, 3, scale, &blade, m->x, m->z);
+        i = m->kind == WHEEL;
+        turned(&extra, 0, m->extraZ, k->lean, i ? k->grow : 1, i ? k->grow : 1, 1);
+        extra.zx *= k->grow; extra.zz *= k->grow; /* along the sword blade, also when it is turned */
+        inside(&both, &blade, &extra);
+        if (*(u32 *)(part[0] + 0x3C) == MARK) place(bones, 4, scale, &both, m->x, m->z + m->extraZ);
+        turned(&blade, 0, 100 * k->shaft, 0, 1, 1, 1);
+        place(bones, 0, scale, &blade, 0, 0);
     }
     ORIG(func_0886477C)(part, mdl, ctx, mesh);
 }
@@ -595,7 +701,7 @@ static void h_right(Hunter *p, s32 a) { AS_LONG_SWORD(p, ORIG(func_09AA83D8_game
 static void h_draw_attack(Hunter *p);
 HOOK("game_task", func_09BADF28_game_task, h_draw_attack);
 static void h_draw_attack(Hunter *p) {
-    if (p->unk534 != MOD_AXE_MODEL) { ORIG(func_09BADF28_game_task)(p); return; }
+    if (!IS_AXE_MODEL(p->unk534)) { ORIG(func_09BADF28_game_task)(p); return; }
     p->unk111C |= 0x800;
     func_09A8BB90_game_task(p);
     ACTION(p, 1, DRAW, 4);
@@ -604,7 +710,7 @@ static void h_draw_attack(Hunter *p) {
 static void h_draw_special(Hunter *p);
 HOOK("game_task", func_09BADF78_game_task, h_draw_special);
 static void h_draw_special(Hunter *p) {
-    if (p->unk534 != MOD_AXE_MODEL) { ORIG(func_09BADF78_game_task)(p); return; }
+    if (!IS_AXE_MODEL(p->unk534)) { ORIG(func_09BADF78_game_task)(p); return; }
     func_09A8BB90_game_task(p);
     ACTION(p, 1, GAUGE(p) < NEEDED ? RELOAD : DRAW_CUT, 4);
 }

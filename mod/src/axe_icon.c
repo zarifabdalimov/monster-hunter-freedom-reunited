@@ -19,7 +19,7 @@ SPRITE(small, 0x24B4, 24, 72, 16, 16);
 SPRITE(hud, 0x24B5, 40, 72, 12, 16);
 PATCH("BOOT.BIN", hud_icon, 0x0893AE68 + 22, 2, 0x24B5);
 
-extern struct { u16 model; u8 rest[22]; } D_08959FCC[];
+extern const struct { u16 model; u8 rest[22]; } axe_records[]; /* axe_tables.c */
 extern s32 func_0883029C(Unk089CBBEC *, u8 *, s32);
 
 /* the icon of a piece of equipment {-, kind, record}; small: the one for lists */
@@ -28,7 +28,7 @@ HOOK("BOOT.BIN", func_0883029C, h_icon);
 static s32 h_icon(Unk089CBBEC *ui, u8 *item, s32 small) {
     u16 id = *(u16 *)(item + 2);
 
-    if (item[1] == 5 && id <= 0x5DC && D_08959FCC[id].model == 507) return (u8)small ? SMALL : LARGE;
+    if (item[1] == 5 && id <= 0x5DC && IS_AXE_MODEL(axe_records[id].model)) return (u8)small ? SMALL : LARGE;
     return ORIG(func_0883029C)(ui, item, small);
 }
 #endif

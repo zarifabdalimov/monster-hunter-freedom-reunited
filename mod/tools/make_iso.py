@@ -45,7 +45,7 @@ def grow(d, data, end, boot=b"", places=()):
 
 def main():
     if len(sys.argv) != 4: raise SystemExit(__doc__)
-    root = pathlib.Path(__file__).resolve().parents[2]; need = [n for n in (19, 3915, 5355, 6657, 6658, 6659, 6660) if not (root / f"build/new_files/{n}.bin").exists()]
+    root = pathlib.Path(__file__).resolve().parents[2]; need = [n for n in (19, 5355, 6657, 6658) if not (root / f"build/new_files/{n}.bin").exists()]
     if need and "#define MOD_SWITCH_AXE 1" in (root / "include/mod_axe.h").read_text():
         raise SystemExit(f"MOD_SWITCH_AXE needs build/new_files/{need[0]}.bin: run mod/tools/switch_axe.py, or set it to 0 in include/mod_axe.h")
     src, build, out = map(pathlib.Path, sys.argv[1:])
@@ -77,7 +77,7 @@ def main():
     new = []
     if "#define MOD_NEW_FILES 1" in (build.parents[1] / "include/mod.h").read_text():
         toc, folder = d.toc[:d.count + 1], build.parent / "new_files"
-        while len(new) < 14 and (folder / f"{d.count + len(new)}.bin").exists():
+        while len(new) < 13 and (folder / f"{d.count + len(new)}.bin").exists():
             b = (folder / f"{d.count + len(new)}.bin").read_bytes(); b += bytes(-len(b) % SECTOR)
             new.append(d.encrypt(b, toc[-1])); toc.append(toc[-1] + len(b) // SECTOR)
         # longer versions of old files go behind them. The size of a file is the distance to the next one, unless the size
@@ -95,7 +95,10 @@ def main():
             elif i not in moved: continue
             sizes[k:k + 2] = [i, size]
         for i, (at, _) in moved.items(): toc[i] = at
-        toc += toc[-1:] * (0x6840 // 4 - len(toc)); end = tail * SECTOR
+        toc += toc[-1:] * (0x6840 // 4 - len(toc)); toc[-1] = tail # files beyond the table, see mod/src/files.c: the last word says where they start
+        for k in range(len(list((folder / "more").glob("*.bin")))):
+            b = (folder / f"more/{k}.bin").read_bytes(); b += bytes(-len(b) % SECTOR); new.append(d.encrypt(b, tail)); tail += len(b) // SECTOR
+        end = tail * SECTOR
         head = struct.pack(f"<{len(toc) + len(sizes)}I", *toc, *sizes); assert len(head) == 0x6840 + SIZE_BYTES <= d.toc[0] * SECTOR
         changes.append((d.base, d.encrypt(head, 0), f"file table with {len(new)} new files, {len(moved)} of them in place of old ones"))
         changes += grow(d, b"".join(new), end, *((boot, moved_boot) if moved_boot else ())); moved_boot = None
