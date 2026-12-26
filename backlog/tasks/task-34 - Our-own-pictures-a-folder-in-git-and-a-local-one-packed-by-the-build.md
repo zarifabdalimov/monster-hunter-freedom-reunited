@@ -1,11 +1,11 @@
 ---
 id: TASK-34
 title: 'Our own pictures: a folder in git and a local one, packed by the build'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-26 15:30'
-updated_date: '2026-12-26 15:32'
+updated_date: '2026-12-26 16:01'
 labels: []
 dependencies: []
 priority: medium
@@ -32,7 +32,7 @@ The build puts pictures into a texture pack for PPSSPP: mod/assets/textures (our
 - [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
 - [x] #2 The tests of what changed pass
 - [x] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -48,3 +48,9 @@ Pack byte for byte the same as the one tested before; seen in the game from the 
 
 Open: the push.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+mod/build.sh iso packs the pictures of mod/assets/textures (in git, ours) and mod/assets/local/textures (repository mhfu-mod-assets, private; wins) into a texture pack for PPSSPP and installs it for mod/play.sh and the tests. A fresh clone of the assets gives the same files.
+<!-- SECTION:FINAL_SUMMARY:END -->
