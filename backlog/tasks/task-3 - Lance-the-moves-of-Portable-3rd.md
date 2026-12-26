@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-26 07:21'
-updated_date: '2026-12-26 10:00'
+updated_date: '2026-12-26 10:28'
 labels:
   - weapon
 milestone: m-0
@@ -52,6 +52,8 @@ Evidence. #1, #2: the same presses in both games (combos, mashing, guard, steps,
 #4 is open: every new move plays sounds (lance.py sounds), but four of them (shield 64, 66, 10, sweep 6) are the nearest of FU, not the recordings of Portable 3rd. Also missing: the effects (glow of the strong counter, ring at the shield). Multiplayer and large monsters not tried.
 
 Criterion 4: P3's own sounds (mod/src/more_sounds.h, sounds.c). By correlation of the decoded recordings, P3's 6 and 10 are number 6 of FU in the lances both games have; 64, 66 and the hunters' sound 8 are not in FU and come from the ISO now. lance.py sounds: each move plays exactly the recording of P3's disc; pitch and volume read at the sound driver (LANCE_64 and 66 at 20000 Hz as recorded). more_sounds.py: the bank is right after a change of weapon and for hunters 1 to 4. switch_axe_sound.py passes as before. The same for gunlance (68, 71, hunters' 8, 15, 98) and sword and shield (4, 61, hunters' 8, 13).
+
+Running draw attack against a held monster, running straight at it: ours 8 of 8, FU's own (MOD_LANCE 0) 8 of 8 from the same places; P3 5 of 8 (all 5 from 300 and more; smaller monster). Always in the short motion (1010 / 1130). The move was right, the test ran past the Popo: it now taps L first. lance_hits.py charge, five fresh starts: see commit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

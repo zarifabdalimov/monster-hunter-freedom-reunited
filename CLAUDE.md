@@ -309,6 +309,9 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   time: old states fail to guard); P3 `+0x510` float, maximum `+0xBBA`. A Popo attacks only after it was hurt.
 - **Trap: `play_motion` of the motion that plays already, with a blend, inside one action** puts the hunter back by what it had travelled. Use blend 0 there.
 - **Trap: to test a switch at 0, start from `school`**: `patch` writes only units that differ from the original, so hooks of a switch that is off now stay in an older state and jump into nothing.
+- Lance, running draw attack: one blow, made when the short motion starts (1010, P3 1130), as in both games; it lands in that motion, never in the thrust after it. Seen at frame 42 in ours and in FU's own, 36 in P3.
+- **Trap in the tests: "up" of the stick follows the camera.** After a teleport tap L and wait half a second before a run, or the hunter runs past the monster. From too near (below 190 to a Popo) it slides around the body.
+- P3 has small monsters to hit in the area behind area 1 of `build/saves/3rd`: objects 0x9E871A0 + 0x5180 * n (4), place +0x80, angle +0x74, health +0x246.
 - Missing on the lance: effects (yellow glow of the strong counter, ring of the shield).
 - Sword and shield done (`MOD_SWORD_SHIELD`, with `combo.h`). `we01`: rows 0x9E49C80 (28 bytes), shapes 0x9E49F04 (those of FU), steps 0x9E49FAC (6 bytes), what follows
   0x9E4A1B8-0x9E4A9AC. New motions lie in free slots 0x12-0x1E, the old ones stay: with the switch at 0 the weapon is the original without other files.

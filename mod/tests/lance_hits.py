@@ -62,8 +62,8 @@ async def f(g):
           await ready(); got,lost=await popo.attack('select','-~1','triangle',way=420); n={k:[v for m,v in lost if m==k] for k in (1402,1412)}
           if all(n.values()): break
       check(all(n.values()),f'charge, thrust at its end: {n}, motions {got}, all {lost}')
-      for _ in range(5): # sheathed, running
-          await ready(); await g.press('square'); await asyncio.sleep(2.5); got,lost=await popo.attack('up+-~.35','up+triangle','-~1.6',way=480); d=[v for m,v in lost if m==MID or m==1010]
+      for _ in range(3): # sheathed, running straight at it: the stick follows the camera, so that goes behind the hunter first (or it runs past the Popo)
+          await ready(); await g.press('square'); await asyncio.sleep(2.5); got,lost=await popo.attack('ltrigger','-~.5','up+-~.35','up+triangle','-~1.6',way=480); d=[v for m,v in lost if m==1010]
           if d: break
       check(d,f'draw attack: {lost}, motions {got}'); return bad
     async def guarded(name,want,*b,way=110,stick=None): # R is held: it is no button of moves()
