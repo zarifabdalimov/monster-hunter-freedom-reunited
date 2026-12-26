@@ -7,7 +7,8 @@ description: Open the modded game with a chosen weapon, ready to fight, or refre
 
 There is a save state for each of the 12 weapons: in its quest of the training school, the lesson closed, the hunter ready to draw.
 
-    mod/play.sh axe              # opens the game with this weapon
+    mod/play.sh axe              # opens the game with this weapon; the user can type /load-save unite axe
+    mod/play.sh 3rd axe          # the same in Portable 3rd: /load-save 3rd axe
     mod/play.sh saves            # makes all 12 saves again, two at a time, 2-3 minutes: run it in the background
     mod/play.sh saves axe great  # only these
 
@@ -31,6 +32,15 @@ Weapons: `sword` (sword and shield), `dual`, `great`, `long`, `hammer`, `horn`, 
 - Docker is not needed for this, only for a build. The saves are game data and stay in `build/saves`, never in git.
 - The picture `build/saves/<weapon>.png` shows what a save looks like. Look at it if a weapon seems wrong.
 
+## Portable 3rd, to compare
+
+`mod/play.sh 3rd <weapon>` opens the original in a quest with the first weapon of that kind, on the back. Its code never changes, so its
+saves (`build/saves/3rd`, `mod/play.sh 3rd saves`) are made only once. Both games can be open at once.
+
+For a script: `mod/ppsspp-test.sh <iso of P3> build/saves/3rd/<weapon>.ppst` prints pid and port. The hunter is the object 0x9541310: +0x62 weapon
+type, +0x80 position, +0x18E motion, +0xF74 frame (float), +0x510 stamina (float, 600 is full). Triangle draws the weapon.
+Before a move is ported: measure motion and frames in both games with the same buttons, as `mod/tests/wild_swing.py` does.
+
 ## Speed of the emulator
 
 PPSSPP can run the game faster or slower, which often saves more time than anything else.
@@ -48,5 +58,5 @@ I J K L stick, S triangle, X circle, Z cross, A square, W is R, Q is L, Tab fast
 
 ## If a save fails
 
-`mod/tests/make_saves.py` says which weapon type and quest it found. It starts from the state `school` of the test profile, turns to the page of
+`mod/tests/make_saves.py` (Portable 3rd: `make_saves_p3.py`, from the state `p3_gate_axe`) says which weapon type and quest it found. It starts from the state `school` of the test profile, turns to the page of
 the weapon and answers YES. A lost button press is the usual reason; `play.sh` tries a second time by itself.

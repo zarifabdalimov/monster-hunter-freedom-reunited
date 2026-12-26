@@ -40,7 +40,7 @@ The first full build takes about 25 minutes. `iso` needs it once, then compiles 
 
     uv run mod/tools/mhdata.py list|extract|verify <iso> ...        # files in DATA.BIN
     uv run mod/tools/overlays.py <iso> extracted/overlays           # named code overlays
-    mod/play.sh <weapon>                                            # try a weapon at once, in its training quest
+    mod/play.sh [unite|3rd] <weapon>                                # try a weapon at once, in our build or in Portable 3rd
     uv run mod/tools/ppsspp.py <port> ...                           # live memory, buttons, screenshots
 
 Ghidra 12.2 with ghidra-allegrex, in `$(brew --prefix ghidra)/libexec/Ghidra/Extensions` (reinstall it after a brew upgrade).

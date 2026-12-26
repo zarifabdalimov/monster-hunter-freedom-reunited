@@ -19,7 +19,8 @@ This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decom
   changes (plain `mod/build.sh` does, and takes over 10 minutes per large module). Use `iso`.
 - For a test: `mod/ppsspp-test.sh [iso] [state]` starts a second PPSSPP with its own profile, `build/ppsspp-test`, and
   prints its pid and port. Never touch the user's own PPSSPP process, settings or saves.
-- **To let the user try something: `mod/play.sh <weapon>`** (skill `try-weapon`): a fresh save state for each weapon, in its training quest.
+- **To let the user try something: `mod/play.sh [unite|3rd] <weapon>`** (skill `try-weapon`, command `/load-save`): a save state for each weapon, in a quest, of our
+  build and of Portable 3rd (`build/saves`, `build/saves/3rd`). Start from the ones of Portable 3rd to film or measure a move of the original.
 - Test faster: save states in `build/ppsspp-test/states` (`quest`: in a quest; `popo`: with the axe near three Popo, menu open; `school`, `village`, `start`;
   made on the build with sounds and icons: `axe_village`, `axe_quest`: the axe on the back, a Popo next to the hunter, 10 potions). A state
   holds the code of that moment: use one from before the module is loaded, or write the new code into memory
@@ -211,6 +212,7 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - States of the test profile: `p3_axe` (quest, axe drawn, sword mode), `p3_gate_axe`, `p3_select` (character screen, for other weapons). There the hunter is
   at 0x944C9E0; at +0x38 {1, kind, u16 record}: 5 great sword, 6 sword and shield, 7 hammer, 8 lance, 9 heavy bowgun, 11 light bowgun, 12 long sword,
   13 Switch Axe, 14 gunlance, 15 bow, 16 dual blades, 17 horn.
+- Modules in memory of P3: game_sub 0x9BFAE00, game_task 0x9C57C80 (name at +0x20 of each; `demo_task` there at the title).
 - In `p3_axe` the hunter is the object 0x9541310 (another address in other states: look for its motion): +0x62 weapon type, +0x80 position, +0x18E motion,
   +0xF74 frame, +0x152C gauge.
 - Measured, equal in both: triangle and circle together again and again repeats the stab; only triangle goes on to the shaking and the blast.
