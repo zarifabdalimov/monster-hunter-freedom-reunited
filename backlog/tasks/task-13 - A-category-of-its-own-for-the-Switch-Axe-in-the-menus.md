@@ -1,11 +1,11 @@
 ---
 id: TASK-13
 title: A category of its own for the Switch Axe in the menus
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-26 07:21'
-updated_date: '2026-12-26 10:43'
+updated_date: '2026-12-26 11:01'
 labels:
   - axe
 milestone: m-1
@@ -32,7 +32,7 @@ In shop, box and lists the axes stand among the long swords, which makes them ha
 - [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
 - [x] #2 The tests of what changed pass
 - [x] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Plan

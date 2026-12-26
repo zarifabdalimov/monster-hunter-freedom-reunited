@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@agent-axe'
 created_date: '2026-12-26 07:21'
-updated_date: '2026-12-26 10:40'
+updated_date: '2026-12-26 11:01'
 labels:
   - axe
 milestone: m-1
@@ -49,6 +49,8 @@ Page 12 of "Weapon Usage" starts and can be played, but nobody has finished it. 
 
 <!-- SECTION:NOTES:BEGIN -->
 Decision: do as the other weapons do. Lesson: three as for each weapon (merits, the common one for blades, discharge), shown once at the first start and kept in Advice. Completed: CLEAR!! on the page. Both are bits 504 and 505 of the game's array of finished quests (512 bits, 504 used, nothing touches the rest), so the layout of the save does not change; both bits were 0 in the old save of the tests. school_end.py: clear (five Giaprey by blows, their health lowered), fail (reward zero at the second faint) and giveup all pass and lead back to the school. Not tried: writing the save to the memory stick and loading it again (a save state has no stick).
+
+Correction: the quest is lost at the third faint, not the second. The test counted wrongly (it could make one faint count twice, or miss one) and passed by chance. It now counts until the game ends the quest: 3 of 3 runs, equal to the result page.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
