@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@tools-agent'
 created_date: '2026-12-26 07:21'
-updated_date: '2026-12-26 08:41'
+updated_date: '2026-12-26 08:47'
 labels:
   - test
 milestone: m-3
@@ -33,7 +33,7 @@ A quest froze while loading when a test changed the weapon by writing memory. Th
 - [x] #1 Tried in the running game (mod/play.sh), next to Portable 3rd when it comes from there
 - [x] #2 The tests of what changed pass
 - [x] #3 What was hard to find is in CLAUDE.md
-- [ ] #4 Committed and pushed, no game data in git
+- [x] #4 Committed and pushed, no game data in git
 <!-- DOD:END -->
 
 ## Implementation Plan
