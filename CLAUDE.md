@@ -410,8 +410,18 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
 - **Dust of P3 is a table for each weapon**: {s16 motion, 0, float frame, s16 bone, s16 kind}, 0x9E53350 light, 0x9E53840 heavy. Bones 17, 20 are FU's 5, 8 (`MAP` in `motion.py`); kind 2 on bone 0 is `small_dust(p, 0xA, 0xB)`.
 - Load a gun in a test: bag slots, `+0x686` = slot, then L + triangle and triangle (`load` in `bowgun.py`). In P3 the slot is `+0xC1A`, rounds left `+0xC10`.
 - Tests: `bowgun.py <port> light|heavy`, `bowgun_sound.py` (saves `lightbow`, `heavybow`), `bowgun_hits.py` (`popo`). The light gun of the save fires Normal Lv2 rapidly: five hits for one press.
-- Choices: triangle and circle keep FU's blow; the skill for longer evasion keeps FU's numbers. P3's sounds 41, 11, 8 are FU's 0x3F, 0x41, 0x3E.
-- Not seen in P3: the way out of rapid fire (only from its last round, read in the code). Not done: the heavy gun's crouched fire, P3's revised aim after a large shot (1:09, 1:0a).
+- Choices: triangle and circle keep FU's blow on the light gun; the skill for longer evasion keeps FU's numbers. P3's sounds 41, 11, 8 are FU's 0x3F, 0x41, 0x3E.
+- **Crouched fire of the heavy gun** (triangle and circle; the blow is only on SELECT there). P3: 4:13 down (1:24, 156 frames), 4:15 circle loads the belt, 4:16 / 4:17 fire (1:29, 1:2c), 4:18 empty click (1:2f), 4:19 ammunition does not suit
+  (click, then up), 4:1A wait (1:26), 4:14 up (1:25; from frame 32 cross rolls). Code 0x9E4FDA0, 0x9E4704C, 0x9E5033C, 0x9E50804, 0x9E501CC. Before the belt cross does nothing. Circle in frames 50-148 of the way down is kept and taken at 148.
+  Fire repeats after 44 frames (large recoil 94), belt by ammunition 0x9E52528. No reloading in the crouch. Ours: actions 0x23-0x2A of group 1, belt `+0x7C6`.
+- **`early`, the last number of a row "what follows", is how many frames BEFORE `from` a press counts**, not a frame: 150 and 100 mean from frame 50 (tried: 44 no, 52 yes).
+- Which ammunition: P3's record of a heavy gun (0x89891DC, 80 bytes, row 83 + n) has 5 signed bytes at +0x14, numbers of ammunition (item - 0x5E there, item - 0x60 = `unk55C` here; 0-19 are the same, then the order differs). Nothing else in the
+  record gives that list. Both games have Meteor Cannon, Tigrex Howl, Ukanlos Cannon (P3's list, as far as the gun loads it here), Bone Shooter, Tigrex Skull, Skull+ (load none of P3's). All others: `suits()`, OUR choice,
+  the highest level of normal, pierce, pellet, and crag, clust, elements, dragon of which the gun holds more than the plain one. Tried on P3's own guns it gives another list for most: 61 kinds right, 171 too many, 67 missed.
+- Aiming while the hunter stands: `func_09AA4CD0`, works only while the motion is 0x3E9 and `unk5F3` is 1, so the crouch lends it both. Poses: `func_09A8B328(p, up, down)`.
+- Traps: `unk468` is counted down by the game each tick, never a counter of ours. With a gun `+0x1124` stays empty: buttons held are `+0x480` (0x2000 circle).
+- Motion file 3398 is full (`THIN` 5): 1:30, 1:31, the click while aiming up or down, have no room; it uses the aim of waiting, so the hand on the trigger moves less there.
+- Not seen in P3: the way out of rapid fire (only from its last round, read in the code). Not done: P3's revised aim after a large shot (1:09, 1:0a).
 
 ## Effects of Portable 3rd (`MOD_AXE_EFFECTS` in `include/mod_axe.h`)
 

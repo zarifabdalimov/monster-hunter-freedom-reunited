@@ -121,7 +121,7 @@ Switches in `include/mod_moves.h`; the code is `mod/src/<weapon>.c`.
   the stick walks and triangle + circle puts a coating on at once; circle twice: the second blow starts sooner. Tests: `mod/tests/bow.py`, `bow_sound.py`, `bow_hits.py`.
 - `MOD_LIGHT_BOWGUN`, `MOD_HEAVY_BOWGUN` (on). Moves of Portable 3rd: cross rolls with the gun in the hand and without turning; the light gun steps back with it (stick ahead: a roll),
   and once more out of a step. After a shot or a blow, cross with the stick to a side: a step with the light gun, a roll with the heavy one. SELECT is the blow with the gun, circle
-  at its end a quick shot. The crouched fire of the heavy gun is not done yet. Tests: `mod/tests/bowgun.py`, `bowgun_sound.py`, `bowgun_hits.py`.
+  at its end a quick shot. The heavy gun crouches with triangle and circle: circle puts a belt in (30 rounds of Normal) and shoots, held it goes on, R aims, cross stands up. Which ammunition works is ours to choose where Portable 3rd does not have the gun (`suits()`). Tests: `mod/tests/bowgun.py`, `bowgun_sound.py`, `bowgun_hits.py`.
 
 Sounds which Portable 3rd has and this game does not (lance, gunlance, sword and shield) come from its ISO, too: `mod/src/more_sounds.h` lists them,
 `uv run mod/tools/new_moves.py` takes them out, `uv run mod/tools/compare_sounds.py <weapon>` shows what is missing. Test: `mod/tests/more_sounds.py`.

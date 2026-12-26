@@ -108,6 +108,10 @@ extern f32 func_09C3FB70(void *ground, void *at, s32); /* the height of the grou
 #define ground_height func_09C3FB70
 extern s16 func_088DA398(void *hunter, u8 what); /* of his weapon: 0-3, 7 elements, 8 affinity */
 #define weapon_value func_088DA398
+extern void func_08891474(void *text, s32 x, s32 y, const char *format, ...);
+#define draw_text func_08891474
+extern void func_08890DE8(void *text, s32 w, s32 h);
+#define text_size func_08890DE8
 extern u8 func_0884FA5C(void *game, s32); /* the quest does not use up ammunition */
 #define endless_items func_0884FA5C
 extern s32 func_088D72A4(void *hunter, u16 item, s16 count, u8);
