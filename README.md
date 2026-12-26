@@ -14,6 +14,10 @@ Freedom Reunited modernizes it without turning it into another game:
 > [!NOTE]
 > This is a work in progress and there is no ready-made download. You build it from your own copy of the game, see [Build it](#build-it).
 
+**Want to actually play it? Please star this project** ⭐ It keeps me motivated to keep working on it and to come up with new ideas ❤️
+
+Have an idea of your own? [Drop me a message](https://github.com/zarifabdalimov/monster-hunter-freedom-reunited/issues/new) or open a pull request, both are very welcome.
+
 ## What is new
 
 In the clips the original game is on the left and the mod on the right. Both get the same buttons at the same moment, shown in the upper right corner.
