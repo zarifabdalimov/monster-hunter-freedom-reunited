@@ -235,6 +235,9 @@ monsters with their mesh in a second part. Animations and skeletons: not studied
   as its own (`func_09A8B550`), starts again and never hits: only the first attack of a fight worked. The school shows nothing of this, only a test with a monster.
 - `+0x5F2` is the level of sharpness. Two blades need bones at `+0x1094`; without them the game stops (tests that only change the weapon type).
 - Films: set `game.speed.set {"percent": 20}` in both games, or a picture costs so many frames that the two have hardly one frame in common, and presses get lost.
+- Hammer started, only read so far (`we02`, no code yet): sounds by motion 0x9E4DB10, **actions 0x9E4DF04** (253 entries after the sounds, as in `we11`). Actions 1E, 4A-4C, 1F, 20, 53,
+  22, 31 use steps of 18 bytes at 0x9E4D9D4: s16 {motion before or -1, blend, from, turn, rest, main motion, blend, from, row}; what follows 0x9E4CB28, 0x9E4CAB8, 0x9E4C8BC.
+  The charge is separate code: 0x9E4AB0C (motions 0x46C, 0x46D), its level 0x9E47464, at most 3, the attack of each level 0x9E4D9C8 (4 bytes each).
 - Long sword done (`MOD_LONG_SWORD`): spirit roundslash (R after the third spirit slash), levels, side fade slash. Power: FU's numbers are about
   1.2 times those of P3 for the same move, so ours are raised too. Tests: `long_sword.py` (`school`), `long_sword_hits.py` (`popo`).
 - Modules of P3 for player 0 have base 0x9E46F80, code from 0x9E47000: file 1422 `we00` great sword, 1426 sword and shield, 1430 hammer, 1434 lance,
