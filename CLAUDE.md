@@ -5,6 +5,8 @@ Target: PPSSPP only, no real PSP or Vita. GitHub owner: `zarifabdalimov`.
 This is a fork of `YggdrasziI/mhfu-decomp` (remote `upstream`), a matching decompilation of this exact release.
 
 - `main` follows upstream without changes of ours. Our work is on `mod`; update with `git merge upstream/main`.
+- The public name is **Freedom Reunited**, repository `freedom-reunited`. Its front page is `.github/README.md`, which GitHub shows instead of the root `README.md`:
+  that one stays upstream's, so merges do not conflict. A new feature for players gets a line there.
 - `mod/`: our tools, container and `mod/README.md` (setup, commands, memory layout). Read it first.
 - `include/mod.h`, `mod_axe.h`, `mod_moves.h`: one switch per change, `#define MOD_<NAME> 0|1`. All at 0 must give the original game: `mod/build.sh original`
   checks it in a clone (`build/original`), finds new switches by itself and compares modules and ISO (equal, SHA-1 b67f57e2…). Run it after a change in `src/`.
